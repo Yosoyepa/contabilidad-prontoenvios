@@ -1,0 +1,188 @@
+{
+ "id": "13-configuracion",
+ "pantalla": "/configuracion/negocio",
+ "url_final": "/configuracion/negocio",
+ "titulo_pagina": "Datos del negocio · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:47:57",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 226,
+  "y": 84,
+  "w": 272,
+  "h": 497
+ },
+ "png": "13-configuracion.png",
+ "png_px": [
+  544,
+  994
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#config-grupo-1",
+   "en_plantilla": "#config-grupo-1",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 1,
+   "lado": "derecha",
+   "caja": {
+    "x": 10,
+    "y": 12,
+    "w": 216,
+    "h": 24
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "#config-grupo-2",
+   "en_plantilla": "#config-grupo-2",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": "derecha",
+   "caja": {
+    "x": 10,
+    "y": 217,
+    "w": 216,
+    "h": 44
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "#config-grupo-3",
+   "en_plantilla": "#config-grupo-3",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 3,
+   "lado": "derecha",
+   "caja": {
+    "x": 10,
+    "y": 334,
+    "w": 216,
+    "h": 44
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   22,
+   12,
+   80.4,
+   15,
+   12
+  ],
+  [
+   22,
+   45.5,
+   119.0,
+   18,
+   14
+  ],
+  [
+   22,
+   81.5,
+   94.9,
+   18,
+   14
+  ],
+  [
+   22,
+   117.5,
+   53.9,
+   18,
+   14
+  ],
+  [
+   22,
+   153.5,
+   69.6,
+   18,
+   14
+  ],
+  [
+   22,
+   189.5,
+   73.7,
+   18,
+   14
+  ],
+  [
+   22,
+   237,
+   69.9,
+   15,
+   12
+  ],
+  [
+   22,
+   270.5,
+   127.9,
+   18,
+   14
+  ],
+  [
+   22,
+   306.5,
+   91.0,
+   18,
+   14
+  ],
+  [
+   22,
+   354,
+   108.0,
+   15,
+   12
+  ],
+  [
+   22,
+   387.5,
+   157.2,
+   18,
+   14
+  ],
+  [
+   22,
+   423.5,
+   130.7,
+   18,
+   14
+  ],
+  [
+   22,
+   459.5,
+   129.2,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   155.6,
+   -32,
+   36,
+   36
+  ]
+ ]
+}

@@ -1,0 +1,166 @@
+{
+ "id": "15-probar-pistola",
+ "pantalla": "/configuracion/escaner",
+ "url_final": "/configuracion/escaner",
+ "titulo_pagina": "Escáner, pistola y conteo · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:42",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 447,
+  "y": 340,
+  "w": 456,
+  "h": 324
+ },
+ "png": "15-probar-pistola.png",
+ "png_px": [
+  912,
+  648
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#cfg-pistola",
+   "en_plantilla": "#cfg-pistola",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 50,
+    "y": 35,
+    "w": 385,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 20,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    214.81,
+    57
+   ]
+  },
+  {
+   "en": ".cfg-lectura",
+   "en_plantilla": ".cfg-lectura",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 46,
+    "y": 163,
+    "w": 393,
+    "h": 140
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   50,
+   15,
+   187.6,
+   16,
+   13
+  ],
+  [
+   93,
+   102,
+   125.4,
+   18,
+   14
+  ],
+  [
+   93,
+   124,
+   305.7,
+   16,
+   13
+  ],
+  [
+   50,
+   171,
+   81.2,
+   18,
+   14
+  ],
+  [
+   334.2,
+   171,
+   100.8,
+   18,
+   14
+  ],
+  [
+   50,
+   206,
+   70.1,
+   18,
+   14
+  ],
+  [
+   418.2,
+   206,
+   16.8,
+   18,
+   14
+  ],
+  [
+   50,
+   241,
+   51.1,
+   18,
+   14
+  ],
+  [
+   315.3,
+   241,
+   119.7,
+   18,
+   14
+  ],
+  [
+   50,
+   276,
+   91.3,
+   18,
+   14
+  ],
+  [
+   399.6,
+   276,
+   35.4,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   50,
+   35,
+   385,
+   44
+  ],
+  [
+   63,
+   102,
+   20,
+   20
+  ]
+ ]
+}

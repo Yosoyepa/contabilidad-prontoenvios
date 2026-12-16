@@ -1,0 +1,106 @@
+{
+ "id": "06-soportes-boton",
+ "pantalla": "/clientes?id={cliente_credito_id}",
+ "url_final": "/clientes?id=1",
+ "titulo_pagina": "Clientes · Prontoenvíos",
+ "fecha": "2026-12-09T20:44:07",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 946,
+  "y": 512,
+  "w": 420,
+  "h": 119
+ },
+ "png": "06-soportes-boton.png",
+ "png_px": [
+  840,
+  238
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "section[aria-labelledby=cl-d-sop] button",
+   "en_plantilla": "section[aria-labelledby=cl-d-sop] button",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 229,
+    "y": 19,
+    "w": 158,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    379.1,
+    38.2
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   21,
+   25.5,
+   64.2,
+   18,
+   14
+  ],
+  [
+   89.2,
+   27.5,
+   7.2,
+   15,
+   12
+  ],
+  [
+   260,
+   27,
+   116,
+   16,
+   13
+  ],
+  [
+   21,
+   58,
+   319.1,
+   16,
+   13
+  ],
+  [
+   21,
+   76,
+   80.7,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   229,
+   19,
+   158,
+   32
+  ],
+  [
+   238,
+   27,
+   16,
+   16
+  ]
+ ]
+}

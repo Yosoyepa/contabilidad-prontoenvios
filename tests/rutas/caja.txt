@@ -1,0 +1,12 @@
+# Rutas de app/web/caja.py (Caja del dia). Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /caja                               pagina_caja
+GET     /caja/{fecha}                       pagina_caja_fecha
+GET     /imprimir/caja/{fecha}              imprimir_caja
+GET     /imprimir/comprobante/{numero}      imprimir_comprobante
+GET     /api/caja/diferencias               caja_diferencias
+GET     /api/caja/{fecha}                   caja_dia
+POST    /api/caja/{fecha}/base              caja_base
+POST    /api/caja/{fecha}/cerrar            caja_cerrar
+POST    /api/caja/{fecha}/reabrir           caja_reabrir
+GET     /api/comprobantes/siguiente         comprobante_siguiente
+GET     /api/comprobantes/{numero}          comprobante_usos

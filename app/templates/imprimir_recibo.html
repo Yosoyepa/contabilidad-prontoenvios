@@ -1,0 +1,78 @@
+{#- Recibo de pago de créditos (F04, /imprimir/recibo/{movimiento_id}), media carta, sobre _documento.html.
+    Variables: r (services/cartera.recibo: pago, guias, n, valor, tercero, varios_clientes, saldo, registro, fecha,
+    anulado, anulado_el), fecha_pago (fecha larga), volver.
+    Se puede reimprimir cuando se quiera: sale con los datos del pago; el saldo es el de hoy (lo que el cliente sigue
+    debiendo al imprimirlo). «Recibió» es quien registró el pago; «Entregó» lo firma quien pagó.
+    El de un pago anulado sale marcado, con la fecha en que se anuló, y nombra las guías que pagaba sin cifra (lo que
+    le dio a cada una se borró al anularlo); sin saldo ni firmas. -#}
+{%- set tamano = 'media-carta' -%}
+{%- set subtitulo = 'N.º ' ~ r.pago.id ~ ' · ' ~ fecha_pago|capitalize -%}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+
+{% block titulo %}Recibo de pago {{ r.pago.id }}{% endblock %}
+{% block doc_titulo %}Recibo de pago{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/cartera.css') }}">{% endblock %}
+{% block nota_barra %}Media carta, vertical. Revise el recibo antes de imprimirlo.{% endblock %}
+
+{% block contenido %}
+{%- if r.anulado %}
+<p class="doc-obs doc-anulado"><b>ANULADO{% if r.anulado_el %} el {{ r.anulado_el|fecha_corta }}{% endif %}.</b> Este recibo ya no es válido: {{ 'la guía volvió a deber lo que este pago le dio' if r.n == 1 else 'las guías volvieron a deber lo que este pago les dio' }}.</p>
+{%- endif %}
+<dl class="doc-franja">
+  <div><dt>Recibo</dt><dd>N.º {{ r.pago.id }}</dd></div>
+  <div><dt>Fecha</dt><dd>{{ r.fecha|fecha_corta }}</dd></div>
+  <div><dt>Guías</dt><dd>{{ r.n }}</dd></div>
+  <div><dt>Valor</dt><dd>{{ dinero(r.valor) }}</dd></div>
+</dl>
+
+<table class="doc-tabla doc-recibo">
+  <tbody>
+    <tr><td class="gris">Recibimos de</td><td>
+      {%- if r.tercero %}<b>{{ r.tercero.nombre }}</b>{% if r.tercero.documento %} · C.C./NIT {{ r.tercero.documento }}{% endif %}
+      {%- elif r.varios_clientes %}Varios clientes
+      {%- else %}Cliente sin nombre registrado{% endif %}</td></tr>
+    <tr><td class="gris">La suma de</td><td><b>{{ r.valor|valor_en_letras }}</b></td></tr>
+    <tr><td class="gris">Forma de pago</td><td>{{ r.pago.cuenta or '' }}</td></tr>
+    <tr><td class="gris">Por concepto de</td><td>{% if r.n %}{{ 'Abono a' if r.fue_abono else 'Pago de' }} {{ r.n }} {{ 'guía enviada' if r.n == 1 else 'guías enviadas' }} a crédito{% else %}Pago de guías enviadas a crédito{% endif %}</td></tr>
+  </tbody>
+</table>
+
+{%- if r.guias %}
+<h2 class="doc-h2">{{ 'Guías que pagaba' if r.anulado else 'Guías que paga' }} <span>{{ r.n }} {{ 'guía' if r.n == 1 else 'guías' }}</span></h2>
+<table class="doc-tabla doc-recibo-guias">
+  <colgroup><col class="c-fecha"><col class="c-guia"><col>{% if not r.anulado %}<col class="c-valor">{% endif %}</colgroup>
+  <thead><tr><th>Fecha</th><th>Guía</th><th>Destino</th>{% if not r.anulado %}<th class="cifra">Valor</th>{% endif %}</tr></thead>
+  <tbody>
+    {%- for g in r.guias %}
+    <tr><td class="gris">{{ g.fecha|fecha_corta }}</td><td>{{ g.guia or '—' }}</td>
+      <td class="corta">{{ g.destino or '' }}{% if g.destinatario %}<span class="gris"> · {{ g.destinatario }}</span>{% endif %}</td>
+      {%- if not r.anulado %}
+      <td class="cifra">{{ dinero(g.parte if g.parte is defined else g.valor) }}</td>
+      {%- endif %}</tr>
+    {%- endfor %}
+  </tbody>
+  {%- if not r.anulado %}
+  <tfoot><tr><td colspan="3">Total pagado</td><td class="cifra">{{ dinero(r.valor, total=True) }}</td></tr></tfoot>
+  {%- endif %}
+</table>
+{%- endif %}
+{%- if r.abono %}
+<p class="doc-saldo">Abono. {{ 'Esta guía debía' if r.n == 1 else 'Estas guías debían' }} <b>{{ dinero(r.saldo_anterior) }}</b>; con este abono de {{ dinero(r.valor) }} queda debiendo <b>{{ dinero(r.queda) }}</b>.</p>
+{%- endif %}
+
+{%- if r.saldo is not none %}
+<p class="doc-saldo">
+  {%- if r.saldo.creditos %}Saldo pendiente al {{ hoy|fecha_corta }}: <b>{{ dinero(r.saldo.valor) }}</b> en {{ r.saldo.creditos }} {{ 'guía' if r.saldo.creditos == 1 else 'guías' }}.
+  {%- else %}Al {{ hoy|fecha_corta }} no tiene guías pendientes por pagar.{% endif %}</p>
+{%- endif %}
+{% endblock %}
+
+{% block firmas %}
+{%- if not r.anulado %}
+<div class="doc-firmas doc-firmas-2">
+  <div><strong>Recibió</strong><span>{{ r.registro or 'Nombre y firma' }}</span></div>
+  <div><strong>Entregó</strong><span>Nombre, firma y C.C.</span></div>
+</div>
+{%- endif %}
+{% endblock %}

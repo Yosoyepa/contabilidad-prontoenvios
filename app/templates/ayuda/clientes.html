@@ -1,0 +1,34 @@
+{#- Ayuda · Clientes (la pantalla). Texto del tema (bloque «tema»). Sigue a clientes.html: la búsqueda (también por
+    guía y con la pistola), las pestañas, el orden por columnas, el cliente y, solo para la administradora, repetidos,
+    unificar y borrar. La pestaña «Deben» solo sale con la casilla «Cartera completa» (la administradora siempre). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+{%- set con_deben = es_admin or (permisos and permisos.cartera) -%}
+<p>Clientes guarda los datos de cada cliente y lo que ha comprado.</p>
+<ul>
+  <li>Busque por nombre, cédula o NIT, teléfono o una de las guías del cliente. También puede pasar la pistola por una
+    guía: si es de un solo cliente, se abre; si no, la lista muestra los clientes que la tienen.</li>
+  <li>Arriba elija qué ver: «Todos»{% if con_deben %}, «Deben»{% endif %} o «Sin teléfono».
+    {%- if es_admin %} El cajero ve «Deben» si tiene marcada «Cartera completa».{% endif %} Haga clic en el título de
+    una columna para ordenar la lista.</li>
+  <li>El cliente muestra sus datos, lo que debe, sus últimos movimientos y sus soportes. El lápiz cambia el teléfono o
+    el documento ahí mismo; «Editar datos» cambia todo.</li>
+  {%- if es_admin %}
+  <li>«Posibles repetidos» reúne los nombres que parecen el mismo cliente. Elija el que se conserva y unifique: los
+    movimientos, lo que debe y los soportes de los demás pasan a ese nombre, con el teléfono, el documento y las notas
+    que le falten. No se puede deshacer. «No son el mismo» los quita de esa lista.</li>
+  <li>En «Más», «Borrar cliente…» solo sirve si el cliente no tiene movimientos ni soportes; si está repetido, use
+    «Unificar con otro nombre…».</li>
+  {%- endif %}
+</ul>
+<p class="nota">Un cliente nuevo también se crea solo al escribir su nombre en una venta a crédito.</p>
+{{ teclas([
+  ('F3', 'Buscar un cliente'),
+  ('↑ / ↓', 'Moverse por la lista; Enter abre el cliente', 'ArrowUp ArrowDown'),
+  ('Esc', 'Cerrar el cliente'),
+], registro='pantalla') }}
+{%- if not (panel and tema == 'clientes') %}
+<p>{{ ir('/clientes', 'Ir a Clientes') }}</p>
+{%- endif %}
+{%- endblock -%}

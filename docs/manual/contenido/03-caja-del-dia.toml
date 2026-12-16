@@ -1,0 +1,1301 @@
+# Capítulo 3 (PLAN.md, 5): la caja del día. Figuras con los datos de muestra D1 (hoy, abierto por el cajero), D2 (ayer
+# cerrado) y D3 (los créditos de Inmobiliaria Altamira), en la sesión del cajero; la de reabrir, en la de la
+# administradora. Las guías nuevas de las figuras son inventadas (12 cifras que empiezan por 9000).
+# En los recortes del registro se oculta la columna de la derecha (gastos y cuadre): así queda lugar para las teclas
+# y los números sin que se vea un filo de esa columna.
+# Ronda 2 (9 de diciembre): encabezado con «Más» (R2-10), cierre con «Se entrega a» a la derecha (R2-02), abonos solo en
+# Cartera, y las secciones nuevas guia-ya-registrada, trasladar-entre-cuentas, agregar-soportes, corregir-o-anular y
+# trabajar-en-otro-dia. Rótulos copiados de app\templates\caja.html, _modales.html, _dialogos.html, js\caja.js y
+# js\modales.js.
+clave = "caja-del-dia"
+parte = "dia-a-dia"
+titulo = "La caja del día"
+orden = 3
+quien = "El cajero"
+resumen = "Abrir la caja con la base, registrar ventas, créditos, gastos y entregas, y cerrar la caja contando el dinero."
+
+# ------------------------------------------------------------------------------------------------ partes de la caja
+[[tema]]
+id = "partes-de-la-caja"
+titulo = "Reconocer las partes de la caja"
+para_que = """La caja del día reemplaza la hoja de control de caja diaria. En ella se registran las ventas, los gastos \
+y las entregas del día, y al final del día se cierra contando el dinero."""
+donde = "((Caja del día))"
+quien = "El cajero y la administradora"
+
+# La columna de la izquierda: el registro, la lista y la franja de abajo. Los números van a la izquierda, sin recuadro
+# (las tres partes van pegadas una a la otra).
+[[tema.figura]]
+id = "03-caja-partes"
+pantalla = "/caja"
+sesion = "cajero"
+recorte = ".caja-libro"
+contexto = [".caja-pie"]
+ocultar = [".caja-margen", ".caja-pie-margen", ".lateral", ".encabezado-titulo", ".encabezado-acciones"]
+margen = [14, 16, 14, 44]
+leyenda = "La columna de la izquierda de la caja del día."
+
+[[tema.figura.marca]]
+en = "form.registro"
+tipo = "zona"
+numero = 1
+lado = "izquierda"
+recuadro = false
+
+[[tema.figura.marca]]
+en = "div.desplaza.libro"
+tipo = "zona"
+numero = 2
+lado = "izquierda"
+recuadro = false
+
+[[tema.figura.marca]]
+en = ".caja-pie"
+tipo = "zona"
+numero = 3
+lado = "izquierda"
+recuadro = false
+
+# La columna de la derecha. La de la izquierda se oculta: ahí van los números.
+[[tema.figura]]
+id = "03-caja-margen"
+pantalla = "/caja"
+sesion = "cajero"
+recorte = ".caja-margen"
+ocultar = [".caja-libro", ".caja-pie"]
+margen = [12, 10, 12, 40]
+ancho = 90                        # 11 px (las teclas Ctrl+G y Ctrl+E): a escala natural saldría a 6,2 pt
+leyenda = "La columna de la derecha de la caja del día."
+
+[[tema.figura.marca]]
+en = ".margen-seccion.salidas"
+tipo = "zona"
+numero = 4
+lado = "izquierda"
+recuadro = false
+
+[[tema.figura.marca]]
+en = ".margen-seccion.cuadre"
+tipo = "zona"
+numero = 5
+lado = "izquierda"
+recuadro = false
+
+[[tema.bloque]]
+figura = "03-caja-partes"
+zonas = [
+  { numero = 1, nombre = "Registrar una venta.", texto = """La guía, el valor y la forma de pago. Cada forma de pago \
+tiene su tecla: [[F1]] **Efectivo (caja)**, [[F2]] **Nequi 1**, [[F3]] **Nequi 2**, [[F4]] **Crédito** y [[F5]] \
+**Banco Caja Social**.""" },
+  { numero = 2, nombre = "Las ventas del día.", texto = "La última registrada, de primera." },
+  { numero = 3, nombre = "Lo vendido en el día", texto = """por forma de pago, los pagos de créditos de otros días, lo \
+vendido a crédito y el total, **Vendido hoy**.""" },
+]
+
+[[tema.bloque]]
+figura = "03-caja-margen"
+zonas = [
+  { numero = 4, nombre = "Gastos y entregas.", texto = """**Gastos del negocio** y **Entregas a la propietaria**, con \
+sus botones para agregar ([[Ctrl+G]] y [[Ctrl+E]]).""" },
+  { numero = 5, nombre = "Cuadre de efectivo.", texto = """La base con que abrió la caja, lo recibido en efectivo y \
+lo que salió en efectivo. Lo que **Debe haber en caja** está abajo a la derecha.""" },
+]
+
+[[tema.bloque]]
+texto = """Arriba, junto al título con la fecha, están las flechas para pasar al día anterior o al siguiente, el estado \
+de la caja («Caja abierta») y **Día** y **Mes**, para ver la caja del mes. A la derecha están **Comparar con el \
+reporte** (de Certipostal), **Más**, con **Soportes** e **Imprimir**, y **Cerrar caja**. Si la ventana del programa \
+es ancha, **Soportes** e **Imprimir** salen aparte, sin **Más**."""
+
+# ------------------------------------------------------------------------------------------------------- la base
+[[tema]]
+id = "base-de-la-caja"
+titulo = "Empezar el día: la base"
+para_que = """La base es el dinero que hay en la caja al empezar el día, antes de la primera venta. El programa \
+propone lo que quedó en la caja en el último cierre."""
+donde = "((Caja del día)), a la derecha, en **Cuadre de efectivo**"
+
+# Solo el cuadre; lo demás de la pantalla se oculta para dar lugar al número.
+[[tema.figura]]
+id = "03-base"
+pantalla = "/caja"
+sesion = "cajero"
+recorte = ".margen-seccion.cuadre"
+ocultar = [".caja-libro", ".caja-pie", ".margen-seccion.salidas"]
+margen = [12, 14, 12, 40]
+leyenda = "**Cuadre de efectivo**, con la base del día."
+
+[[tema.figura.marca]]
+en = "#caja-base"
+tipo = "escribir"
+numero = 3
+
+[[tema.bloque]]
+pasos = [
+  "En el menú, haga clic en **Caja del día**.",
+  "Cuente el dinero que hay en la caja y compárelo con **Base al abrir la caja**.",
+  """Si no es igual, escriba en **Base al abrir la caja** lo que contó. Si es igual, déjela como está. Presione la \
+tecla [[Enter]] en ese campo: debajo sale «Base guardada».""",
+]
+figura = "03-base"
+
+[[tema.bloque]]
+texto = """Si la base es distinta de la que propone el programa, sale la pregunta «¿Abrir la caja con $ …?». Escriba en \
+**Nota** por qué es distinta (por ejemplo, «la propietaria dejó $ 50.000 más») y haga clic en **Sí, guardar la \
+base**. La nota queda anotada con la base.
+
+Si un día anterior quedó sin cerrar, debajo de la base dice cuánto suma ese día. Cierre primero ese día (sección \
+@[cerrar-caja])."""
+
+[[tema.bloque]]
+atencion = "Con la caja del día cerrada, la base ya no se cambia."
+
+# ------------------------------------------------------------------------------------------- venta con la pistola
+[[tema]]
+id = "registrar-venta-pistola"
+titulo = "Registrar una venta con la pistola"
+para_que = "Cada guía que se vende se registra en la caja apenas se cobra."
+donde = "((Caja del día)), arriba a la izquierda, en **Guía**"
+
+# Una guía nueva leída y su valor escrito, sin registrar. Es la misma guía que registra 03-venta-aviso, para que la
+# línea de abajo confirme el número que el lector acaba de ver (al armar la ronda 2 eran ...926 y ...927).
+[[tema.figura]]
+id = "03-venta-pistola"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { escribir = "900031415927", en = "#caja-guia" },
+  { tecla = "Enter" },
+  { pausa = 1.2 },
+  { escribir = "15000", en = "#caja-valor" },
+  { pausa = 0.4 },
+]
+recorte = "form.registro"
+ocultar = [".caja-margen", ".encabezado-titulo", ".encabezado-acciones", "div.desplaza.libro"]
+margen = [14, 70, 14, 24]
+leyenda = "Una guía leída con la pistola y su valor, lista para registrar."
+
+[[tema.figura.marca]]
+en = "#caja-guia"
+tipo = "zona"
+numero = 1
+recuadro = false                  # pegado a Valor: dos recuadros quedarían a menos de 2 mm
+
+[[tema.figura.marca]]
+en = "#caja-valor"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "button.pago >> Efectivo"
+tipo = "zona"
+numero = 3
+
+[[tema.figura.marca]]
+en = "form.registro button[type=submit]"
+tipo = "clic"
+numero = 4
+
+[[tema.figura.marca]]
+en = "form.registro button[type=submit]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+# La línea de abajo del registro, después de registrar otra guía nueva (esta venta queda en los datos de la corrida).
+[[tema.figura]]
+id = "03-venta-aviso"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { escribir = "900031415927", en = "#caja-guia" },
+  { tecla = "Enter" },
+  { pausa = 1.2 },
+  { escribir = "15000", en = "#caja-valor" },
+  { tecla = "Enter" },
+  { esperar = "#caja-linea button >> Deshacer", segundos = 10 },
+  { pausa = 0.5 },
+]
+recorte = "#caja-linea"
+ocultar = [".caja-margen", ".registro-campos", ".registro-pago", ".encabezado-titulo", ".encabezado-acciones"]
+margen = [10, 24, 10, 24]
+ancho = 165                       # 11 px (la tecla Ctrl+Z): a escala natural saldría a 6,2 pt
+leyenda = "La línea de abajo del registro, con la venta recién registrada."
+
+[[tema.bloque]]
+pasos = [
+  "Pase la pistola por el código de barras de la guía. El número aparece en **Guía** y el cursor pasa a **Valor**.",
+  """Si la guía está en el reporte de Certipostal, el valor aparece solo. Si no, escríbalo en **Valor**, sin puntos \
+ni signo.""",
+  """Elija la forma de pago: haga clic en ella o presione su tecla, de [[F1]] a [[F5]]. Si no elige, queda \
+**Efectivo (caja)**.""",
+  "Haga clic en **Registrar** o presione la tecla [[Enter]].",
+]
+figura = "03-venta-pistola"
+
+[[tema.bloque]]
+texto = "La venta aparece de primera en la lista y la línea de abajo del registro la confirma:"
+
+[[tema.bloque]]
+figura = "03-venta-aviso"
+
+# Sin «Atención» propio (la caja cerrada ya lo tiene en cerrar-caja): así cabe en una página y no quedan dos
+# recuadros seguidos
+[[tema.bloque]]
+texto = """Si se equivocó, haga clic en **Deshacer** o presione [[Ctrl+Z]]: la venta se anula y vuelve al registro \
+para corregirla (sección @[corregir-o-anular]). Una guía ya registrada no se registra otra vez: suena un error \
+(sección @[guia-ya-registrada]). Con la caja del día cerrada, el cajero no registra ventas."""
+
+[[tema.bloque]]
+consejo = """Pase la pistola por la guía siguiente: si la anterior tenía su valor y su forma de pago, se registra \
+sola. Con **Registro rápido** encendido, junto a **Registrar**, las guías que vienen en el reporte de Certipostal se \
+registran solas al pasar la pistola, con la forma de pago elegida; los créditos no."""
+
+# ------------------------------------------------------------------------------------------ venta escribiendo la guía
+[[tema]]
+id = "registrar-venta-escrita"
+titulo = "Registrar una venta escribiendo la guía"
+para_que = "Cuando la pistola no lee el código de barras, el número de la guía se escribe a mano."
+donde = "((Caja del día)), en **Guía**"
+
+# Una guía de 11 cifras escrita a mano: sale el aviso del largo.
+[[tema.figura]]
+id = "03-guia-escrita"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { escribir = "90003141592", en = "#caja-guia" },
+  { tecla = "Enter" },
+  { pausa = 1.2 },
+]
+recorte = "form.registro"
+ocultar = [".caja-margen", ".encabezado-titulo", ".encabezado-acciones", "div.desplaza.libro"]
+margen = [14, 24, 14, 24]
+leyenda = "Una guía escrita a mano con una cifra de menos: la línea de abajo lo advierte."
+
+[[tema.figura.marca]]
+en = "#caja-guia"
+tipo = "escribir"
+numero = 1
+
+[[tema.figura.marca]]
+en = "#caja-linea .linea-texto"
+tipo = "zona"
+numero = 2
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en **Guía** y escriba el número.",
+  "Presione la tecla [[Enter]]. El programa busca la guía y la línea de abajo dice lo que encontró.",
+  "Escriba el **Valor**, sin puntos ni signo: «15000» queda como $ 15.000.",
+  "Elija la forma de pago y presione la tecla [[Enter]].",
+]
+figura = "03-guia-escrita"
+
+[[tema.bloque]]
+texto = """Los avisos de la línea de abajo no impiden registrar. Léalos antes de seguir:"""
+
+[[tema.bloque]]
+lista = [
+  """Si el número tiene más o menos cifras que las guías de la oficina, la línea dice cuántas tiene y pide revisarlo. \
+Si el número está bien, regístrelo igual.""",
+  """Si el valor es distinto del que trae el reporte de Certipostal, la línea lo dice: «En el reporte figura por \
+$ …».""",
+  """Con una venta de $ 200.000 o más, el programa pregunta antes «¿La guía … vale $ …?». Haga clic en **Sí, \
+registrar** o en **Corregir el valor**.""",
+]
+
+# ------------------------------------------------------------------------------------------------ venta sin guía
+[[tema]]
+id = "registrar-venta-sin-guia"
+titulo = "Registrar una venta sin guía"
+para_que = """Lo que se cobra sin guía, como sobres, fotocopias o una notificación por WhatsApp o por correo, se \
+registra con un detalle de lo que se vendió."""
+donde = "((Caja del día)), en **Más datos**"
+
+[[tema.figura]]
+id = "03-venta-sin-guia"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { clic = "#caja-guia" },
+  { tecla = "Enter" },
+  { pausa = 0.6 },
+  { escribir = "2000", en = "#caja-valor" },
+  { clic = "form.registro button >> Más datos" },
+  { esperar = "#caja-detalle", segundos = 5 },
+  { escribir = "Fotocopias", en = "#caja-detalle" },
+  { pausa = 0.4 },
+]
+recorte = "form.registro"
+ocultar = [".caja-margen", ".encabezado-titulo", ".encabezado-acciones", "div.desplaza.libro"]
+margen = [14, 70, 14, 24]
+leyenda = "Una venta sin guía con **Más datos** abierto y el detalle escrito."
+
+[[tema.figura.marca]]
+en = "#caja-valor"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "form.registro button >> Más datos"
+tipo = "clic"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#caja-detalle"
+tipo = "escribir"
+numero = 3
+
+# Solo la tecla: un recuadro en Registrar quedaría pegado al de Más datos
+[[tema.figura.marca]]
+en = "form.registro button[type=submit]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 4
+recuadro = false
+
+[[tema.bloque]]
+pasos = [
+  "Deje **Guía** vacío y presione la tecla [[Enter]]. El cursor pasa a **Valor**.",
+  "Escriba el **Valor**.",
+  "Haga clic en **Más datos** y escriba en **Detalle** qué se vendió.",
+  "Elija la forma de pago y presione la tecla [[Enter]].",
+]
+figura = "03-venta-sin-guia"
+
+[[tema.bloque]]
+texto = """La venta aparece en la lista sin número de guía. El programa le pone la categoría según las palabras del \
+detalle."""
+
+# ------------------------------------------------------------------------------------------------------ crédito
+[[tema]]
+id = "vender-a-credito"
+titulo = "Vender a crédito"
+para_que = """Una guía que el cliente paga después se registra a crédito, con el nombre del cliente. Queda en \
+**Cartera** hasta que la pague."""
+donde = "((Caja del día)), forma de pago **Crédito**"
+
+# Una guía nueva a crédito para el cliente de los doce créditos (D3): debajo sale lo que ya debe.
+[[tema.figura]]
+id = "03-credito"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { escribir = "900031415928", en = "#caja-guia" },
+  { tecla = "Enter" },
+  { pausa = 1.2 },
+  { escribir = "18000", en = "#caja-valor" },
+  { clic = "button.pago >> Crédito" },
+  { esperar = "#caja-cliente", segundos = 5 },
+  { escribir = "{cliente_credito}", en = "#caja-cliente" },
+  { quitar_foco = true },
+  { esperar = "#caja-cliente-deuda", segundos = 8 },
+  { pausa = 0.5 },
+]
+recorte = "form.registro"
+ocultar = [".caja-margen", ".encabezado-titulo", ".encabezado-acciones", "div.desplaza.libro"]
+margen = [14, 70, 14, 24]
+leyenda = "Una guía a crédito, con el cliente escrito y lo que ya debe."
+
+[[tema.figura.marca]]
+en = "#caja-guia"
+tipo = "zona"
+numero = 1
+
+[[tema.figura.marca]]
+en = "button.pago >> Crédito"
+tipo = "clic"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#caja-cliente"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = "form.registro button[type=submit]"
+tipo = "clic"
+numero = 4
+
+[[tema.figura.marca]]
+en = "form.registro button[type=submit]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+[[tema.bloque]]
+pasos = [
+  "Pase la pistola por la guía, o escríbala, y escriba el **Valor** si no aparece solo.",
+  "Haga clic en **Crédito** o presione la tecla [[F4]].",
+  """En **Cliente del crédito**, escriba el nombre del cliente y elíjalo en la lista si ya existe. Si es nuevo, \
+escriba el nombre completo.""",
+  "Haga clic en **Registrar** o presione la tecla [[Enter]].",
+]
+figura = "03-credito"
+
+[[tema.bloque]]
+texto = """Debajo del cliente aparece lo que ya debe: «Debe $ … en … guías; la más antigua, de hace … días». Es un \
+aviso: no impide venderle a crédito. Si la guía está en el reporte de Certipostal, el programa pone \
+como cliente a quien la envía; se puede cambiar.
+
+El crédito cuenta en lo vendido del día, pero no entra a ninguna cuenta hasta que el cliente lo paga. Sin cliente no \
+se registra: sale «Escriba el cliente del crédito»."""
+
+# ------------------------------------------------------------------------------------------- cobrar un crédito
+[[tema]]
+id = "cobrar-credito-caja"
+titulo = "Cobrar un crédito desde la caja"
+para_que = """Cuando un cliente paga una guía que se le vendió a crédito, de cualquier día, el pago del crédito se \
+registra en la caja de hoy."""
+donde = "((Caja del día)), en **Guía**"
+
+# El crédito más reciente sin pagar del cliente de los doce créditos (D3), leído con Efectivo (caja) elegido.
+[[tema.figura]]
+id = "03-cobrar-credito"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { escribir = "{guia_credito}", en = "#caja-guia" },
+  { tecla = "Enter" },
+  { esperar = "#caja-linea button >> Registrar el pago", segundos = 8 },
+  { pausa = 0.5 },
+]
+recorte = "form.registro"
+ocultar = [".caja-margen", ".encabezado-titulo", ".encabezado-acciones", "div.desplaza.libro"]
+margen = [14, 24, 14, 24]
+ancho = 172                       # 11 px (los botones de la línea): a escala natural saldría a 6,2 pt
+leyenda = "Una guía a crédito sin pagar, leída en la caja."
+
+[[tema.figura.marca]]
+en = "button.pago >> Efectivo"
+tipo = "zona"
+numero = 1
+recuadro = false                  # el botón elegido ya se ve marcado; con recuadro quedaría pegado a la línea
+
+[[tema.figura.marca]]
+en = "#caja-guia"
+tipo = "zona"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#caja-linea .linea-texto"
+tipo = "zona"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#caja-linea button >> Registrar el pago"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+pasos = [
+  """Elija primero con qué paga el cliente: **Efectivo (caja)**, **Nequi 1**, **Nequi 2** o **Banco Caja Social** \
+([[F1]], [[F2]], [[F3]] o [[F5]]).""",
+  "Pase la pistola por la guía, o escríbala en **Guía** y presione la tecla [[Enter]].",
+  "La línea de abajo dice «Crédito sin pagar del …», con el cliente y el valor.",
+  "Haga clic en **Registrar el pago** o presione la tecla [[Enter]].",
+]
+figura = "03-cobrar-credito"
+
+[[tema.bloque]]
+texto = """Sale «Pago del crédito de la guía … registrado por $ … en Efectivo (caja)», con **Deshacer**. El pago suma \
+en **Pagos de créditos**, en la franja de abajo, no como una venta nueva, y la guía sale de **Cartera**.
+
+Si está elegido **Crédito**, el programa pide que elija con qué pagó. Para cobrar varias guías del mismo cliente, es \
+más rápido desde **Cartera**."""
+
+# Desde el 9 de diciembre (defectos 17:00, caja.js lineaRepetida), la línea de una guía con abonos dice lo que debe:
+# «Crédito del 1 dic: <cliente> debe $ 5.800 de $ 22.000.», que es lo que se registra al cobrarla.
+[[tema.bloque]]
+texto = """La caja no registra abonos: cobra lo que falta por pagar de la guía. Si ya tiene abonos, la línea dice \
+«Crédito del …», el cliente y cuánto debe de lo que vale, por ejemplo «debe $ 5.800 de $ 22.000»; el pago se \
+registra por lo que debe. Si el cliente paga solo una parte, es un abono y se registra en **Cartera** (sección \
+@[registrar-un-abono])."""
+
+[[tema.bloque]]
+atencion = """Si se deshace o se anula un pago de crédito, el crédito vuelve a **Cartera** y ese pago no se puede \
+restaurar: registre el pago otra vez."""
+
+# ------------------------------------------------------------------------------------------- guía ya registrada
+[[tema]]
+id = "guia-ya-registrada"
+titulo = "Si la guía ya se registró"
+para_que = """Si pasa la pistola por una guía que ya está registrada, de hoy o de otro día, el programa no la \
+registra otra vez: avisa cuándo y por cuánto se registró."""
+donde = "((Caja del día)), en la línea de abajo del registro"
+
+# La guía que se vendió ayer en efectivo (D2), leída otra vez en la caja de hoy: la guía en rojo y la línea con
+# «Ver» y «Registrarla otra vez».
+[[tema.figura]]
+id = "03-guia-repetida"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { escribir = "{guia_ayer}", en = "#caja-guia" },
+  { tecla = "Enter" },
+  { esperar = "#caja-linea button >> Registrarla otra vez", segundos = 8 },
+  { pausa = 0.5 },
+]
+recorte = "form.registro"
+ocultar = [".caja-margen", ".encabezado-titulo", ".encabezado-acciones", "div.desplaza.libro"]
+margen = [14, 24, 14, 24]
+ancho = 172                       # 11 px (los botones de la línea): a escala natural saldría a 6,2 pt
+leyenda = "Una guía que se registró ayer, leída otra vez en la caja de hoy."
+
+[[tema.figura.marca]]
+en = "#caja-linea .linea-texto"
+tipo = "zona"
+numero = 1
+
+[[tema.figura.marca]]
+en = "#caja-linea button >> Ver"
+tipo = "clic"
+numero = 2
+recuadro = false                  # pegado a «Registrarla otra vez»: dos recuadros quedarían a menos de 2 mm
+
+[[tema.figura.marca]]
+en = "#caja-linea button >> Registrarla otra vez"
+tipo = "clic"
+numero = 3
+
+[[tema.bloque]]
+pasos = [
+  """Lea la línea de abajo del registro: «Esta guía ya se registró el … por $ … en …». Suena un error y la guía \
+queda en rojo.""",
+  "Para ver ese registro, haga clic en **Ver**.",
+  """Solo si de verdad es otra venta con el mismo número, haga clic en **Registrarla otra vez** y luego en **Sí, \
+registrarla otra vez**.""",
+]
+figura = "03-guia-repetida"
+
+[[tema.bloque]]
+texto = """Si fue una lectura repetida, no haga nada: la guía no se registró. Pase la pistola por la guía siguiente.
+
+Antes de guardarla dos veces, el programa pregunta «La guía … ya se registró el … por $ …»: «Si la guarda otra vez, \
+la misma venta queda dos veces en la caja y en los informes». **No, revisar** la deja sin registrar.
+
+Si la guía es un crédito sin pagar, la línea dice «Crédito sin pagar del …» y ofrece **Registrar el pago** (sección \
+@[cobrar-credito-caja]). Si el crédito ya se pagó, dice «Ya se registró el … a crédito de … por $ …; ya está \
+pagada»."""
+
+# ------------------------------------------------------------------------------------------------------- gasto
+[[tema]]
+id = "registrar-gasto"
+titulo = "Registrar un gasto"
+para_que = """Lo que se paga con dinero de la oficina (cafetería, papelería, un domicilio) se registra como gasto del \
+día."""
+donde = "((Caja del día)), a la derecha, en **Gastos del negocio**"
+
+# El cuadro del gasto, lleno y sin registrar. El fondo, liso.
+[[tema.figura]]
+id = "03-gasto"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { clic = "button >> Agregar gasto" },
+  { esperar = "#g-concepto", segundos = 5 },
+  { pausa = 0.6 },
+  { escribir = "Resma de papel carta", en = "#g-concepto" },
+  { pausa = 1.2 },
+  { escribir = "18500", en = "#g-valor" },
+  { pausa = 0.6 },
+]
+velo_liso = true
+recorte = ".dialogo-caja-gasto"
+margen = [14, 24, 20, 44]
+leyenda = "El cuadro **Gasto del negocio**, lleno."
+
+[[tema.figura.marca]]
+en = "#g-concepto"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#g-valor"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#g-categoria"
+tipo = "zona"
+numero = 4
+
+[[tema.figura.marca]]
+en = "#g-comprobante"
+tipo = "zona"
+numero = 5
+
+[[tema.figura.marca]]
+en = ".dialogo-caja-gasto [data-principal]"
+tipo = "clic"
+numero = 7
+
+# Solo el pie del comprobante de egreso de hoy (D1): las firmas. La hoja entera ocuparía media página.
+[[tema.figura]]
+id = "03-comprobante"
+pantalla = "/imprimir/comprobante/{comprobante}"
+acciones = [{ desplazar = ".doc-firmas" }, { pausa = 0.4 }]
+recorte = ".doc-firmas"
+margen = 16
+ancho = 125                       # letra de 10 px: a escala natural no se leería
+leyenda = "El pie del comprobante de egreso, con las firmas."
+
+[[tema.bloque]]
+pasos = [
+  """En **Gastos del negocio**, haga clic en **Agregar gasto** o presione [[Ctrl+G]]. Se abre el cuadro **Gasto del \
+negocio**.""",
+  "En **Concepto**, escriba qué se pagó. El programa propone la categoría.",
+  "Escriba el **Valor**. En **Pagado con**, elija de dónde salió el dinero.",
+  "Revise la **Categoría** y cámbiela si no corresponde.",
+  "En **Comprobante**, deje el número que propone el programa o escriba el del talonario.",
+  "Si se le pagó a una persona o a un negocio, escríbalo en **Pagado a**.",
+  "Haga clic en **Registrar gasto**.",
+]
+figura = "03-gasto"
+
+[[tema.bloque]]
+texto = """El gasto aparece en **Gastos del negocio** y baja lo que debe haber en caja si se pagó en efectivo.
+
+Abajo, en **Recibo o soporte**, **Adjuntar recibo** guarda la foto o el PDF del recibo. Con un número de comprobante, \
+la casilla **Imprimir el comprobante** saca el comprobante de egreso en media carta, con las firmas **Elaboró** y \
+**Recibí conforme**:"""
+
+[[tema.bloque]]
+figura = "03-comprobante"
+
+[[tema.bloque]]
+texto = """Si el número de comprobante ya se usó otro día, el programa lo dice debajo del campo; no impide guardar, \
+porque un comprobante puede cubrir varios gastos del mismo día. Con un gasto de $ 500.000 o más, el programa pregunta \
+antes de registrarlo."""
+
+[[tema.bloque]]
+atencion = """El dinero que se le entrega a la propietaria no es un gasto del negocio. Si el concepto lo parece, el \
+cuadro dice «Parece una entrega a la propietaria: no es un gasto del negocio»: haga clic en **Registrarla como \
+entrega** (sección @[registrar-entrega])."""
+
+# ------------------------------------------------------------------------------------------------------ entrega
+[[tema]]
+id = "registrar-entrega"
+titulo = "Registrar una entrega a la propietaria"
+para_que = """El dinero que se le entrega a la propietaria se registra aparte: baja lo que debe haber en caja, pero \
+no es un gasto del negocio y no baja la utilidad del mes."""
+donde = "((Caja del día)), a la derecha, en **Entregas a la propietaria**"
+
+[[tema.figura]]
+id = "03-entrega"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { clic = "button[title^='Agregar una entrega']" },
+  { esperar = "#t-valor", segundos = 5 },
+  { pausa = 0.6 },
+  { escribir = "200000", en = "#t-valor" },
+  { pausa = 0.4 },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=caja-entrega-titulo]"
+margen = [14, 24, 20, 44]
+leyenda = "El cuadro **Entrega a la propietaria**, con el valor escrito."
+
+[[tema.figura.marca]]
+en = "#t-valor"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#t-de"
+tipo = "clic"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#t-nota"
+tipo = "escribir"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=caja-entrega-titulo] [data-principal]"
+tipo = "clic"
+numero = 5
+
+[[tema.bloque]]
+pasos = [
+  """En **Entregas a la propietaria**, haga clic en **Agregar** o presione [[Ctrl+E]]. Se abre el cuadro **Entrega a \
+la propietaria**.""",
+  "Escriba el **Valor**.",
+  "En **Sale de**, elija de dónde sale el dinero. **Va a** queda en **La propietaria**.",
+  "Si quiere, escriba una **Nota**.",
+  "Haga clic en **Registrar la entrega**.",
+]
+figura = "03-entrega"
+
+[[tema.bloque]]
+texto = """La entrega aparece en **Entregas a la propietaria**. En **Informes** se resta aparte de los gastos. Al \
+cerrar la caja también se puede entregar el efectivo (sección @[cerrar-caja]). Con el mismo cuadro se consigna o se \
+pasa dinero de una cuenta a otra (sección @[trasladar-entre-cuentas])."""
+
+# ---------------------------------------------------------------------------------------- traslado entre cuentas
+[[tema]]
+id = "trasladar-entre-cuentas"
+titulo = "Consignar o pasar dinero de una cuenta a otra"
+para_que = """Consignar el efectivo en el banco, sacar de Nequi para la caja o pasar de Nequi 1 a Nequi 2 no es una \
+venta ni un gasto: solo cambia dónde está el dinero. Se registra como un traslado entre cuentas."""
+donde = "((Caja del día)), a la derecha, en **Entregas a la propietaria**"
+
+# El cuadro de la entrega con «Va a» en el banco: pasa a llamarse «Traslado entre cuentas». Sin registrar.
+[[tema.figura]]
+id = "03-traslado"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { clic = "button[title^='Agregar una entrega']" },
+  { esperar = "#t-valor", segundos = 5 },
+  { pausa = 0.6 },
+  { js = """const a = document.getElementById('t-a'); \
+const o = [...a.options].find(x => x.textContent.includes('Banco')); \
+if (o) { a.value = o.value; a.dispatchEvent(new Event('change', {bubbles: true})); }""" },
+  { pausa = 0.6 },
+  { escribir = "150000", en = "#t-valor" },
+  { escribir = "Consignación del día", en = "#t-nota" },
+  { pausa = 0.4 },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=caja-entrega-titulo]"
+margen = [14, 24, 20, 44]
+leyenda = "El cuadro **Traslado entre cuentas**: el efectivo de la caja va al banco."
+
+[[tema.figura.marca]]
+en = "#t-valor"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#t-de"
+tipo = "clic"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#t-a"
+tipo = "clic"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=caja-entrega-titulo] [data-principal]"
+tipo = "clic"
+numero = 5
+
+[[tema.bloque]]
+pasos = [
+  """En **Entregas a la propietaria**, haga clic en **Agregar** o presione [[Ctrl+E]]. Se abre el cuadro **Entrega a \
+la propietaria**.""",
+  "Escriba el **Valor**.",
+  "En **Sale de**, elija la cuenta de donde sale el dinero.",
+  """En **Va a**, elija la cuenta que lo recibe. El cuadro pasa a llamarse **Traslado entre cuentas**.""",
+  "Si quiere, escriba una **Nota**. Haga clic en **Registrar el traslado**.",
+]
+figura = "03-traslado"
+
+[[tema.bloque]]
+texto = """El traslado aparece a la derecha, en **Traslados entre cuentas**. Si sale de la caja o entra a ella, cuenta \
+en el **Cuadre de efectivo**, en **Traslados con otras cuentas**. No cambia lo vendido ni los gastos.
+
+Desde **Bancos y Nequi** se registra lo mismo con **Registrar movimiento** (sección @[registrar-en-una-cuenta])."""
+
+# ---------------------------------------------------------------------------------------------------- soportes
+[[tema]]
+id = "agregar-soportes"
+titulo = "Agregar soportes: foto o escaneo del recibo"
+para_que = """La foto o el escaneo del recibo, la factura o el comprobante queda guardado con su registro, a la mano \
+para cuando se necesite. Los papeles del día que no son de un registro, como la planilla de despacho, se guardan como \
+soportes del día."""
+donde = "((Caja del día)): el registro, o **Más**, arriba a la derecha"
+quien = "El cajero y la administradora"
+
+# El cuadro «Soportes» del día (Más › Soportes), con la planilla de despacho que ya tiene (D1). No se sube nada.
+[[tema.figura]]
+id = "03-soportes"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { clic = "#caja-acciones-boton" },
+  { esperar = "#caja-acciones-menu button >> Soportes", segundos = 5 },
+  { clic = "#caja-acciones-menu button >> Soportes" },
+  { esperar = ".soportes .soporte-vista", segundos = 10 },
+  { pausa = 0.8 },
+]
+velo_liso = true
+# Sin la cabeza ni el pie del cuadro: la zona para agregar y la lista. Entero, el cuadro empujaba el final de la
+# sección a otra página.
+contexto = [".soportes .soportes-zona", ".soportes .soportes-lista"]
+margen = [10, 10, 10, 34]                  # a la izquierda, lugar para el número 2
+leyenda = "El cuadro **Soportes** del día, con la planilla de despacho guardada."
+
+[[tema.figura.marca]]
+en = ".soportes .soportes-acciones"
+tipo = "zona"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".soportes .soporte-vista"
+tipo = "clic"
+numero = 3
+
+[[tema.bloque]]
+pasos = [
+  """Abra el cuadro **Soportes**. De una venta o un gasto: haga clic en su registro y, abajo, en **Soportes**. De un \
+papel del día: haga clic en **Más**, arriba a la derecha, y luego en **Soportes**.""",
+  """Elija cómo agregarlo: **Subir archivo o foto**, **Escanear** o **Traer de la carpeta de escaneos**. También puede \
+arrastrar el archivo al cuadro o pegar una imagen copiada con [[Ctrl+V]].""",
+  "El soporte aparece en el cuadro. Haga clic en él para verlo grande.",
+]
+figura = "03-soportes"
+
+[[tema.bloque]]
+texto = """Sirven fotos y PDF. Cada soporte queda guardado apenas lo agrega: no hay que guardar nada más. La venta o el \
+gasto con soporte muestra un clip en la lista. **Escanear** y la carpeta de escaneos se explican en la sección \
+@[usar-el-escaner].
+
+El botón de la papelera, junto al nombre del soporte, lo quita. El programa pregunta antes, y el archivo queda en la \
+papelera de la carpeta de datos."""
+
+# ----------------------------------------------------------------------------------------- corregir o anular
+[[tema]]
+id = "corregir-o-anular"
+titulo = "Deshacer, corregir o anular un registro"
+para_que = """Lo que se registró mal se corrige o se anula. Lo anulado no se borra: queda tachado, deja de contar y se \
+ve quién lo anuló y por qué."""
+donde = "((Caja del día)), la línea de abajo del registro o el registro en la lista"
+quien = "El cajero, con la caja abierta, y la administradora"
+
+# La parte de abajo del cuadro «Editar movimiento» de la venta cuyo valor cambió el cajero hoy (D1): la historia,
+# cerrada, y los botones. El cuadro entero ocupaba media página y dejaba un blanco grande antes de él.
+[[tema.figura]]
+id = "03-editar"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { js = "editarMovimiento({ id: {movimiento_cambiado} });" },
+  { esperar = "section[aria-labelledby=dlg-mov-historia] button >> Ver todo", segundos = 8 },
+  { pausa = 0.6 },
+]
+velo_liso = true
+contexto = ["section[aria-labelledby=dlg-mov-historia] .seccion-cabeza", ".editor-movimiento .dialogo-pie"]
+margen = [10, 16, 34, 16]                  # abajo, lugar para el número 3 y el puntero
+leyenda = "La parte de abajo del cuadro **Editar movimiento**: la historia y los botones."
+
+[[tema.figura.marca]]
+en = ".editor-movimiento [data-principal]"
+tipo = "clic"
+numero = 3
+lado = "abajo"
+
+[[tema.figura.marca]]
+en = "section[aria-labelledby=dlg-mov-historia] button >> Ver todo"
+tipo = "clic"
+numero = 4
+
+# La pregunta de anular una venta de hoy, con el motivo escrito. No se anula.
+[[tema.figura]]
+id = "03-anular"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { js = "document.querySelector('.libro tbody tr button[aria-label=Anular]').click();" },
+  { esperar = "#dlg-confirmacion-motivo", segundos = 8 },
+  { pausa = 0.4 },
+  { escribir = "Se registró dos veces", en = "#dlg-confirmacion-motivo" },
+  { pausa = 0.4 },
+]
+velo_liso = true
+recorte = ".dialogo.confirmacion"
+margen = [14, 24, 20, 44]
+leyenda = "La pregunta antes de anular una venta, con el motivo escrito."
+
+[[tema.figura.marca]]
+en = "#dlg-confirmacion-motivo"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".dialogo.confirmacion [data-principal]"
+tipo = "clic"
+numero = 3
+
+[[tema.bloque]]
+subtitulo = "Deshacer lo que acaba de registrar"
+
+[[tema.bloque]]
+texto = """En la línea de abajo del registro, haga clic en **Deshacer** o presione [[Ctrl+Z]] con el cursor fuera de un \
+campo con texto. La venta se anula y vuelve al registro para corregirla. Si pasa la pistola por otra guía sin \
+corregirla, la deshecha no se registra: el aviso dice «La guía … no se registró», con **Volver a ella**."""
+
+[[tema.bloque]]
+subtitulo = "Corregir un registro"
+
+[[tema.bloque]]
+pasos = [
+  """Haga clic en el registro: la venta en la lista o el gasto, la entrega o el traslado a la derecha. Se abre \
+**Editar movimiento**.""",
+  "Cambie lo que haga falta, por ejemplo el **Valor**.",
+  "Abajo a la derecha, haga clic en **Guardar cambios**. Sale el aviso «Cambios guardados».",
+  """Para ver los cambios, abra el registro otra vez y, en **Historia de este movimiento**, haga clic en **Ver \
+todo**: dice quién lo registró y qué cambió cada vez.""",
+]
+figura = "03-editar"
+
+[[tema.bloque]]
+texto = """Lo que no se puede cambiar sale apagado, y arriba del cuadro dice por qué. Por ejemplo, un crédito ya pagado \
+no cambia de valor ni deja de ser crédito: anule primero el pago."""
+
+[[tema.bloque]]
+subtitulo = "Anular un registro"
+
+[[tema.bloque]]
+inicio = 1                           # otro procedimiento del mismo tema: empieza otra vez en 1
+pasos = [
+  """En la lista, ponga el puntero sobre la venta y haga clic en **Anular**, el último de sus botones. También sirve \
+**Anular**, abajo en **Editar movimiento**.""",
+  "Si quiere, escriba el **Motivo de la anulación**: queda en la historia del registro.",
+  """Haga clic en **Sí, anular la guía**. Con otro registro, el botón dice qué anula, por ejemplo **Sí, anular el \
+gasto**.""",
+]
+figura = "03-anular"
+
+[[tema.bloque]]
+texto = """Sale el aviso «Movimiento anulado», con **Restaurar** por si se equivocó. Lo anulado queda tachado en la \
+lista y ya no cuenta en la caja ni en los informes. Para restaurarlo después, ábralo y haga clic en **Restaurar**.
+
+Con la caja del día cerrada, el cajero no corrige ni anula: sale «La caja del … ya está cerrada. Pida a la \
+administradora que la reabra».
+
+Lo que el programa no deja anular, y qué hacer:"""
+
+[[tema.bloque]]
+lista = [
+  """Una guía a crédito ya pagada: anule primero el pago. Si tiene abonos, sale «Esta guía tiene abonos por $ … Para \
+anularla, anule primero esos pagos»: los pagos se anulan en **Cartera** (sección @[anular-un-pago]).""",
+  """La entrega hecha al cerrar la caja: «Esta entrega se registró al cerrar la caja». Para anularla, reabra la caja \
+de ese día (sección @[reabrir-caja]).""",
+  """Un crédito o un pago de crédito de un mes que tiene meses cerrados después: sale «… está cerrado y su cartera al \
+cierre cambiaría». Solo se anula si la administradora reabre el mes en **Informes**.""",
+]
+
+[[tema.bloque]]
+atencion = """Un pago de crédito anulado no se restaura: la pregunta lo dice («Las guías vuelven a deber lo que este \
+pago les dio…») y el aviso no trae **Restaurar**. Su crédito vuelve a **Cartera** y el pago se registra de nuevo. Con \
+el mes cerrado, nadie corrige ni anula en sus días."""
+
+# ------------------------------------------------------------------------------------------------ cerrar la caja
+[[tema]]
+id = "cerrar-caja"
+titulo = "Cerrar la caja"
+para_que = """Al final del día, después de la última venta, se cuenta el dinero de la caja y se cierra el día. Lo que \
+queda en la caja es la base de mañana."""
+donde = "((Caja del día)), arriba a la derecha, **Cerrar caja**"
+
+# El cuadro del cierre con el conteo hecho, sin cerrar. Cabe entero a 1366 × 697 con entrega o sin ella (R2-02):
+# «Se entrega a» sale a la derecha de «Se entrega al cerrar».
+[[tema.figura]]
+id = "03-cierre-conteo"
+pantalla = "/caja"
+sesion = "cajero"
+acciones = [
+  { clic = ".encabezado-acciones button >> Cerrar caja" },
+  { esperar = "#ci-den-0", segundos = 8 },
+  { pausa = 0.6 },
+  { escribir = "1", en = "#ci-den-0" },
+  { escribir = "1", en = "#ci-den-1" },
+  { escribir = "3", en = "#ci-den-2" },
+  { escribir = "3", en = "#ci-den-3" },
+  { escribir = "2", en = "#ci-den-4" },
+  { escribir = "2", en = "#ci-den-5" },
+  { escribir = "1", en = "#ci-den-6" },
+  { escribir = "1", en = "#ci-den-7" },
+  { escribir = "1", en = "#ci-den-9" },
+  { pausa = 0.6 },
+]
+velo_liso = true
+recorte = ".dialogo-cierre"
+margen = 8
+leyenda = "El cuadro para cerrar la caja, con el dinero contado."
+
+[[tema.figura.marca]]
+en = "#ci-den-0"
+tipo = "escribir"
+numero = 2
+
+# La nota de abajo a la izquierda dice cómo va el conteo; a su derecha hay lugar para el número
+[[tema.figura.marca]]
+en = ".dialogo-cierre .cierre-pie-nota"
+tipo = "zona"
+numero = 3
+lado = "derecha"
+
+[[tema.figura.marca]]
+en = "#ci-entrega, .dialogo-cierre .cierre-rapidas"
+tipo = "zona"
+todos = true
+numero = 4
+
+[[tema.figura.marca]]
+en = "#ci-obs"
+tipo = "escribir"
+numero = 6
+lado = "junto"
+
+[[tema.figura.marca]]
+en = ".dialogo-cierre button >> Cerrar e imprimir"
+tipo = "clic"
+numero = 7
+
+# La parte de abajo de la hoja de la caja de ayer (D2): las firmas.
+[[tema.figura]]
+id = "03-cierre-hoja"
+pantalla = "/imprimir/caja/{ayer}"
+acciones = [{ desplazar = ".doc-firmas" }, { pausa = 0.4 }]
+recorte = ".doc-firmas"
+margen = 16
+ancho = 175                       # letra de 10 px: a escala natural no se leería
+leyenda = "El pie de la hoja de la caja, con las firmas."
+
+[[tema.bloque]]
+pasos = [
+  "Arriba a la derecha, haga clic en **Cerrar caja**. Se abre el cuadro **Cerrar la caja del …**",
+  """En la columna **Cantidad**, escriba cuántos billetes y monedas hay de cada valor. Lo suelto va en **Otras monedas \
+o sueltos**.""",
+  "Mire abajo a la izquierda cómo va el conteo: «Falta contar $ …», «Cuadra con lo registrado» o «Sobran $ …».",
+  """En **Se entrega al cerrar**, escriba lo que entrega o haga clic en **Todo lo contado**, **Dejar $ … de base** o \
+**Nada**.""",
+  """Si entrega algo, elija a la derecha, en **Se entrega a**: **La propietaria, en efectivo** o, bajo **Consignación \
+a**, la cuenta.""",
+  "Si hay diferencia, explíquela en **Observaciones**.",
+  "Haga clic en **Cerrar caja**, o en **Cerrar e imprimir** si quiere la hoja de la caja en papel.",
+]
+figura = "03-cierre-conteo"
+
+[[tema.bloque]]
+texto = """[[Enter]] o la flecha [[↓]] pasan de una cantidad a la siguiente. Antes de cerrar, revise **Queda en la caja \
+para mañana**. Si hay diferencia, el programa pregunta antes de cerrar, por ejemplo «¿Cerrar con un faltante de \
+$ …?»; la diferencia queda en el cierre y en los informes. El cuadro dice también si la caja coincide con el reporte \
+de Certipostal; si hay diferencias, **Revisar** las muestra (sección @[resolver-diferencias]).
+
+Al cerrar, sale el aviso «Caja cerrada». Desde entonces, el **Cuadre de efectivo** de ese día dice lo **Contado al \
+cerrar**, si **Cuadró**, **Faltó** o **Sobró**, y lo que **Quedó en caja**. La entrega del cierre queda en **Entregas \
+a la propietaria**. Si en **Configuración** está encendida **Copiar sola**, el programa guarda además una copia de \
+seguridad."""
+
+[[tema.bloque]]
+subtitulo = "La hoja de la caja"
+
+[[tema.bloque]]
+texto = """**Cerrar e imprimir** abre la hoja de la caja del día, lista para imprimir (sección \
+@[imprimir-o-guardar-pdf]). Al pie lleva tres firmas: **Elaboró**, **Recibe el efectivo** y **Revisó**. Para \
+verla otra vez, abra la caja de ese día y haga clic en ((Más › Imprimir)) o presione [[Ctrl+P]]."""
+
+[[tema.bloque]]
+figura = "03-cierre-hoja"
+
+[[tema.bloque]]
+atencion = """Con la caja cerrada, el cajero ya no puede cambiar nada de ese día. Solo la administradora puede \
+reabrirla (sección @[reabrir-caja])."""
+
+# ------------------------------------------------------------------------------------------- si la caja no cuadra
+[[tema]]
+id = "caja-no-cuadra"
+titulo = "Si la caja no cuadra"
+para_que = """Cuando el dinero contado no es lo que debe haber en caja, casi siempre falta un registro o hay uno de \
+más. Búsquelo antes de cerrar."""
+donde = "((Caja del día))"
+quien = "El cajero y la administradora"
+tipo = "texto"
+
+[[tema.bloque]]
+texto = """**Debe haber en caja** es la base al abrir la caja, más lo recibido en efectivo, menos los gastos y las \
+entregas pagados en efectivo, más o menos los traslados con otras cuentas. Revise, en este orden:"""
+
+[[tema.bloque]]
+lista = [
+  "Una guía registrada dos veces en la lista del día.",
+  "Una venta registrada en **Efectivo (caja)** que se pagó por Nequi, o al revés.",
+  "Un gasto o una entrega pagados con efectivo que no se registraron.",
+  "La base mal escrita (sección @[base-de-la-caja]).",
+  "Una guía que no se registró: la comparación con el reporte de Certipostal la encuentra.",
+]
+
+[[tema.bloque]]
+texto = """Corrija antes de cerrar. Si la caja ya está cerrada, la administradora la reabre (sección @[reabrir-caja]). \
+Las diferencias de todos los días se ven en el calendario del mes (sección @[calendario-del-mes])."""
+
+# ------------------------------------------------------------------------------------------------ reabrir la caja
+[[tema]]
+id = "reabrir-caja"
+titulo = "Reabrir una caja cerrada"
+para_que = """Si después de cerrar falta registrar algo o hay que corregirlo, la administradora reabre la caja de ese \
+día, corrige y la cierra otra vez."""
+donde = "((Caja del día)), el día cerrado, arriba a la derecha, en **Más**"
+solo_administradora = true
+
+# El menú «Más» abierto en la caja de ayer, cerrada (D2), en la sesión de la administradora (R2-10: a 1366 px,
+# «Reabrir la caja» está en el menú). El recorte suma el menú, que cuelga debajo de los botones.
+[[tema.figura]]
+id = "03-reabrir"
+pantalla = "/caja/{ayer}"
+acciones = [
+  { clic = "#caja-acciones-boton" },
+  { esperar = "#caja-acciones-menu button >> Reabrir la caja" },
+  { pausa = 0.4 },
+]
+recorte = ".encabezado-acciones"
+contexto = ["#caja-acciones-menu"]
+ocultar = [".caja-margen", ".caja-libro", ".banda-interior"]
+margen = [10, 16, 36, 16]
+ancho = 104
+leyenda = "El menú **Más**, arriba a la derecha, en una caja cerrada."
+
+[[tema.figura.marca]]
+en = "#caja-acciones-menu button >> Reabrir la caja"
+tipo = "clic"
+numero = 2
+
+# La pregunta de reabrir con el motivo escrito. No se reabre.
+[[tema.figura]]
+id = "03-reabrir-motivo"
+pantalla = "/caja/{ayer}"
+acciones = [
+  { clic = "#caja-acciones-boton" },
+  { esperar = "#caja-acciones-menu button >> Reabrir la caja" },
+  { clic = "#caja-acciones-menu button >> Reabrir la caja" },
+  { esperar = "#dlg-confirmacion-motivo", segundos = 8 },
+  { pausa = 0.4 },
+  { escribir = "Faltó registrar un gasto", en = "#dlg-confirmacion-motivo" },
+  { pausa = 0.4 },
+]
+velo_liso = true
+recorte = ".dialogo.confirmacion"
+margen = [14, 24, 20, 44]
+leyenda = "La pregunta antes de reabrir, con el motivo escrito."
+
+[[tema.figura.marca]]
+en = "#dlg-confirmacion-motivo"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".dialogo.confirmacion [data-principal]"
+tipo = "clic"
+numero = 3
+
+[[tema.bloque]]
+pasos = [
+  "Abra la caja de ese día (sección @[trabajar-en-otro-dia]).",
+  "Arriba a la derecha, haga clic en **Más** y luego en **Reabrir la caja**.",
+]
+figura = "03-reabrir"
+
+[[tema.bloque]]
+pasos = [
+  "En la pregunta «¿Reabrir la caja del …?», escriba el **Motivo** y haga clic en **Reabrir la caja**.",
+  "Corrija lo que haga falta.",
+  "Cierre la caja otra vez (sección @[cerrar-caja]).",
+]
+figura = "03-reabrir-motivo"
+
+[[tema.bloque]]
+texto = """La pregunta lo explica: «Se podrán volver a registrar y cambiar movimientos de ese día. La entrega del \
+cierre se anula y la caja se debe cerrar de nuevo». El cuadre anterior queda en el historial de cambios. Hasta que \
+se cierre otra vez, el estado de la caja dice «Reabierta»."""
+
+[[tema.bloque]]
+subtitulo = "Si corrige un día cerrado sin reabrirlo"
+
+[[tema.bloque]]
+texto = """La administradora puede registrar o corregir en un día cerrado sin reabrirlo; la franja de arriba lo \
+advierte: «Lo que registre o corrija queda como cambio después del cierre». Después, el estado de ese día dice \
+«Cambió tras el cierre» y la franja, «Este día se modificó después del cierre: al cerrar debía haber $ …; con los \
+cambios, $ …». El cuadre dice «Cuadró al cerrar», «Faltó al cerrar» o «Sobró al cerrar», y aparte, lo \
+**Registrado después del cierre**. Lo mismo pasa si cambia la base de ese día.
+
+**Reabrir y cerrar de nuevo**, en la franja, reabre la caja y abre el cierre con el conteo anterior: solo se cambia lo \
+que cambió. En el calendario del mes, ese día dice «Cambió» (sección @[calendario-del-mes])."""
+
+[[tema.bloque]]
+atencion = """La entrega que se anula al reabrir no se puede restaurar: al cerrar otra vez, regístrela de nuevo. Con \
+el mes cerrado, sus días no se reabren."""
+
+# ------------------------------------------------------------------------------------------- trabajar en otro día
+[[tema]]
+id = "trabajar-en-otro-dia"
+titulo = "Trabajar en otro día"
+para_que = """Para revisar un día anterior, registrar algo que faltó o cerrar un día que quedó abierto, se abre la \
+caja de ese día. Lo que se registre queda en ese día."""
+donde = "((Caja del día)), arriba, junto a la fecha"
+quien = "El cajero y la administradora"
+
+# La caja de un día anterior sin cerrar (D2), en la sesión del cajero: la franja de arriba, angostada a 760 px
+# (a lo ancho de la ventana la letra saldría muy chica), y el título del día con sus botones.
+[[tema.figura]]
+id = "03-otro-dia"
+pantalla = "/caja/{dia_sin_cerrar}"
+sesion = "cajero"
+acciones = [
+  { esperar = ".banda button >> Ir a hoy", segundos = 8 },
+  { js = "document.querySelector('.banda-interior').style.maxWidth = '760px';" },
+  { pausa = 0.5 },
+]
+recorte = ".encabezado-titulo"
+contexto = [".banda-interior"]
+ocultar = [".encabezado-acciones"]
+margen = [12, 16, 12, 44]
+leyenda = "La caja de un día anterior: la franja de arriba y la fecha, con sus botones."
+
+[[tema.figura.marca]]
+en = ".caja-pasos, .caja-calendario"
+tipo = "zona"
+todos = true
+numero = 1
+
+[[tema.figura.marca]]
+en = ".banda button >> Ir a hoy"
+tipo = "clic"
+numero = 4
+
+# La franja de la caja de ayer, cerrada (D2), como la ve el cajero; angostada a 760 px como la de 03-otro-dia.
+[[tema.figura]]
+id = "03-caja-cerrada-cajero"
+pantalla = "/caja/{ayer}"
+sesion = "cajero"
+acciones = [
+  { esperar = ".banda button >> Ir a hoy", segundos = 8 },
+  { js = "document.querySelector('.banda-interior').style.maxWidth = '760px';" },
+  { pausa = 0.5 },
+]
+recorte = ".banda-interior"
+margen = 12
+leyenda = "La franja de arriba en la caja cerrada de un día anterior, como la ve el cajero."
+
+[[tema.bloque]]
+pasos = [
+  """Junto a la fecha, haga clic en las flechas para pasar al día anterior o al siguiente ([[Alt+←]] y [[Alt+→]]), o \
+en el calendario para elegir el día.""",
+  """En **Ir a otro día**, escriba la **Fecha**, por ejemplo «280525», o haga clic en **Hoy** o en **Ayer**. Luego \
+haga clic en **Ir a ese día**.""",
+  "Registre o corrija lo que haga falta, como en la caja de hoy.",
+  "Para volver a hoy, haga clic en **Ir a hoy**, en la franja de arriba.",
+]
+figura = "03-otro-dia"
+
+[[tema.bloque]]
+texto = """Mientras no esté en hoy, la franja de arriba lo dice: «Está en la caja del … (no es hoy)». Los días que \
+todavía no llegan no se abren. **Mes**, junto al estado, abre el calendario del mes, y **Día** vuelve al día (sección \
+@[calendario-del-mes]).
+
+El cajero sin el permiso **Movimientos de otros días** abre solo hoy y los días anteriores que sigan sin cerrar \
+(sección @[usuarios-y-permisos]). Con ese permiso, el cajero ve también los días cerrados, pero no los cambia: la \
+franja lo dice y pide que la administradora reabra la caja (sección @[reabrir-caja])."""
+
+[[tema.bloque]]
+figura = "03-caja-cerrada-cajero"
+
+[[tema.bloque]]
+texto = """Si el programa queda abierto pasada la medianoche, avisa «Cambió el día»: la caja pasa a hoy y lo que se \
+registre queda en el día nuevo. **Volver al …** regresa al día anterior."""

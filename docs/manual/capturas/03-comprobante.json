@@ -1,0 +1,63 @@
+{
+ "id": "03-comprobante",
+ "pantalla": "/imprimir/comprobante/{comprobante}",
+ "url_final": "/imprimir/comprobante/2508",
+ "titulo_pagina": "Comprobante de egreso 2508 · Prontoenvíos",
+ "fecha": "2026-12-09T20:41:58",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 440,
+  "y": 296,
+  "w": 486,
+  "h": 109
+ },
+ "png": "03-comprobante.png",
+ "png_px": [
+  972,
+  218
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 10,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [],
+ "renglones": [
+  [
+   16.8,
+   65.5,
+   40.7,
+   14,
+   11
+  ],
+  [
+   16.8,
+   79.5,
+   60.1,
+   13,
+   10
+  ],
+  [
+   257,
+   65.5,
+   85.5,
+   14,
+   11
+  ],
+  [
+   257,
+   79.5,
+   93.2,
+   13,
+   10
+  ]
+ ],
+ "controles": []
+}

@@ -1,0 +1,110 @@
+{
+ "id": "08-historia",
+ "pantalla": "/movimientos",
+ "url_final": "/movimientos?desde=2026-12-01&hasta=2026-12-09&q=900012448079",
+ "titulo_pagina": "Movimientos · Prontoenvíos",
+ "fecha": "2026-12-09T20:44:40",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 263,
+  "y": 436,
+  "w": 840,
+  "h": 164
+ },
+ "png": "08-historia.png",
+ "png_px": [
+  1680,
+  328
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "button[aria-controls=dlg-mov-historia-lista]",
+   "en_plantilla": "button[aria-controls=dlg-mov-historia-lista]",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 763.5,
+    "y": 14,
+    "w": 66.5,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   10,
+   21,
+   185.8,
+   18,
+   14
+  ],
+  [
+   207.8,
+   22,
+   270.0,
+   16,
+   13
+  ],
+  [
+   774.5,
+   22,
+   44.5,
+   16,
+   13
+  ],
+  [
+   10,
+   60,
+   151.1,
+   18,
+   14
+  ],
+  [
+   10,
+   80,
+   192.8,
+   15,
+   12
+  ],
+  [
+   10,
+   108,
+   249.9,
+   18,
+   14
+  ],
+  [
+   10,
+   128,
+   192.8,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   763.5,
+   14,
+   66.5,
+   32
+  ]
+ ]
+}

@@ -1,0 +1,13 @@
+# Rutas de app/web/calendario.py (Caja · mes: vista Mes y comparación con el reporte de Certipostal).
+# Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /caja/mes/{mes}                             pagina_mes
+GET     /api/calendario                             api_calendario
+GET     /api/calendario/diferencias                 api_diferencias
+POST    /api/conciliacion/otros-dias                api_otros_dias
+GET     /api/conciliacion/{fecha}                   api_comparacion
+POST    /api/conciliacion/{fecha}/reporte           api_cargar_reporte
+POST    /api/conciliacion/{fecha}/observacion       api_observacion
+POST    /api/conciliacion/{fecha}/quitar            api_quitar
+POST    /api/conciliacion/{fecha}/agregar           api_agregar
+POST    /api/conciliacion/{fecha}/usar-valor        api_usar_valor
+POST    /api/conciliacion/{fecha}/usar-guia         api_usar_guia

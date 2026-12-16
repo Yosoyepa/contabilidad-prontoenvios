@@ -1,0 +1,159 @@
+/* =====================================================================================================================
+   Caja · mes (F07): la vista Mes de la caja. Plantilla: templates/caja_mes.html; comportamiento: js/caja_mes.js.
+   Solo lo propio de esta pantalla: colores, letra, espacios y radios salen de sistema.css (variables).
+
+   Medidas: a 1366 × 697 caben la barra, los totales y un mes de seis semanas, aun con la banda de mes cerrado
+   (seis renglones de 62 px). A 1920 × 1009 los días crecen a 84 px. Lo que sigue (diferencias de cuadre) va en una
+   segunda hoja, debajo.
+   ===================================================================================================================== */
+
+/* -------------------------------------------------------------------------------------------------------- la barra */
+/* Las flechas van antes del mes, como en la caja del día (el orden de lectura sigue siendo mes, flechas, Día | Mes) */
+.mes-flechas { order: -1; }
+.encabezado-titulo #t-mes { display: inline-block; min-width: 10em; }       /* «Día | Mes» no salta entre meses */
+.vista-caja { display: flex; align-items: center; }
+.mes-acciones { display: flex; align-items: center; gap: var(--e-1); }
+
+/* ---------------------------------------------------------------------------------------------- las dos hojas */
+.mes { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
+.mes-hoja { min-width: 0; }
+.mes-hoja-cuadres { min-width: 0; scroll-margin-top: var(--e-4); }
+
+/* Totales del mes: la franja de la hoja */
+.mes-cabeza { padding-top: var(--e-3); padding-bottom: var(--e-4); }
+.mes-franja > .franja-final { min-width: 196px; }
+/* Las cifras del cuadre (franja, tabla, por cajero) se quedan en tinta aunque sean negativas: el color lo pone el punto
+   que las acompaña (NOTAS del diseño, criterios de color). Las de la cuadrícula siguen la regla .cal-dif del sistema. */
+.mes-cifra-dif { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mes-cifra-dif.es-faltante::before, .mes-cifra-dif.es-sobrante::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
+  vertical-align: middle; position: relative; top: -1px;
+}
+.mes-cifra-dif.es-faltante::before { background: var(--error); }
+.mes-cifra-dif.es-sobrante::before { background: var(--alerta); }
+.mes-cifra-dif.es-menor, .mes-cifra-dif.es-cero { color: var(--tinta-2); }
+
+/* Calendario a la izquierda y «Por hacer» a la derecha (la columna de la derecha es la de las sumas de la caja) */
+.mes-columnas { grid-template-columns: minmax(0, 1fr) var(--margen-ancho); }
+.mes-columnas.es-lento .mes-calendario { opacity: .5; transition: opacity .15s; }
+
+/* ----------------------------------------------------------------------------------------------- la cuadrícula */
+.mes-calendario { display: flex; flex-direction: column; gap: var(--e-3); padding-top: var(--e-3); padding-bottom: var(--e-4); }
+.mes-tabla .cal-dia { height: 62px; padding: 6px 8px; gap: 1px; }
+.mes-tabla.con-domingo .cal-dia { padding-left: 6px; padding-right: 6px; }
+.mes-tabla .cal-num { gap: var(--e-1); min-height: var(--l-13); }
+.mes-tabla .cal-num b { font-weight: 400; }
+.mes-tabla .cal-dia.es-hoy .cal-num b { font-weight: 700; }
+/* Hoy: un filete turquesa arriba (lo activo) */
+.mes-tabla .cal-dia.es-hoy { box-shadow: inset 0 2px 0 var(--activo); }
+.mes-tabla .cal-dia.es-hoy:hover { background: var(--activo-suave); }
+.mes-tabla .cal-dia:focus-visible { outline-offset: -2px; }
+
+/* Estado en palabras con su punto: Cerrada, Abierta, Importada */
+.mes-estado {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); white-space: nowrap;
+}
+.mes-estado::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tinta-inactiva); flex: none; }
+.mes-estado-bien::before { background: var(--bien); }
+.mes-estado-alerta { color: var(--alerta); }
+.mes-estado-alerta::before { background: var(--alerta); }
+.mes-estado-activo::before { background: var(--activo); }
+.mes-estado-neutro::before { background: var(--tinta-inactiva); }
+
+/* Lo vendido: la cifra del día */
+.mes-vendido { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta); }
+.mes-vendido .din i { margin-right: .2em; }
+
+/* Abajo: las marcas (soportes, comparación) y la diferencia del cuadre */
+.mes-linea { display: flex; align-items: center; justify-content: space-between; gap: var(--e-1); min-height: var(--l-12); }
+.mes-marcas { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--tinta-2); }
+.mes-marca { display: inline-flex; align-items: center; gap: 1px; }
+.mes-marca .ico { width: 14px; height: 14px; }
+.mes-marca small { font-size: var(--t-12); line-height: var(--l-12); font-variant-numeric: tabular-nums; }
+.mes-marca-soportes { color: var(--tinta-2); }
+.mes-marca-coincide { color: var(--bien); }
+.mes-marca-diferencias { color: var(--alerta); }
+.mes-marca-sin { color: var(--tinta-inactiva); }
+.mes-dif {
+  font-size: var(--t-12); line-height: var(--l-12); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--tinta-2);
+}
+.mes-dif.es-faltante { color: var(--error); font-weight: 700; }
+.mes-dif.es-sobrante { color: var(--alerta); font-weight: 700; }
+.mes-dif.es-menor, .mes-dif.es-cero { color: var(--tinta-2); }
+
+/* Días sin movimiento, que no han llegado o que el cajero no puede abrir */
+.mes-tabla .cal-dia.es-vacio .cal-num b { color: var(--tinta-2); }
+.mes-tabla .cal-dia:disabled .cal-num b { color: var(--tinta-inactiva); }
+.mes-dia.es-bloqueado { cursor: not-allowed; }
+.mes-dia.es-bloqueado .cal-num b, .mes-dia.es-bloqueado .mes-vendido { color: var(--tinta-2); }
+
+/* Pie: qué dice cada día y las teclas */
+/* Primera línea: estados y teclas; la del reporte, debajo y a todo lo ancho (solo si el mes tiene esas marcas) */
+.mes-pie { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-1) var(--e-4); }
+.mes-pie .calendario-leyenda { min-width: 0; }
+.mes-leyenda-reporte { flex-basis: 100%; }
+.mes-leyenda-marca { gap: 3px; }
+.mes-leyenda-marca .ico { width: 14px; height: 14px; }
+.mes-leyenda-marca > span { color: var(--tinta-2); }
+.mes-teclas { display: flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; }
+.mes-teclas .tecla ~ .tecla { margin-left: var(--e-2); }
+
+/* ------------------------------------------------------------------------------------------- por hacer en el mes */
+.mes-por-hacer { padding-top: var(--e-3); min-width: 0; }
+/* «Por hacer en noviembre de 2024» no cabe con la cuenta al lado a 1366: la cuenta baja entera, no partida */
+.mes-por-hacer .seccion-cabeza { flex-wrap: wrap; row-gap: 0; }
+.mes-por-hacer .seccion-cabeza .nota { white-space: nowrap; }
+.mes-por-hacer .pendiente:first-child { padding-top: 0; }
+.mes-al-dia { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); padding: var(--e-1) 0 var(--e-2); }
+.mes-al-dia > .ico { width: 24px; height: 24px; color: var(--bien); }
+.mes-al-dia-titulo { padding-top: var(--e-2); font-weight: 700; }
+
+/* ------------------------------------------------------------------------------------ hoja 2: diferencias de cuadre */
+.mes-columnas-cuadres { grid-template-columns: minmax(0, 1fr) var(--margen-ancho); }
+/* Sin cuadres por cajero ni comparaciones, la columna de la derecha quedaba en blanco: la tabla toma todo el ancho */
+.mes-columnas-cuadres.sin-lado { grid-template-columns: minmax(0, 1fr); }
+.mes-diferencias { padding-top: var(--e-4); }
+.mes-diferencias-tabla { max-height: 452px; border-top: 1px solid var(--filete-suave); }
+.mes-diferencias-tabla .tabla { table-layout: fixed; }
+/* A 1366 la tabla tiene 748 px: las cifras y el día suman 592 y «Cerró» se queda con el resto (156 px). La
+   observación va debajo del renglón, a todo lo ancho (antes, en una columna de 90 px, se cortaba en «FALTA…»). */
+.mes-diferencias-tabla .mes-col-dia { width: 128px; }
+.mes-diferencias-tabla .mes-col-cifra { width: 112px; }
+.mes-diferencias-tabla .mes-col-dif { width: 120px; }
+/* Cada cuadre es un <tbody>: todos conservan su filete (sistema.css lo quita al último renglón de cada tbody) */
+.mes-diferencias-tabla tbody tr:last-child td { border-bottom-color: var(--filete-suave); }
+.mes-cuadre tr:first-child:has(~ .mes-fila-nota) td { border-bottom-color: transparent; }
+.mes-cuadre:hover td { background: var(--hoja-calida); }
+.mes-fila-nota td { height: auto; padding-top: 0; padding-bottom: var(--e-2); white-space: normal; }
+.mes-nota-texto {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  overflow-wrap: anywhere; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2);
+}
+.mes-dia-tabla { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mes-pie-tabla { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-3); }
+.mes-pie-tabla .nota { font-weight: 400; white-space: nowrap; }
+.mes-sin-diferencias > .mes-ico-bien { color: var(--bien); }
+.mes-sin-diferencias > .mes-ico-alerta { color: var(--alerta); }     /* cuadró, pero alguna caja cambió después */
+.mes-lado { display: flex; flex-direction: column; gap: var(--e-6); padding-top: var(--e-4); }
+.mes-bloque { display: flex; flex-direction: column; min-width: 0; }
+
+/* ------------------------------------------------------------------------------------------------- pantalla grande */
+@media (min-height: 900px) {
+  .mes-tabla .cal-dia { height: 84px; padding: 8px 10px; }
+  .mes-vendido { font-size: var(--t-14); line-height: var(--l-14); }
+}
+
+/* --------------------------------------------------------------------------------------------- ventana angosta */
+@media (max-width: 1099.98px) {
+  .mes-columnas, .mes-columnas-cuadres { grid-template-columns: minmax(0, 1fr); }
+  .mes-columnas > * + *, .mes-columnas-cuadres > * + * { border-left: 0; border-top: 1px solid var(--filete); }
+  .mes-teclas { display: none; }
+}
+
+@media print {
+  .mes-flechas, .vista-caja, .mes-acciones, .mes-teclas, .mes-por-hacer { display: none; }
+  .mes-columnas { display: block; }
+  .mes-diferencias-tabla { max-height: none; }
+}

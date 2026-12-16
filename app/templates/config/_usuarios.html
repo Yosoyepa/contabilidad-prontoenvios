@@ -1,0 +1,144 @@
+{#- Configuración · Usuarios y permisos (CF7, F15). Tabla de las personas que entran al programa, con «Agregar persona»
+    y «Editar» en un diálogo («Mostrar la contraseña»; mínimo 8 caracteres para administrador y 6 para cajero). Debajo,
+    «Lo que puede ver el cajero»: cuatro casillas que se guardan al marcarlas (permisos_cajero), con «Deshacer».
+    Nadie se quita a sí mismo el rol de administrador ni se desactiva. Componente usuariosConfig (js/configuracion.js). -#}
+{%- from "_componentes.html" import boton -%}
+{%- from "_iconos.html" import icono -%}
+{%- set DESCRIPCIONES = {
+      'informes': 'Informes del mes y del año, con la utilidad del negocio.',
+      'bancos': 'Saldos y movimientos de Nequi y del banco.',
+      'movimientos': 'Movimientos de días anteriores. Sin esta casilla ve los de hoy y los que registró.',
+      'cartera': 'La lista completa de lo que deben los clientes. Sin esta casilla igual puede registrar el pago de un cliente que busque.',
+    } -%}
+
+<div class="config-pila" x-data="usuariosConfig">
+  <section class="hoja" aria-labelledby="t-usuarios">
+    <div class="seccion seccion-plana">
+      <div class="seccion-cabeza">
+        <h2 id="t-usuarios">Usuarios</h2>
+        <span class="nota" x-text="resumen()"></span>
+        <div class="fin">{{ boton('Agregar persona', 'secundario', ico='mas', atributos={'@click': 'nueva()'}) }}</div>
+      </div>
+      <div class="desplaza cfg-tabla-zona" role="region" aria-labelledby="t-usuarios" tabindex="0">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Persona</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Última vez que entró</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="angosta"><span class="oculto-visual">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="u in usuarios" :key="u.id">
+              <tr :class="{'cfg-fila-apagada': !u.activo, 'fila-nueva': u.id === resaltada}">
+                <td class="celda-2">
+                  <span class="fuerte" x-text="u.nombre"></span><span class="gris" x-show="u.id === yo"> (usted)</span>
+                  <small x-text="'Usuario «' + u.usuario + '»'"></small>
+                </td>
+                <td x-text="u.rol === 'admin' ? 'Administrador' : 'Cajero'"></td>
+                <td class="num" :class="!u.ultimo_ingreso && 'gris'" x-text="u.ultimo_ingreso ? marcaTiempo(u.ultimo_ingreso) : 'Nunca ha entrado'"></td>
+                <td><span class="estado" :class="u.activo ? 'estado-bien' : ''" x-text="u.activo ? 'Activo' : 'Desactivado'"></span></td>
+                <td class="angosta der">
+                  <button class="btn btn-texto btn-s" type="button" @click="editar(u)" :aria-label="'Editar a ' + u.nombre">
+                    {{ icono('lapiz') }}Editar</button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="hoja-pie">
+      <p class="nota">Cambiar la contraseña de alguien o desactivarlo cierra su sesión en todos los computadores.</p>
+    </div>
+  </section>
+
+  <section class="hoja" aria-labelledby="t-permisos">
+    <div class="seccion">
+      <div class="seccion-cabeza">
+        <h2 id="t-permisos">Lo que puede ver el cajero</h2>
+        <span class="nota">Se guarda al marcar. Rige desde la próxima pantalla que abra el cajero.</span>
+      </div>
+      <p class="cfg-parrafo">El cajero siempre puede registrar ventas, gastos y pagos de crédito en la caja, y cerrarla. No
+        cambia días cerrados, no importa ni configura. Además puede ver:</p>
+      <div class="cfg-permisos">
+        {%- for clave, texto in datos.casillas.items() %}
+        <label class="cfg-permiso">
+          {#- Mientras se guarda no se desactiva (el foco se perdería al marcar con la barra espaciadora): se ignora el clic -#}
+          <span class="casilla"><input type="checkbox" :checked="permisos.{{ clave }}" :aria-disabled="guardando ? 'true' : null"
+                 @click="guardando && $event.preventDefault()"
+                 @change="cambiarPermiso('{{ clave }}', $event.target.checked)" aria-describedby="cfg-permiso-{{ clave }}"></span>
+          <span class="cfg-permiso-texto"><strong>{{ texto }}</strong>
+            <span class="nota" id="cfg-permiso-{{ clave }}">{{ DESCRIPCIONES.get(clave, '') }}</span></span>
+        </label>
+        {%- endfor %}
+      </div>
+    </div>
+  </section>
+
+  {#- ------------------------------------------------------------------------------- persona: agregar o editar #}
+  <div class="velo" hidden x-dialogo="dialogo" x-dialogo:cambios="cambiosDialogo()">
+    <div class="dialogo dialogo-angosto" aria-labelledby="dlg-usuario-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-usuario-titulo"><span x-text="f.id ? 'Editar a ' + antes.nombre : 'Agregar una persona'"></span>
+          <small x-show="f.id" x-text="'Usuario «' + f.usuario + '»'"></small></h2>
+        <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario">
+          <div class="campo">
+            <label for="dlg-usuario-nombre">Nombre</label>
+            <input class="entrada" id="dlg-usuario-nombre" type="text" maxlength="80" autocomplete="off" x-model="f.nombre"
+                   placeholder="Nombre y apellido" @input="limpiarError('nombre')"
+                   :aria-invalid="campo === 'nombre' && error ? 'true' : null" aria-describedby="dlg-usuario-error">
+          </div>
+          <template x-if="!f.id">
+            <div class="campo">
+              <label for="dlg-usuario-usuario">Usuario</label>
+              <input class="entrada" id="dlg-usuario-usuario" type="text" maxlength="40" autocomplete="off" autocapitalize="none"
+                     spellcheck="false" x-model="f.usuario" placeholder="Por ejemplo, carlos" @input="limpiarError('usuario')"
+                     :aria-invalid="campo === 'usuario' && error ? 'true' : null" aria-describedby="dlg-usuario-usuario-ayuda dlg-usuario-error">
+              <p class="campo-ayuda" id="dlg-usuario-usuario-ayuda">Con el que entra al programa. Después no se cambia.</p>
+            </div>
+          </template>
+          <fieldset class="campo" :disabled="f.id === yo">
+            <legend class="campo-rotulo">Rol</legend>
+            <div class="segmentado">
+              <label class="segmento"><input type="radio" name="dlg-usuario-rol" value="cajero" x-model="f.rol"><span data-t="Cajero"><span>Cajero</span></span></label>
+              <label class="segmento"><input type="radio" name="dlg-usuario-rol" value="admin" x-model="f.rol"><span data-t="Administrador"><span>Administrador</span></span></label>
+            </div>
+            <p class="campo-ayuda" x-text="f.id === yo ? 'Nadie se quita a sí mismo el rol de administrador.' : (f.rol === 'admin' ? 'Puede todo, también la configuración y cambiar días cerrados.' : 'Registra en la caja y la cierra. Ve lo que marque en «Lo que puede ver el cajero».')"></p>
+          </fieldset>
+          <div class="campo">
+            <label for="dlg-usuario-clave"><span x-text="f.id ? 'Contraseña nueva' : 'Contraseña'"></span>
+              <span class="opcional" x-show="f.id">opcional</span></label>
+            <input class="entrada" id="dlg-usuario-clave" :type="ver ? 'text' : 'password'" maxlength="200" autocomplete="new-password"
+                   spellcheck="false" x-model="f.clave" @input="limpiarError('clave')"
+                   :aria-invalid="campo === 'clave' && error ? 'true' : null" aria-describedby="dlg-usuario-clave-ayuda dlg-usuario-error">
+            <p class="campo-ayuda" id="dlg-usuario-clave-ayuda"
+               x-text="(f.id ? 'Déjela vacía para no cambiarla. ' : '') + 'Al menos ' + minimo() + ' caracteres.'"></p>
+          </div>
+          <label class="casilla"><input type="checkbox" x-model="ver"><span>Mostrar la contraseña</span></label>
+          <template x-if="f.id">
+            <div class="campo">
+              <label class="interruptor">
+                <input type="checkbox" role="switch" x-model="f.activo" :disabled="f.id === yo" aria-describedby="dlg-usuario-activo-nota">
+                <span class="interruptor-pista" aria-hidden="true"></span>Puede entrar al programa
+              </label>
+              <p class="campo-ayuda" id="dlg-usuario-activo-nota"
+                 x-text="f.id === yo ? 'Nadie se desactiva a sí mismo.' : (f.activo ? 'Desactívelo si ya no trabaja en la oficina: lo que registró se conserva.' : 'Desactivado: no puede entrar. Lo que registró se conserva.')"></p>
+            </div>
+          </template>
+          <p class="campo-error" id="dlg-usuario-error" role="alert" x-show="error" x-cloak>{{ icono('error') }}<span x-text="error"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+        <button class="btn btn-primario" type="button" data-principal @click="guardar()" :disabled="enviando">
+          <span class="giro" aria-hidden="true" x-show="enviando"></span><span x-text="f.id ? 'Guardar los cambios' : 'Agregar la persona'"></span></button>
+      </div>
+    </div>
+  </div>
+</div>

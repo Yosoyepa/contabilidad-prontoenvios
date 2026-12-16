@@ -1,0 +1,402 @@
+/* =====================================================================================================================
+   Cartera (app/templates/cartera.html, js/cartera.js), el recibo de pago (imprimir_recibo.html) y el estado de cuenta
+   (imprimir_estado_cuenta.html). También la usa Depurar la cartera (cartera_depurar.html).
+   Pantalla fija: la lista (cifras, filtros y la tabla de antigüedad con su propio desplazamiento; el total y los
+   créditos sin cliente, aparte, en el pie) y el cliente elegido (ficha, guías para marcar y, abajo, siempre a la
+   vista, la barra del pago). Solo variables de sistema.css.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------------------------------------------------- disposición */
+.ca-disp { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.ca-disp > .detalle { position: static; max-height: none; min-height: 0; }
+.ca-lista { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.ca-zona { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* --------------------------------------------------------------------------------------------------------------- cifras
+   Cuatro cifras de 16 px (a 1366 caben con sus notas); el total por cobrar cierra la franja con doble subrayado. */
+.ca-cifras { flex: none; padding: var(--e-3) var(--hoja-sangria); border-bottom: 1px solid var(--filete); }
+.ca-cifras > div { padding: 0 var(--e-4); }
+.ca-cifras > div:first-child { padding-left: 0; }
+.ca-cifras dd { font-size: var(--t-16); line-height: var(--l-16); }
+.ca-cifras dd.franja-nota { padding-top: 1px; }
+@media (min-width: 1600px) {
+  .ca-cifras > div { padding: 0 var(--e-5); }
+  .ca-cifras dd { font-size: var(--t-20); line-height: var(--l-20); }
+}
+
+/* -------------------------------------------------------------------------------------------------------------- filtros */
+.ca-filtros { flex: none; align-items: center; gap: var(--e-2) var(--e-4); }
+.ca-buscar { flex: 1 1 220px; min-width: 180px; max-width: 340px; }
+.ca-buscar > .ico { width: 16px; height: 16px; left: 9px; }
+.ca-buscar > .ico + .entrada { padding-left: 32px; }
+.ca-vencidos { white-space: nowrap; }
+.ca-filtros .fin { gap: var(--e-3); }
+.ca-conteo { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ca-actualizando { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); white-space: nowrap; }
+.ca-aviso { flex: none; margin: var(--e-3) var(--hoja-sangria) 0; }
+
+/* ------------------------------------------------------------------------------------------------- tabla de antigüedad
+   Una sola tabla: los clientes; en el pie, fijos abajo, el total y los créditos sin cliente (aparte, con las mismas
+   columnas). Las cifras tienen un ancho mínimo (no bailan al buscar) que crece si una cifra no cabe: nunca se cortan.
+   El nombre se queda con lo que sobra. La columna «Guías», solo desde 1600 px; más angosto, «43 guías» va al final de
+   la celda del nombre. 13 px: seis columnas a 1366. Las cifras de los tramos caben en 84 px hasta $ 9.999.999. */
+.ca-tabla { flex: 1; min-height: 0; }
+.ca-antiguedad { font-size: var(--t-13); line-height: var(--l-13); }
+.ca-antiguedad th.cifra, .ca-antiguedad td.cifra { padding-left: 8px; padding-right: 8px; }
+.ca-antiguedad th:last-child, .ca-antiguedad td:last-child { padding-right: var(--hoja-sangria); }
+.ca-antiguedad th.ca-c-tramo { width: 84px; }
+.ca-antiguedad th.ca-c-total { width: 112px; }
+.ca-antiguedad th.ca-col-guias { width: 72px; }
+@media (max-width: 1599.98px) {
+  .ca-antiguedad th.ca-col-guias, .ca-antiguedad td.ca-col-guias { width: 0; padding: 0; }
+  .ca-antiguedad .ca-col-guias > * { display: none; }
+}
+@media (min-width: 1600px) {
+  .ca-antiguedad th.ca-c-tramo { width: 124px; }
+  .ca-antiguedad th.ca-c-total { width: 140px; }
+  .ca-antiguedad .ca-nota-guias { display: none; }
+}
+.ca-antiguedad tbody tr[data-id] { cursor: pointer; }
+.ca-nombre b { font-weight: 700; }
+/* Sin la columna «Guías», la cuenta va al final de la celda del nombre, alineada a la derecha (una columna limpia
+   aunque el nombre sea largo). El nombre se lee entero: si no cabe en un renglón sigue en el segundo (a 1366 px había
+   40 de 83 nombres cortados con «…» y dos clientes parecían el mismo); solo uno de más de dos renglones se acorta, y el
+   title de la fila lo dice entero. Igual en la búsqueda del cajero. */
+.ca-nombre-dentro { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.tabla td.ca-nombre { white-space: normal; padding-top: 4px; padding-bottom: 4px; }
+.ca-nombre-texto {
+  min-width: 0; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.ca-nota-guias { flex: none; white-space: nowrap; font-weight: 400; font-variant-numeric: tabular-nums; }
+.ca-huesos td:first-child .hueso { width: 60%; }
+.ca-huesos td.cifra .hueso { width: 70px; }
+
+/* Encabezados que ordenan: la flecha dice el orden; sin orden, no hay flecha */
+.ca-orden {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 24px; margin: 0 -4px; padding: 0 4px;
+  border: 0; border-radius: var(--r-1); background: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap;
+}
+.ca-orden:hover { color: var(--tinta); background: var(--encima); }
+.ca-orden:focus-visible { outline: 2px solid var(--activo); outline-offset: 0; }
+.ca-orden .ico { width: 14px; height: 14px; flex: none; }
+.ca-lista th[aria-sort="none"] .ca-orden .ico,
+.ca-lista th[aria-sort="ascending"] .ca-baja,
+.ca-lista th[aria-sort="descending"] .ca-sube { display: none; }
+.ca-lista th[aria-sort="ascending"] .ca-orden, .ca-lista th[aria-sort="descending"] .ca-orden { color: var(--tinta); }
+
+/* Lo vencido se lee en tinta plena; lo que todavía está en plazo, en el gris de las notas (sin semáforos) */
+.ca-antiguedad tbody td.cifra:not(.es-vencido):not(.fuerte) .din,
+.ca-antiguedad tr.ca-fila-sin td.cifra:not(.es-vencido):not(.fuerte) .din { color: var(--tinta-2); }
+
+/* Búsqueda o filtro sin resultados: el mensaje dentro de la tabla (los sin cliente siguen abajo) */
+.ca-antiguedad tr.ca-fila-vacia td { height: auto; padding: 0; white-space: normal; border-bottom: 0; }
+.ca-antiguedad tbody tr.ca-fila-vacia:hover td { background: transparent; }
+
+/* El pie: el total de los clientes y, debajo, los créditos sin cliente. Los dos quedan fijos abajo. */
+.ca-antiguedad tfoot td { height: 40px; }
+.ca-antiguedad.con-sin tfoot tr.ca-fila-total td { bottom: 40px; }
+.ca-antiguedad tfoot td.ca-cero { font-weight: 400; color: var(--tinta-2); }
+.ca-antiguedad tfoot tr.ca-fila-sin td { border-top: 1px solid var(--tinta); background: var(--hoja-calida); font-weight: 400; cursor: pointer; }
+.ca-antiguedad tfoot tr.ca-fila-sin td.fuerte, .ca-antiguedad tfoot tr.ca-fila-sin strong { font-weight: 700; }
+.ca-antiguedad tfoot tr.ca-fila-sin:hover td { background: var(--encima); }
+.ca-antiguedad tfoot tr.ca-fila-sin.es-elegida td { background: var(--activo-suave); }
+.ca-antiguedad tfoot tr.ca-fila-sin.es-elegida td:first-child { box-shadow: inset 3px 0 0 var(--activo); }
+.ca-antiguedad tfoot tr.ca-fila-sin:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; }
+
+/* ------------------------------------------------------------------------------------- el cajero sin la casilla «cartera» */
+.ca-busqueda-cabeza { flex: none; padding-bottom: var(--e-4); border-bottom: 1px solid var(--filete); display: flex; flex-direction: column; gap: var(--e-2); }
+.ca-busqueda-cabeza .seccion-cabeza { padding-bottom: var(--e-1); }
+.ca-buscar-grande { flex: none; width: 100%; max-width: 480px; }   /* en columna: flex-basis sería la altura */
+.ca-busqueda .ca-tabla tbody tr { cursor: pointer; }
+
+/* -------------------------------------------------------------------------------------------------- el cliente elegido */
+.ca-d { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ca-d-vacio { flex: 1; justify-content: center; padding: var(--e-8) var(--hoja-sangria); }
+.ca-d-vacio-titulo { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.ca-d-pistola { display: flex; align-items: flex-start; gap: var(--e-2); padding-top: var(--e-3); font-size: var(--t-13); line-height: var(--l-13); }
+.ca-d-pistola .ico { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--tinta-2); }
+.ca-detalle .detalle-cabeza { align-items: center; }
+.ca-detalle .detalle-cabeza > .btn, .ca-d-mas > .btn { margin-right: -8px; }
+.ca-d-mas { flex: none; }
+.ca-d-mas > .menu { right: 0; left: auto; min-width: 260px; }
+/* El panel deja el alto a las guías (a 1366×697 se veían dos y media): ficha en un renglón, espacios de 8 px y la
+   barra del pago más ajustada */
+.ca-d-cuerpo { padding-top: var(--e-2); }
+.ca-d-contenido { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
+
+/* Ficha: «Teléfono … ✎   Documento … ✎» en un renglón, cada rótulo al lado de su dato; si no caben, uno debajo del
+   otro. El lápiz los cambia ahí mismo (el campo ocupa el renglón) */
+.ca-d-ficha { display: flex; flex-direction: column; gap: var(--e-1); }
+.ca-ficha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--e-3); }
+.ca-dato { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.ca-dato.es-editando { flex: 1 1 100%; }
+.ca-dato dt { flex: none; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.ca-dato dd { min-width: 0; min-height: 28px; display: flex; align-items: center; }
+.ca-dato.es-editando dd { flex: 1; }
+.ca-dato-valor { display: inline-flex; align-items: center; gap: 0; min-width: 0; }
+.ca-dato-valor > span:first-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums;
+  font-size: var(--t-13); line-height: var(--l-13);
+}
+/* El lápiz ocupa 24 px del renglón (el clic sigue siendo de 32): a 1366 px caben los dos datos con su rótulo */
+.ca-dato-valor .btn { flex: none; margin: 0 -6px 0 -2px; color: var(--tinta-2); }
+.ca-dato-valor .btn:hover { color: var(--tinta); }
+.ca-dato-editar { display: flex; align-items: center; gap: var(--e-1); width: 100%; }
+.ca-dato-editar .entrada { flex: 1; min-width: 0; max-width: 220px; }
+.ca-reporte { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: var(--t-13); line-height: var(--l-13); }
+.ca-reporte .btn { margin-left: -8px; }
+.ca-sin-nota { max-width: 46ch; }
+
+.ca-d-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); }
+
+/* Secciones del panel: título pequeño con su cuenta y la acción a la derecha */
+.ca-d-seccion { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+.ca-d-seccion-cabeza { display: flex; align-items: center; gap: var(--e-2); min-height: 32px; border-top: 1px solid var(--filete); padding-top: var(--e-2); }
+.ca-d-seccion-cabeza h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; }
+.ca-d-seccion-cabeza .cuenta { margin-left: 4px; font-size: var(--t-12); font-weight: 400; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.ca-d-seccion-cabeza .btn { margin-left: auto; margin-right: -8px; }
+.ca-d-nada { padding: var(--e-1) 0; }
+
+/* «Valor que entrega»: rótulo y campo en un renglón; debajo, una línea: qué hace o lo que sobra o falta */
+.ca-entrega { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 0 var(--e-1); }
+.ca-entrega-fila { display: flex; align-items: center; gap: var(--e-3); }
+.ca-entrega-fila > label { font-size: var(--t-13); line-height: var(--l-13); white-space: nowrap; }
+.ca-entrega-fila > .entrada-grupo { width: 168px; flex: none; }
+.ca-entrega > .campo-ayuda { min-height: 16px; }
+.ca-entrega > .campo-ayuda.ca-entrega-aviso { color: var(--tinta); }
+
+/* Guías pendientes: casilla, guía, días y valor en el primer renglón; debajo, la fecha, el destino y el destinatario,
+   que siguen por debajo de los días y del valor (en la columna de la guía no cabían: «21/11/2024 · deb…»). Todo se
+   alinea con el primer renglón. La tabla llega a los bordes del panel: la sangría la ponen la primera y la última
+   celda. */
+.ca-guias { --g-dias: 48px; --g-valor: 96px; table-layout: fixed; margin: 0 calc(var(--hoja-sangria) * -1); width: calc(100% + var(--hoja-sangria) * 2); }
+.ca-guias th { height: 28px; }
+.ca-guias td { height: 44px; vertical-align: top; padding-top: 3px; }
+.ca-guias td.celda-2 { line-height: 18px; padding-top: 4px !important; padding-bottom: 4px !important; }
+.ca-guias td.ca-g-guia > .num { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-guias td.celda-2 small {
+  position: relative; width: calc(100% + var(--g-dias) + var(--g-valor));
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ca-guias:not(.tabla-acciones-ocultas) td.celda-2 small { width: calc(100% + var(--g-dias) + var(--g-valor) - 8px); }
+.ca-guias .ca-g-marca { width: 44px; padding-right: 0; }
+.ca-guias .ca-g-dias { width: var(--g-dias); padding-left: 4px; padding-right: 4px; }
+.ca-guias .ca-g-valor { width: var(--g-valor); }
+/* El lápiz que abre el crédito (con la casilla «movimientos»): última columna, a la vista al pasar o con el foco */
+.ca-guias .ca-g-editar { width: 52px; padding-left: 4px; }
+.ca-guias td.ca-g-editar { padding-top: 0; }
+.ca-guias tbody tr { cursor: pointer; }
+/* La fecha que lleva a la caja de ese día: enlace de tabla (sistema.css: tinta con filete debajo), también en la
+   lista de pagos, que no es tabla; solo el texto es el enlace */
+.ca-pago-texto > .ca-a-caja {
+  align-self: flex-start; color: var(--tinta); text-decoration: underline; text-decoration-color: var(--filete);
+  text-underline-offset: 3px;
+}
+.ca-pago-texto > .ca-a-caja:hover { text-decoration-color: var(--tinta); }
+.ca-guias .casilla { vertical-align: middle; }
+.ca-guias .ca-vencida { color: var(--tinta); }
+/* «Mostrar más» al final de las guías y de los pagos (las listas largas llegan por partes) */
+.ca-mas-guias, .ca-mas-pagos { padding: var(--e-2) 0 0; border-top: 1px solid var(--filete-suave); }
+.ca-mas-guias .btn, .ca-mas-pagos .btn { margin-left: -8px; }
+
+/* Pagos recibidos: fecha y detalle, valor y sus botones (recibo) */
+.ca-pagos { display: block; }
+.ca-pagos li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--e-2);
+  min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--filete-suave);
+}
+.ca-pagos li:last-child { border-bottom: 0; }
+.ca-pago-texto { display: flex; flex-direction: column; min-width: 0; }
+/* «Guía 596158200825 · Efectivo (caja)»: si no cabe, sigue debajo (antes se cortaba en «Efectivo (ca…») */
+.ca-pago-texto small { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); overflow-wrap: anywhere; }
+.ca-pagos .fila-acciones { margin-right: -6px; }
+/* «Anular» apagado (motivo_anular): con el color de lo inactivo y sin fondo al pasar el puntero, que muestra la razón
+   (title). Sin esto conservaba el color de los botones activos (.fila-acciones .btn, de sistema.css) */
+.ca-pagos .fila-acciones .btn:disabled, .ca-pagos .fila-acciones .btn:disabled:hover {
+  color: var(--tinta-inactiva); background: none;
+}
+.ca-saldados { padding-top: var(--e-1); }
+
+/* ----------------------------------------------------------------------------------------- la barra del pago (abajo)
+   Dónde se recibió y la fecha; debajo, lo marcado (cuántas guías y cuánto) y el botón. Siempre a la vista. */
+.ca-pago {
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-2) var(--e-3);
+  padding-top: var(--e-2); padding-bottom: var(--e-3); background: var(--hoja-calida);
+}
+.ca-pago-campos { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 148px; gap: var(--e-2); }
+.ca-pago-campos .campo > label { font-size: var(--t-12); line-height: var(--l-12); }
+.ca-pago-suma { display: flex; flex-direction: column; min-width: 0; }
+.ca-pago-suma > span { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ca-pago-suma > strong { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; white-space: nowrap; }
+.ca-pago .campo-error { grid-column: 1 / -1; margin: 0; }
+
+/* -------------------------------------------------------------------------------------------------------------- diálogos */
+.ca-ec-guias { display: flex; flex-direction: column; gap: var(--e-2); }
+.ca-ec-guias legend { padding-bottom: var(--e-2); }
+.ca-dp-fecha { max-width: 180px; }
+.ca-dp-vista { min-height: 64px; }
+.ca-dp-vista .cifras dd { font-variant-numeric: tabular-nums; }
+.ca-cp .cifras dd { font-variant-numeric: tabular-nums; }
+
+/* ======================================================================================================================
+   Documentos impresos (sobre _documento.html; sistema.css sección 28)
+   ====================================================================================================================== */
+
+/* Recibo de pago (media carta) */
+.doc-recibo td { height: 26px; white-space: normal; }
+.doc-recibo td:first-child { width: 108px; vertical-align: top; padding-top: 5px; }
+.doc-recibo td b { font-weight: 700; }
+.doc-recibo-guias { table-layout: fixed; }
+.doc-recibo-guias .c-fecha { width: 68px; }
+.doc-recibo-guias .c-guia { width: 104px; }
+.doc-recibo-guias .c-valor { width: 76px; }
+.doc-saldo { padding-top: 10px; font-size: var(--t-11); line-height: var(--l-11); }
+.doc-saldo b { font-weight: 700; }
+.doc-anulado { margin-bottom: 8px; border-color: var(--tinta); }
+
+/* Estado de cuenta (carta): meses con su subtotal y el total a pagar */
+.doc-cliente { white-space: normal !important; }
+.doc-periodo { padding-top: 8px; font-size: var(--t-11); line-height: var(--l-11); color: var(--tinta-2); }
+.doc-estado, .doc-estado-pagos { table-layout: fixed; }
+.doc-estado .c-fecha, .doc-estado-pagos .c-fecha { width: 76px; }
+.doc-estado .c-guia { width: 112px; }
+.doc-estado .c-destino { width: 22%; }
+.doc-estado .c-dias { width: 44px; }
+.doc-estado-pagos .c-cant { width: 64px; }       /* «Cantidad» (cuántas guías pagó) */
+.doc-estado .c-valor, .doc-estado-pagos .c-valor { width: 92px; }
+.doc-estado-pagos .c-cuenta { width: 20%; }
+.doc-estado tr.mes td { padding-top: 8px; height: 26px; font-weight: 700; border-bottom: 1px solid var(--filete); }
+.doc-estado tr.subtotal td { font-weight: 700; border-top: 1px solid var(--filete); }
+.doc-estado tr:has(+ tr.subtotal) td { border-bottom: 0; }
+/* Lo abonado a una guía va debajo de su saldo, en letra pequeña: en el mismo renglón se salía del margen derecho */
+.doc-estado .doc-abonado { display: block; padding-bottom: 2px; font-size: 9.5px; line-height: 12px; color: var(--tinta-2); white-space: normal; }
+.doc-estado .doc-abonado .din i { margin-right: .2em; }
+.doc-nota-final { padding-top: 14px; font-size: var(--t-11); line-height: var(--l-11); color: var(--tinta-2); }
+
+/* ================================================================================================ depurar la cartera (F01)
+   cartera_depurar.html. Los pasos a la izquierda (con lo que falta en cada uno, las cifras de la cartera y «Terminar»)
+   y el paso a la derecha: la cabeza, la lista con su propio desplazamiento y, abajo y siempre a la vista, lo marcado y
+   la acción del paso. */
+.dep { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+@media (min-width: 1600px) { .dep { grid-template-columns: 280px minmax(0, 1fr); } }
+
+/* Los pasos */
+.dep-nav { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: var(--e-1) var(--e-4) var(--e-4);
+  scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.dep-pasos li { cursor: pointer; }
+.dep-pasos li:hover { color: var(--tinta); }
+.dep-paso { display: block; width: 100%; min-width: 0; padding: 3px 0 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
+.dep-paso > span:not(.oculto-visual) { display: block; }
+.dep-paso small { padding-top: 2px; font-weight: 400; color: var(--tinta-2); }
+.dep-paso:focus-visible { outline: 2px solid var(--activo); outline-offset: 4px; border-radius: var(--r-1); }
+.dep-lo-hecho { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 10px; align-items: center;
+  width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--filete-suave); background: none;
+  color: var(--tinta-2); font: inherit; text-align: left; cursor: pointer; }
+.dep-lo-hecho > .ico { justify-self: center; width: 18px; height: 18px; }
+.dep-lo-hecho:hover, .dep-lo-hecho[aria-current="step"] { color: var(--tinta); }
+.dep-lo-hecho[aria-current="step"] { font-weight: 700; }
+.dep-lo-hecho .cuenta { font-size: var(--t-12); font-weight: 400; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.dep-lo-hecho:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; border-radius: var(--r-1); }
+.dep-final { margin-top: auto; padding-top: var(--e-6); display: flex; flex-direction: column; gap: var(--e-3); }
+.dep-cifras { border-top: 1px solid var(--filete); padding-top: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); }
+.dep-cifras > div { min-height: 24px; padding: 2px 0; }
+.dep-cifras dt { color: var(--tinta-2); }
+.dep-cifras > div:first-child dt { color: var(--tinta); }
+.dep-cifras > div:first-child dd { font-weight: 700; }
+
+/* El paso */
+.dep-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.dep-paso-caja { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dep-cabeza { flex: none; padding: var(--e-4) var(--hoja-sangria) var(--e-4); }
+.dep-cabeza h2 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.dep-cabeza > p { max-width: 1000px; padding-top: var(--e-1); color: var(--tinta-2); }
+.dep-cabeza > p strong { color: var(--tinta); font-weight: 700; }
+.dep-aviso { margin-top: var(--e-3); max-width: 1000px; }
+.dep-pestanas { flex: none; padding: 0 var(--hoja-sangria); }
+.dep-cuerpo { flex: 1; min-height: 0; border-top: 1px solid var(--filete); }
+.dep-pestanas + .dep-cuerpo { border-top: 0; }
+.dep-nota-tabla { padding: var(--e-3) var(--hoja-sangria) var(--e-2); }
+.dep-pie { flex: none; display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) var(--hoja-sangria);
+  border-top: 1px solid var(--filete); }
+.dep-pie .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
+.dep-pie-suma { display: flex; align-items: baseline; gap: var(--e-2); min-width: 0; color: var(--tinta-2); white-space: nowrap; }
+.dep-pie-suma > span { overflow: hidden; text-overflow: ellipsis; }
+.dep-pie-suma strong { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; color: var(--tinta); }
+
+/* Tablas de los pasos: la casilla en una columna angosta; toda la fila marca */
+.dep-c-marca { width: 1%; padding-right: 0 !important; }
+.dep-c-marca .casilla { vertical-align: middle; }
+.dep-tabla tbody tr { cursor: pointer; }
+.dep-tabla tbody tr.dep-fila-cerrada { cursor: default; }
+.dep-tabla tbody tr.dep-fila-cerrada td, .dep-tabla tbody tr.dep-fila-cerrada td small { color: var(--tinta-inactiva); }
+.dep-tabla .celda-2 small .din i { color: inherit; }
+.dep-c-accion { width: 1%; white-space: nowrap; text-align: right; }
+.tabla th.dep-c-fecha { width: 112px; }
+.tabla th.dep-c-guia { width: 148px; }
+.tabla th.dep-c-n { width: 120px; }
+.tabla th.dep-c-valor { width: 168px; }
+.tabla th.dep-c-datos { width: 30%; }
+
+/* 2. Dar por pagados: fecha y alcance, cifras y la vista previa por cliente */
+.dep-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--e-4) var(--e-8); padding: var(--e-4) var(--hoja-sangria) var(--e-3); }
+.dep-fecha-fila { display: flex; align-items: center; gap: var(--e-1); }
+.dep-fecha { width: 156px; margin-right: var(--e-2); }
+.dep-fecha-fila .btn[aria-pressed="true"] { background: var(--activo-suave); color: var(--tinta); font-weight: 700; }
+.dep-error { padding: 0 var(--hoja-sangria) var(--e-3); }
+.dep-vista { transition: opacity .12s; }
+.dep-vista.es-viejo { opacity: .55; }
+.dep-vista-cifras { padding: var(--e-3) var(--hoja-sangria) var(--e-4); border-top: 1px solid var(--filete-suave); }
+.dep-tabla-dp tr.dep-fila-sin td { background: var(--hoja-calida); font-weight: 700; }
+.dep-mas { padding: var(--e-2) var(--hoja-sangria) var(--e-4); }
+
+/* 3. Créditos sin cliente: cada mes con su casilla y su flecha; abajo, el cliente para las marcadas */
+.dep-mes-fila td { background: var(--hoja-calida); border-top: 1px solid var(--filete); }
+.tabla tbody.dep-mes:first-of-type tr.dep-mes-fila td { border-top: 0; }
+.dep-mes-boton { display: inline-flex; align-items: baseline; gap: var(--e-2); padding: 0; border: 0; background: none;
+  color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.dep-mes-boton strong { font-weight: 700; }
+.dep-mes-boton:focus-visible { outline: 2px solid var(--activo); outline-offset: 3px; border-radius: var(--r-1); }
+.dep-flecha { display: inline-flex; align-self: center; color: var(--tinta-2); transition: transform .12s; }
+.dep-flecha .ico { width: 16px; height: 16px; }
+.dep-flecha.es-abierta { transform: rotate(90deg); }
+.dep-pie-sc { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e-4); row-gap: 4px; }
+.dep-asignar { display: flex; align-items: center; gap: var(--e-2); }
+.dep-asignar .entrada { width: 300px; }
+.dep-cliente-nota { grid-column: 2; min-height: 16px; }
+
+/* Lo hecho: cuándo, el valor y «Deshacer» toman lo justo; la frase (con la fecha de corte y a quiénes) se queda con el
+   resto y pasa a otra línea si no cabe: es lo que se lee para decidir qué deshacer, no se corta */
+.dep-tabla-hecho .dep-c-cuando, .dep-tabla-hecho .dep-c-cuanto { width: 1%; white-space: nowrap; }
+.dep-tabla-hecho td.dep-c-que { white-space: normal; overflow-wrap: anywhere; }
+/* «Mostrar más» al final de lo hecho: el texto del botón alineado con el de la tabla */
+.dep-mas-lotes { border-top: 1px solid var(--filete-suave); }
+.dep-mas-lotes .btn { margin-left: -8px; }
+
+/* 4. Clientes escritos de varias formas: una sola tabla, cada grupo con sus botones debajo */
+.dep-tabla-rep tbody.dep-grupo tr.dep-grupo-pie { cursor: default; }
+.dep-tabla-rep tbody.dep-grupo tr.dep-grupo-pie td { height: 48px; padding-bottom: var(--e-2); background: none;
+  border-bottom: 1px solid var(--filete-fuerte); }
+.dep-tabla-rep tbody.dep-grupo:last-of-type tr.dep-grupo-pie td { border-bottom-color: transparent; }
+.dep-tabla-rep tbody.dep-grupo tr.dep-grupo-pie td .btn + .btn { margin-left: var(--e-2); }
+.dep-tabla-rep tbody.dep-grupo tr:first-child td { padding-top: 2px; }
+
+/* Terminada */
+.dep-listo { justify-content: center; align-items: center; }
+.dep-listo .vacio { max-width: 620px; }
+.dep-listo .vacio > .ico { width: 32px; height: 32px; color: var(--bien); }
+.dep-listo h2 { font-size: var(--t-20); line-height: var(--l-20); font-weight: 700; }
+.dep-listo .vacio p.dep-listo-mensaje { color: var(--tinta); font-size: var(--t-16); line-height: var(--l-16); }
+
+@media (max-width: 1099.98px) {
+  .dep { grid-template-rows: auto minmax(0, 1fr); }
+  .dep-nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 var(--e-4); overflow: visible; }
+  .dep-pasos { display: flex; gap: var(--e-4); }
+  .dep-pasos li { border-bottom: 0; }
+  .dep-paso small, .dep-cifras, .dep-final > .nota { display: none; }
+  .dep-lo-hecho { width: auto; border-bottom: 0; }
+  .dep-final { margin: 0 0 0 auto; padding: 0; }
+}

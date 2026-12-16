@@ -1,0 +1,171 @@
+{
+ "id": "menu-persona",
+ "pantalla": "/ayuda",
+ "url_final": "/ayuda",
+ "titulo_pagina": "Ayuda · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:25",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 1064,
+  "y": 0,
+  "w": 302,
+  "h": 240
+ },
+ "png": "menu-persona.png",
+ "png_px": [
+  604,
+  480
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".superior-usuario",
+   "en_plantilla": ".superior-usuario",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 166.59,
+    "y": 5.5,
+    "w": 121.41,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    241.87,
+    28.5
+   ]
+  },
+  {
+   "en": "#menu-usuario .menu-opcion >> Cambiar de persona",
+   "en_plantilla": "#menu-usuario .menu-opcion >> Cambiar de persona",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 61,
+    "y": 141.5,
+    "w": 222,
+    "h": 34
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    198.64,
+    166.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   196.6,
+   13.5,
+   63.4,
+   16,
+   13
+  ],
+  [
+   69,
+   57.5,
+   65.8,
+   16,
+   13
+  ],
+  [
+   69,
+   74.5,
+   172.8,
+   15,
+   12
+  ],
+  [
+   99,
+   115.5,
+   91.0,
+   18,
+   14
+  ],
+  [
+   99,
+   149.5,
+   129.3,
+   18,
+   14
+  ],
+  [
+   99,
+   192.5,
+   27.9,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   166.6,
+   5.5,
+   121.4,
+   32
+  ],
+  [
+   174.6,
+   13.5,
+   16,
+   16
+  ],
+  [
+   266,
+   13.5,
+   16,
+   16
+  ],
+  [
+   69,
+   114.5,
+   20,
+   20
+  ],
+  [
+   61,
+   141.5,
+   222,
+   34
+  ],
+  [
+   69,
+   148.5,
+   20,
+   20
+  ],
+  [
+   61,
+   184.5,
+   222,
+   34
+  ],
+  [
+   69,
+   191.5,
+   20,
+   20
+  ]
+ ]
+}

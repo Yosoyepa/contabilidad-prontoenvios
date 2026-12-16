@@ -1,0 +1,118 @@
+{#- Configuración · Avisos y plazos (F03, F04, F16, F19): desde qué valor o después de cuántos días avisa el programa,
+    qué confirma la caja y el texto del recordatorio de pago, con su vista previa. Cada renglón dice para qué sirve.
+    Los renglones salen de AVISOS (app/web/admin.py); el comportamiento, del componente avisosConfig
+    (js/configuracion.js). Se guardan todos juntos con «Guardar los avisos». -#}
+{%- from "_componentes.html" import boton, encabezado_seccion -%}
+{%- from "_iconos.html" import icono -%}
+{%- set GRUPOS = [
+      ('Pendientes', 'Lo que revisa Pendientes', 'Inicio muestra en Pendientes lo que necesita atención.'),
+      ('Caja', 'Al registrar en la caja', 'Para no equivocarse con un valor grande.'),
+    ] -%}
+
+{%- macro error_de(clave) -%}
+<p class="campo-error" id="cfg-{{ clave }}-error" x-show="errores.{{ clave }}" x-cloak>{{ icono('error') }}<span x-text="errores.{{ clave }}"></span></p>
+{%- endmacro -%}
+
+{%- macro control(a) -%}
+{%- set id_ = 'cfg-' ~ a.clave -%}
+{%- set describe = id_ ~ '-ayuda ' ~ id_ ~ '-error' -%}
+{%- if a.forma == 'pesos' %}
+<span class="entrada-grupo campo-dinero">
+  <input class="entrada num" id="{{ id_ }}" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
+         x-dinero="form.{{ a.clave }}" :aria-invalid="errores.{{ a.clave }} ? 'true' : null" aria-describedby="{{ describe }}">
+  <span class="prefijo" aria-hidden="true">$</span>
+</span>
+{%- elif a.forma == 'dias' %}
+<span class="entrada-grupo cfg-con-unidad">
+  <input class="entrada num" id="{{ id_ }}" type="text" inputmode="numeric" autocomplete="off" maxlength="4"
+         x-model="form.{{ a.clave }}" @input="soloNumeros('{{ a.clave }}')"
+         :aria-invalid="errores.{{ a.clave }} ? 'true' : null" aria-describedby="{{ describe }}">
+  <span class="cfg-unidad" aria-hidden="true" x-text="form.{{ a.clave }} === '1' ? 'día' : 'días'">días</span>
+</span>
+{%- elif a.forma == 'fecha' %}
+<span class="cfg-fecha">
+  <input class="entrada num" id="{{ id_ }}" type="date" x-fecha.vacia="form.{{ a.clave }}"
+         :aria-invalid="errores.{{ a.clave }} ? 'true' : null" aria-describedby="{{ describe }}">
+  <button class="btn btn-texto btn-s" type="button" x-show="form.{{ a.clave }}" x-cloak
+          @click="form.{{ a.clave }} = null">Quitar la fecha</button>
+</span>
+{%- elif a.forma == 'si_no' %}
+<label class="interruptor">
+  <input type="checkbox" role="switch" id="{{ id_ }}" aria-describedby="{{ describe }}"
+         :checked="form.{{ a.clave }} === 'si'" @change="form.{{ a.clave }} = $event.target.checked ? 'si' : 'no'">
+  <span class="interruptor-pista" aria-hidden="true"></span><span x-text="form.{{ a.clave }} === 'si' ? 'Sí' : 'No'">Sí</span>
+</label>
+{%- endif %}
+{%- endmacro -%}
+
+<section class="hoja" x-data="avisosConfig" aria-labelledby="t-avisos">
+  <form @submit.prevent="guardar()" novalidate>
+    <h2 class="oculto-visual" id="t-avisos">Avisos y plazos</h2>
+    {%- for clave_grupo, titulo, nota in GRUPOS %}
+    <div class="seccion">
+      {{ encabezado_seccion(titulo, nota=nota) }}
+      <div class="ajustes">
+        {%- for a in avisos if a.grupo == clave_grupo %}
+        <div class="ajuste" :class="errores.{{ a.clave }} && 'ajuste-error'">
+          <div class="ajuste-texto">
+            <label for="cfg-{{ a.clave }}">{{ a.etiqueta }}</label>
+            <p class="campo-ayuda" id="cfg-{{ a.clave }}-ayuda">{{ a.ayuda }}</p>
+          </div>
+          <div class="ajuste-control">
+            {{ control(a) }}
+            {{ error_de(a.clave) }}
+          </div>
+        </div>
+        {%- endfor %}
+      </div>
+    </div>
+    {%- endfor %}
+
+    {%- set r = (avisos|selectattr('clave', 'equalto', 'texto_recordatorio')|first) %}
+    <div class="seccion">
+      {{ encabezado_seccion('Recordatorio de pago', nota='Cartera lo copia para enviarlo por WhatsApp.') }}
+      <div class="cfg-recordatorio">
+        <div class="campo">
+          <label for="cfg-texto_recordatorio">{{ r.etiqueta }}</label>
+          <textarea class="entrada" id="cfg-texto_recordatorio" rows="5" maxlength="1000" spellcheck="true"
+                    x-ref="recordatorio" x-model="form.texto_recordatorio"
+                    :aria-invalid="errores.texto_recordatorio ? 'true' : null"
+                    aria-describedby="cfg-texto_recordatorio-ayuda cfg-texto_recordatorio-error"></textarea>
+          <div class="cfg-marcas" role="group" aria-labelledby="cfg-marcas-rotulo">
+            <span class="nota" id="cfg-marcas-rotulo">Poner en el texto:</span>
+            <template x-for="m in marcas" :key="m.clave">
+              <button class="btn btn-secundario btn-s" type="button" @click="insertar(m.clave)"
+                      :title="'Pone {' + m.clave + '} donde está el cursor'">{{ icono('mas') }}<span x-text="m.texto"></span></button>
+            </template>
+          </div>
+          <p class="campo-ayuda" id="cfg-texto_recordatorio-ayuda">Cada dato va entre llaves y se cambia por el de cada
+            cliente. Si deja el texto vacío, se usa el de fábrica.</p>
+          {{ error_de('texto_recordatorio') }}
+        </div>
+        <div class="cfg-vista-mensaje" aria-labelledby="cfg-vista-mensaje-rotulo" role="group">
+          <p class="rotulo" id="cfg-vista-mensaje-rotulo">Así queda, con datos de ejemplo</p>
+          <p class="cfg-mensaje" x-text="vistaPrevia()"></p>
+          <div class="cfg-vista-acciones">
+            <button class="btn btn-texto btn-s" type="button" x-show="!esDeFabrica()" x-cloak @click="restaurar()">
+              {{ icono('deshacer') }}Volver al texto de fábrica</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hoja-pie cfg-pie-fijo">
+      <p class="cfg-estado-guardado" role="status">
+        <template x-if="error"><span class="campo-error">{{ icono('error') }}<span x-text="error"></span></span></template>
+        <template x-if="!error && enviando"><span class="nota">Guardando…</span></template>
+        <template x-if="!error && !enviando && hayCambios()"><span class="estado estado-alerta">Hay cambios sin guardar</span></template>
+        <template x-if="!error && !enviando && !hayCambios()"><span class="nota">Todo está guardado.</span></template>
+      </p>
+      <div class="fin">
+        {#- Mientras guarda: el giro en el botón (como en los diálogos) y sin «Descartar», que borraría lo que va en camino -#}
+        {{ boton('Descartar los cambios', 'fantasma', atributos={'@click': 'descartar()', 'x-show': 'hayCambios() && !enviando', 'x-cloak': ''}) }}
+        <button class="btn btn-primario" type="submit" :disabled="enviando" :aria-busy="enviando ? 'true' : null">
+          <span class="giro" aria-hidden="true" x-show="enviando" x-cloak></span>Guardar los avisos</button>
+      </div>
+    </div>
+  </form>
+</section>

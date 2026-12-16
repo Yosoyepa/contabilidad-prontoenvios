@@ -1,0 +1,3 @@
+# Rutas de app/web/buscar.py (F08; la busqueda esta en app/services/buscar.py). Formato: METODO RUTA funcion.
+# Si agrega una ruta al modulo, agreguela aqui.
+GET     /api/buscar                         buscar

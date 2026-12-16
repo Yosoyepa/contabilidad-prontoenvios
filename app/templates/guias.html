@@ -1,0 +1,250 @@
+{#- ======================================================================================================
+    Buscar guía (GU1–GU6): el mostrador pregunta por una guía y aquí se ve en una sola hoja qué pasó con ella.
+    - Campo de 44 px con la pistola: número de guía, código de impresión o texto (remitente, destinatario, cliente).
+      La pistola funciona con el cursor en el campo o fuera de él; a mano, con Enter. Sonido de encontrado y de no
+      encontrado; el texto queda seleccionado para la siguiente lectura (FRO-01).
+    - La guía: número, estado en una frase y un resumen legible; acciones según el estado («Ir a la caja de ese día»,
+      «Registrar el pago», «Registrar en la caja de hoy»); a la izquierda lo registrado en la caja (con soportes y
+      editar) y a la derecha lo que dice el reporte de Certipostal.
+    - Si no se encuentra: «Guías parecidas» con encabezados (también las registradas). Con texto: las guías de ese
+      remitente, destinatario o cliente.
+    - Sin búsqueda: las últimas guías registradas (las arma el servidor: web/guias.py, ultimas_registradas).
+    Datos: GET /api/guias/{codigo} y GET /api/guias?q= (web/guias.py). Comportamiento: static/js/guias.js.
+    Estilos: static/css/paginas/guias.css. La dirección lleva ?g=<lo buscado>.
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, dinero, estado, cargando, fallo -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block titulo %}Buscar guía{% endblock %}
+
+{% block estilos %}
+<link rel="stylesheet" href="{{ estatico('css/paginas/guias.css') }}">
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ estatico('js/guias.js') }}"></script>
+{% endblock %}
+
+{% block contenido %}
+<div class="gu" x-data="buscarGuia" data-dia="{{ hoy }}"
+     @movimiento-guardado.window="refrescar()" @soportes-cambiados.window="refrescar()"
+     @sesion-renovada.window="refrescar()">
+
+  <section class="hoja gu-hoja" aria-labelledby="gu-rotulo" :aria-busy="carga.cargando ? 'true' : 'false'">
+    {#- ---------------------------------------------------------------------------------- la búsqueda #}
+    <form class="seccion gu-busqueda" role="search" action="/guias" method="get" @submit.prevent="buscar()">
+      <label class="gu-rotulo" id="gu-rotulo" for="gu-texto">Número de guía, código de impresión, remitente, destinatario o cliente</label>
+      <div class="gu-campo">
+        <span class="entrada-grupo gu-entrada">
+          {{- icono('pistola') }}
+          <input class="entrada entrada-l num" id="gu-texto" name="g" type="search" x-ref="texto" x-model="texto"
+                 value="{{ request.query_params.get('g', '') if request is defined else '' }}"
+                 placeholder="Pase la pistola o escriba la guía" autocomplete="off" spellcheck="false" maxlength="100"
+                 data-acepta-lectura aria-describedby="gu-pista" @focus="$event.target.select()"
+                 @keydown.escape="alEscape($event)">
+        </span>
+        {{ boton('Buscar', 'principal', ico='buscar', tam='l', tipo_boton='submit') }}
+      </div>
+      <p class="gu-pista nota" id="gu-pista">Puede pasar la pistola por la guía aunque el cursor no esté en el campo. Con tres letras o más busca por remitente, destinatario o cliente.</p>
+    </form>
+
+    {#- -------------------------------------------------------------------------- cargando y error #}
+    <template x-if="carga.lento">
+      <div class="gu-estado-carga">{{ cargando('Buscando…') }}</div>
+    </template>
+    <template x-if="carga.error && !carga.cargando">
+      {{ fallo('No se pudo buscar', atributos={'@click': 'repetir()'}) }}
+    </template>
+
+    {#- ------------------------------------------------------- sin búsqueda: las últimas registradas #}
+    <div class="gu-inicio" x-show="modo === 'inicio' && !carga.error"{% if request is defined and request.query_params.get('g') %} x-cloak{% endif %}>
+      {%- if ultimas %}
+      <div class="seccion seccion-plana">
+        <div class="seccion-cabeza">
+          <h2 id="gu-t-ultimas">Últimas guías registradas</h2>
+          <span class="nota">Haga clic en una para ver qué pasó con ella</span>
+        </div>
+        <table class="tabla tabla-compacta gu-tabla" aria-labelledby="gu-t-ultimas">
+          <thead>
+            <tr>
+              <th scope="col" class="gu-c-guia">Guía</th>
+              <th scope="col" class="gu-c-fecha">Fecha</th>
+              <th scope="col">Destino</th>
+              <th scope="col">Cliente</th>
+              <th scope="col" class="cifra gu-c-valor">Valor</th>
+              <th scope="col" class="gu-c-estado">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {%- for u in ultimas %}
+            <tr>
+              <td class="num"><a href="/guias?g={{ u.guia|urlencode }}" data-guia="{{ u.guia }}" @click.prevent="consultar($el.dataset.guia)">{{ u.guia }}</a></td>
+              <td class="num">{{ u.fecha|fecha_corta }}</td>
+              <td class="corta{{ ' gris' if not u.destino }}">{{ u.destino or '—' }}</td>
+              <td class="corta{{ ' gris' if not u.cliente }}">{{ u.cliente or '—' }}</td>
+              <td class="cifra">{{ dinero(u.valor) }}</td>
+              <td>
+                {%- if u.es_credito and u.cobrado_en %}{{ estado('Crédito pagado', 'bien') }}
+                {%- elif u.es_credito %}{{ estado('Crédito sin pagar', 'alerta') }}
+                {%- else %}{{ estado('Registrada', 'bien') }}{% endif -%}
+              </td>
+            </tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+      </div>
+      {%- else %}
+      <div class="vacio">
+        {{- icono('pistola') }}
+        <h3>Todavía no hay guías registradas</h3>
+        <p>Cuando se registren ventas en la caja, aquí aparecen las últimas. Pase la pistola por una guía para ver si está en el reporte de Certipostal.</p>
+      </div>
+      {%- endif %}
+    </div>
+
+    {#- ------------------------------------------------------------------------- la guía encontrada #}
+    <template x-if="modo === 'guia' && r && !carga.error">
+      <div class="gu-guia">
+        <div class="seccion gu-cabeza">
+          <div class="gu-titulo">
+            <h2 class="num" x-text="r.guia"></h2>
+            <span :class="r.estado.clase" x-text="r.estado.texto"></span>
+            <button class="btn btn-texto btn-icono btn-s gu-copiar" type="button" @click="copiar()"
+                    aria-label="Copiar el número de la guía" title="Copiar el número de la guía">{{ icono('copiar') }}</button>
+          </div>
+          <p class="gu-resumen" x-text="resumen()"></p>
+          <template x-if="r.estado.abonado">
+            <p class="gu-resumen">Abonado <span class="cifra" x-pesos="r.estado.abonado"></span>
+              <span x-text="r.estado.n_pagos === 1 ? 'en 1 pago' : 'en ' + r.estado.n_pagos + ' pagos'"></span>;
+              saldo <strong class="cifra" x-pesos="r.estado.saldo"></strong></p>
+          </template>
+          <p class="gu-resumen gu-resumen-2 nota" x-show="resumenEnvio()" x-text="resumenEnvio()"></p>
+          <div class="gu-acciones">
+            <template x-if="r.estado.clave === 'solo_reporte'">
+              <a class="btn btn-secundario" :href="urlRegistrar()">{{ icono('caja') }}Registrar en la caja de hoy</a>
+            </template>
+            <template x-if="r.estado.clave === 'credito_pendiente'">
+              <a class="btn btn-secundario" :href="urlCobrar()">{{ icono('cartera') }}Registrar el pago</a>
+            </template>
+            <template x-if="r.estado.fecha && r.estado.clave !== 'solo_reporte' && r.estado.clave !== 'no_existe'">
+              <a class="btn btn-secundario" :href="'/caja/' + r.estado.fecha">{{ icono('calendario') }}Ir a la caja de ese día</a>
+            </template>
+            <template x-if="principal()">
+              <span class="gu-acciones-mov">
+                <button class="btn btn-texto" type="button" @click="verSoportes(principal())">{{ icono('clip') }}Soportes<span class="contador" x-show="adjuntosDe(principal().id).length" x-text="adjuntosDe(principal().id).length"></span></button>
+                <button class="btn btn-texto" type="button" @click="editar(principal())">{{ icono('lapiz') }}Editar</button>
+              </span>
+            </template>
+          </div>
+        </div>
+
+        <div class="columnas gu-columnas">
+          {#- Lo registrado en la caja -#}
+          <div class="seccion gu-caja" aria-labelledby="gu-t-caja">
+            <div class="seccion-cabeza">
+              <h3 id="gu-t-caja">En la caja</h3>
+              <span class="nota" x-text="r.movimientos.length ? plural(r.movimientos.length, 'registro', 'registros') : 'Sin registros'"></span>
+            </div>
+            <p class="nota gu-sin" x-show="!r.movimientos.length">Esta guía no se ha registrado en ninguna caja.</p>
+            <ol class="gu-registros" x-show="r.movimientos.length">
+              <template x-for="m in r.movimientos" :key="m.id">
+                <li class="gu-registro" :class="m.anulado ? 'es-anulado' : ''">
+                  <div class="gu-registro-linea">
+                    <span :class="claseTipo(m)" x-text="etiquetaTipo(m)"></span>
+                    <a class="gu-registro-fecha" :href="'/caja/' + m.fecha" :title="'Ir a la caja del ' + fechaLarga(m.fecha)" x-text="fechaLarga(m.fecha)"></a>
+                    <span class="gu-registro-valor" x-pesos="m.valor"></span>
+                  </div>
+                  <p class="gu-registro-nota" x-text="detalle(m)"></p>
+                  <p class="gu-registro-nota gu-anulado" x-show="m.anulado" x-text="m.motivo_anulacion ? 'Anulado. Motivo: ' + m.motivo_anulacion : 'Anulado'"></p>
+                  <ul class="gu-miniaturas" x-show="adjuntosDe(m.id).length" :aria-label="'Soportes del registro del ' + fechaCorta(m.fecha)">
+                    <template x-for="(a, i) in adjuntosDe(m.id)" :key="a.id">
+                      <li>
+                        <a class="gu-miniatura" :href="a.url" :title="'Ver ' + a.nombre" @click.prevent="verSoporte(m.id, i)">
+                          <template x-if="a.es_imagen"><img :src="a.url" alt="" loading="lazy"></template>
+                          <template x-if="!a.es_imagen"><span class="gu-miniatura-doc">{{ icono('documento', 'ico-16') }}PDF</span></template>
+                          <span class="oculto-visual" x-text="'Ver ' + a.nombre"></span>
+                        </a>
+                      </li>
+                    </template>
+                  </ul>
+                  <div class="gu-registro-acciones">
+                    <button class="btn btn-texto btn-s" type="button" @click="verSoportes(m)">{{ icono('clip') }}Soportes<span class="contador" x-show="adjuntosDe(m.id).length" x-text="adjuntosDe(m.id).length"></span></button>
+                    {#- lo anulado que no se restaura (un pago de créditos, la entrega del cierre: motivo_restaurar) solo se ve #}
+                    <button class="btn btn-texto btn-s" type="button" @click="editar(m)">{{ icono('lapiz') }}<span x-text="m.anulado ? (m.motivo_restaurar ? 'Ver' : 'Ver o restaurar') : 'Editar'"></span></button>
+                  </div>
+                </li>
+              </template>
+            </ol>
+          </div>
+
+          {#- Lo que dice el reporte de Certipostal -#}
+          <div class="seccion gu-reporte" aria-labelledby="gu-t-reporte">
+            <div class="seccion-cabeza">
+              <h3 id="gu-t-reporte">Reporte de Certipostal</h3>
+              <span class="nota" x-show="r.plataforma && r.plataforma.estado" x-text="r.plataforma ? r.plataforma.estado : ''"></span>
+            </div>
+            <p class="nota gu-sin" x-show="!r.plataforma">Esta guía no está en los reportes de Certipostal cargados en el programa.</p>
+            <template x-if="r.plataforma">
+              <dl class="datos gu-datos">
+                <template x-for="d in datosReporte()" :key="d.rotulo">
+                  <div class="gu-dato"><dt x-text="d.rotulo"></dt><dd :class="d.clase || ''" x-text="d.valor"></dd></div>
+                </template>
+                <div class="gu-dato"><dt>Valor</dt><dd class="cifra" x-pesos="r.plataforma.valor"></dd></div>
+              </dl>
+            </template>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    {#- ------------------------------------------- no se encontró, o se buscó por texto: la lista #}
+    <template x-if="(modo === 'no_existe' || modo === 'texto') && !carga.error">
+      <div class="gu-lista">
+        <div class="seccion gu-cabeza gu-cabeza-lista" x-show="modo === 'no_existe'">
+          <div class="gu-titulo">
+            <h2 class="num" x-text="buscado"></h2>
+            <span class="estado estado-error">No se encontró</span>
+          </div>
+          <p class="gu-resumen">No está en la caja ni en los reportes de Certipostal cargados. Revise el número o busque por el remitente o el destinatario.</p>
+        </div>
+        <div class="seccion seccion-plana">
+          <div class="seccion-cabeza">
+            <h2 id="gu-t-lista" x-text="tituloLista()"></h2>
+            <span class="nota" x-text="notaLista()"></span>
+          </div>
+          <template x-if="!lista.length">
+            <p class="nota gu-sin gu-sin-lista" x-text="modo === 'texto' ? 'No hay guías con ese remitente, destinatario o cliente. Pruebe con otra palabra.' : 'No hay guías con un número parecido.'"></p>
+          </template>
+          <table class="tabla tabla-compacta gu-tabla" aria-labelledby="gu-t-lista" x-show="lista.length">
+            <thead>
+              <tr>
+                <th scope="col" class="gu-c-guia">Guía</th>
+                <th scope="col" class="gu-c-fecha">Fecha</th>
+                <th scope="col">Destino</th>
+                <th scope="col">Remitente</th>
+                <th scope="col">Destinatario o cliente</th>
+                <th scope="col" class="cifra gu-c-valor">Valor</th>
+                <th scope="col" class="gu-c-estado">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="g in lista" :key="g.guia">
+                <tr>
+                  <td class="num"><a :href="'/guias?g=' + encodeURIComponent(g.guia)" @click.prevent="consultar(g.guia)" x-resaltado="[g.guia, resaltarNumero()]"></a></td>
+                  <td class="num" x-text="g.fecha ? fechaCorta(g.fecha) : '—'" :class="g.fecha ? '' : 'gris'"></td>
+                  <td class="corta" x-text="g.destino || '—'" :class="g.destino ? '' : 'gris'"></td>
+                  <td class="corta" x-resaltado="[g.remitente || '—', resaltarTexto()]" :class="g.remitente ? '' : 'gris'"></td>
+                  <td class="corta" x-resaltado="[destinatarioOCliente(g), resaltarTexto()]"></td>
+                  <td class="cifra" x-pesos="g.valor"></td>
+                  <td><span :class="g.registrada ? 'estado estado-bien' : 'estado estado-alerta'" x-text="g.registrada ? 'Registrada' : 'Solo en el reporte'"></span></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
+  </section>
+</div>
+{% endblock %}

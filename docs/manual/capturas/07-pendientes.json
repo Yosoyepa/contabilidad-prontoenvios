@@ -1,0 +1,131 @@
+{
+ "id": "07-pendientes",
+ "pantalla": "/",
+ "url_final": "/",
+ "titulo_pagina": "Inicio · Prontoenvíos",
+ "fecha": "2026-12-09T20:44:21",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 236,
+  "y": 273,
+  "w": 455,
+  "h": 138
+ },
+ "png": "07-pendientes.png",
+ "png_px": [
+  910,
+  276
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".pendientes .pendiente div",
+   "en_plantilla": ".pendientes .pendiente div",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 1,
+   "lado": null,
+   "caja": {
+    "x": 36,
+    "y": 60,
+    "w": 302.66,
+    "h": 39
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".pendientes .pendiente a.btn",
+   "en_plantilla": ".pendientes .pendiente a.btn",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 2,
+   "lado": "abajo",
+   "caja": {
+    "x": 350.66,
+    "y": 63.5,
+    "w": 92,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    407.7,
+    86.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   21,
+   14,
+   86.3,
+   20,
+   16
+  ],
+  [
+   119.3,
+   17,
+   67.3,
+   16,
+   13
+  ],
+  [
+   40,
+   61,
+   253.2,
+   18,
+   14
+  ],
+  [
+   40,
+   82,
+   282.1,
+   16,
+   13
+  ],
+  [
+   377.5,
+   71.5,
+   38.3,
+   16,
+   13
+  ],
+  [
+   40,
+   117,
+   150.7,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   350.7,
+   63.5,
+   92,
+   32
+  ],
+  [
+   330.8,
+   137.5,
+   111.8,
+   32
+  ]
+ ]
+}

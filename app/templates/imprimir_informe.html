@@ -1,0 +1,155 @@
+{#- Informe del mes para imprimir (F12, IF4): «Ingresos y egresos de marzo de 2026». Lo arma app/web/informes.py
+    (imprimir_informe) con services.informes.mensual():
+      inf            el informe del mes (totales, mes_anterior, dias, categorias, cuentas, cobertura…)
+      mes_cerrado    estado del cierre con su `banda`, o None
+      cartera        cartera al último día, por cliente (cartera_al_detalle); None para el cajero sin «Cartera
+                     completa» (F15): solo el total
+      dia_cierre     «31 de marzo de 2026»
+      texto_variacion(actual, base) y porcentaje(parte): textos de las variaciones y las partes
+    Orden: cifras de arriba, estado del mes frente al mes anterior, lo vendido a crédito, día por día con «Acumulado
+    del mes», gastos y ventas por categoría, por cuenta (nota del saldo inicial, REN-04), cartera al cierre y
+    firmas. Los valores del día por día van sin «$» (lo dice su título) para que quepan las nueve columnas. -#}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+
+{%- macro cifra(valor, vacio_si_cero=True) -%}
+{%- if valor is none or (vacio_si_cero and valor == 0) -%}
+{%- elif valor < 0 -%}−{{ '{:,}'.format(-valor)|replace(',', '.') }}
+{%- else -%}{{ '{:,}'.format(valor)|replace(',', '.') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro plural(n, uno, varios) -%}{{ '{:,}'.format(n)|replace(',', '.') }} {{ uno if n == 1 else varios }}{%- endmacro -%}
+
+{%- set t = inf.totales -%}
+{#- Frente al mes anterior; si el mes está en curso, frente a sus mismos días -#}
+{%- set p = inf.comparacion.totales -%}
+{%- set anterior = inf.comparacion.titulo -%}
+{%- set mes = inf.nombre_mes -%}
+{%- set dia_fin = dia_cierre.rsplit(' de ', 1)[0] -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/informes.css') }}">{% endblock %}
+{% block nota_barra %}Carta, vertical.
+{%- if mes_cerrado %} {{ mes_cerrado.banda }}.{% else %} El mes no está cerrado: las cifras todavía pueden cambiar.{% endif %}{% endblock %}
+
+{% block contenido %}
+<dl class="doc-franja">
+  <div><dt>Vendido</dt><dd>{{ dinero(inf.vendido) }}<small>{{ plural(inf.guias, 'guía', 'guías') }}</small></dd></div>
+  <div><dt>Días trabajados</dt><dd>{{ inf.dias_trabajados }}<small>
+    {%- if inf.dias_trabajados %}{{ dinero((inf.vendido / inf.dias_trabajados)|round|int) }} por día{% else %}sin ventas{% endif %}</small></dd></div>
+  <div><dt>Vendido a crédito</dt><dd>{{ dinero(t.creditos) }}<small>{{ dinero(inf.creditos_sin_pagar.valor) }} sin pagar al {{ dia_fin }}</small></dd></div>
+  <div><dt>Cartera al {{ dia_fin }}</dt><dd>{{ dinero(inf.cartera_al_cierre.valor) }}<small>{{ plural(inf.cartera_al_cierre.creditos, 'crédito', 'créditos') }} sin pagar</small></dd></div>
+  <div><dt>Utilidad</dt><dd>{{ dinero(t.neto) }}<small>recibido menos gastos</small></dd></div>
+</dl>
+
+<p class="doc-nota">
+  {%- if mes_cerrado %}{{ mes_cerrado.banda }}{% if mes_cerrado.cerrado_por_nombre %}, lo cerró {{ mes_cerrado.cerrado_por_nombre }}{% endif %}: estas cifras ya no cambian.
+  {%- else %}El mes no está cerrado: si alguien corrige o anula algo de {{ mes }}, estas cifras cambian.{% endif -%}
+</p>
+
+<h2 class="doc-h2">Estado del mes<span>{{ inf.comparacion.texto }}{% if inf.comparacion.nota %} · {{ inf.comparacion.nota }}{% endif %}</span></h2>
+<table class="doc-tabla doc-estado">
+  <thead><tr><th>Concepto</th><th class="cifra c-num">{{ inf.titulo }}</th><th class="cifra c-num">{{ anterior }}</th><th class="cifra c-var">Variación</th></tr></thead>
+  <tbody>
+    {%- for texto, clave, clase in [('Ventas de contado', 'ventas', ''), ('+ Pagos de créditos', 'recaudos', ''),
+                                    ('= Total ingresos', 'ingresos', 'total'), ('− Gastos del negocio', 'gastos', ''),
+                                    ('= Utilidad', 'neto', 'total'), ('− Entregas a la propietaria', 'retiros', ''),
+                                    ('= Queda en el negocio', 'flujo', 'debe')] %}
+    <tr{% if clase %} class="{{ clase }}"{% endif %}><td>{{ texto }}</td><td class="cifra">{{ dinero(t[clave], total=(clase == 'debe')) }}</td><td class="cifra gris">{{ dinero(p[clave]) }}</td><td class="cifra gris">{{ texto_variacion(t[clave], p[clave]) }}</td></tr>
+    {%- endfor %}
+  </tbody>
+</table>
+<table class="doc-tabla doc-estado">
+  <tbody>
+    <tr><td>Vendido a crédito<span class="gris">&nbsp;· no es dinero hasta que el cliente paga</span></td><td class="cifra c-num">{{ dinero(t.creditos) }}</td><td class="cifra c-num gris">{{ dinero(p.creditos) }}</td><td class="cifra c-var gris">{{ texto_variacion(t.creditos, p.creditos) }}</td></tr>
+    <tr><td>De lo vendido a crédito en {{ mes }}, sin pagar al {{ dia_fin }}</td><td class="cifra">{{ dinero(inf.creditos_sin_pagar.valor) }}</td><td></td><td></td></tr>
+  </tbody>
+</table>
+
+<h2 class="doc-h2">Día por día<span>{{ plural(inf.dias|length, 'día con movimientos', 'días con movimientos') }}&nbsp;· valores en pesos</span></h2>
+<table class="doc-tabla doc-dias">
+  <thead><tr><th class="c-fecha">Fecha</th><th class="c-dia">Día</th><th class="cifra">Ventas de contado</th><th class="cifra">Pagos de créditos</th><th class="cifra">Vendido a crédito</th><th class="cifra">Gastos</th><th class="cifra">Entregas</th><th class="cifra">Queda del día</th><th class="cifra">Acumulado del mes</th></tr></thead>
+  <tbody>
+    {%- for d in inf.dias %}
+    <tr><td>{{ d.fecha|fecha_corta }}</td><td class="gris">{{ d.dia_semana }}</td><td class="cifra">{{ cifra(d.ventas) }}</td><td class="cifra">{{ cifra(d.recaudos) }}</td><td class="cifra gris">{{ cifra(d.creditos) }}</td><td class="cifra">{{ cifra(d.gastos) }}</td><td class="cifra">{{ cifra(d.retiros) }}</td><td class="cifra">{{ cifra(d.flujo, False) }}</td><td class="cifra">{{ cifra(d.acumulado, False) }}</td></tr>
+    {%- else %}
+    <tr><td colspan="9" class="gris">No hubo movimientos en {{ mes }}.</td></tr>
+    {%- endfor %}
+  </tbody>
+  {%- if inf.dias %}
+  <tfoot><tr><td colspan="2">Total del mes</td><td class="cifra">{{ cifra(t.ventas, False) }}</td><td class="cifra">{{ cifra(t.recaudos, False) }}</td><td class="cifra">{{ cifra(t.creditos, False) }}</td><td class="cifra">{{ cifra(t.gastos, False) }}</td><td class="cifra">{{ cifra(t.retiros, False) }}</td><td class="cifra">{{ cifra(t.flujo, False) }}</td><td></td></tr></tfoot>
+  {%- endif %}
+</table>
+
+<div class="doc-columnas">
+  <section>
+    <h2 class="doc-h2">Gastos por categoría<span>sin las entregas</span></h2>
+    <table class="doc-tabla doc-cat">
+      <thead><tr><th>Categoría</th><th class="cifra c-valor">Valor</th><th class="cifra c-parte">Parte</th></tr></thead>
+      <tbody>
+        {%- for c in inf.categorias_egreso %}
+        <tr><td class="doc-parte">{{ c.categoria }}</td><td class="cifra">{{ dinero(c.valor) }}</td><td class="cifra gris">{{ porcentaje(c.valor / t.gastos) if t.gastos else '—' }}</td></tr>
+        {%- else %}
+        <tr><td colspan="3" class="gris">No hubo gastos.</td></tr>
+        {%- endfor %}
+      </tbody>
+      <tfoot><tr><td>Total gastos</td><td class="cifra">{{ dinero(t.gastos) }}</td><td></td></tr></tfoot>
+    </table>
+  </section>
+  <section>
+    <h2 class="doc-h2">Ventas por categoría<span>de contado y a crédito</span></h2>
+    <table class="doc-tabla doc-cat">
+      <thead><tr><th>Categoría</th><th class="cifra c-valor">De contado</th><th class="cifra c-valor">A crédito</th></tr></thead>
+      <tbody>
+        {%- for c in inf.categorias_venta %}
+        <tr><td class="doc-parte">{{ c.categoria }}</td><td class="cifra">{{ dinero(c.contado) }}</td><td class="cifra">{{ dinero(c.credito) }}</td></tr>
+        {%- else %}
+        <tr><td colspan="3" class="gris">No hubo ventas.</td></tr>
+        {%- endfor %}
+      </tbody>
+      <tfoot><tr><td>Total vendido</td><td class="cifra">{{ dinero(t.ventas) }}</td><td class="cifra">{{ dinero(t.creditos) }}</td></tr></tfoot>
+    </table>
+  </section>
+</div>
+
+<h2 class="doc-h2">Por cuenta<span>lo que entró y salió de cada cuenta en {{ mes }}, con los traslados</span></h2>
+<table class="doc-tabla doc-estado">
+  <thead><tr><th>Cuenta</th><th class="cifra c-num">Entró</th><th class="cifra c-num">Salió</th><th class="cifra c-var">Neto del mes</th></tr></thead>
+  <tbody>
+    {%- for c in inf.cuentas %}
+    <tr><td>{{ c.nombre }}{% if c.nota %}<span class="gris">&nbsp;· ver nota</span>{% endif %}</td><td class="cifra">{{ dinero(c.entro) }}</td><td class="cifra">{{ dinero(c.salio) }}</td><td class="cifra">{{ dinero(c.neto) }}</td></tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- for c in inf.cuentas if c.nota %}
+<p class="doc-nota"><b>{{ c.nombre }}:</b> {{ c.nota }}</p>
+{%- endfor %}
+
+<h2 class="doc-h2">Cartera al {{ dia_cierre }}<span>créditos sin pagar ese día, de {{ mes }} o de antes; saldo: lo que debían ese día, descontados sus abonos</span></h2>
+<table class="doc-tabla doc-estado">
+  <thead><tr><th>Cliente</th><th class="cifra c-num">Créditos</th><th class="cifra c-num">Desde</th><th class="cifra c-var">Saldo</th></tr></thead>
+  <tbody>
+    {%- if cartera is none %}
+    {#- El cajero sin «Cartera completa» (F15): solo el total #}
+    <tr><td>Créditos sin pagar</td><td class="cifra">{{ cifra(inf.cartera_al_cierre.creditos, False) }}</td><td></td><td class="cifra">{{ dinero(inf.cartera_al_cierre.valor) }}</td></tr>
+    {%- else %}
+    {%- for c in cartera %}
+    <tr><td class="doc-parte">{{ c.cliente }}</td><td class="cifra">{{ cifra(c.creditos, False) }}</td><td class="cifra gris">{{ c.desde|fecha_corta }}</td><td class="cifra">{{ dinero(c.valor) }}</td></tr>
+    {%- else %}
+    <tr><td colspan="4" class="gris">No quedaban créditos sin pagar.</td></tr>
+    {%- endfor %}
+    {%- endif %}
+  </tbody>
+  {%- if cartera %}
+  <tfoot><tr><td>Total</td><td class="cifra">{{ cifra(inf.cartera_al_cierre.creditos, False) }}</td><td></td><td class="cifra">{{ dinero(inf.cartera_al_cierre.valor) }}</td></tr></tfoot>
+  {%- endif %}
+</table>
+{% endblock %}
+
+{% block firmas %}
+<div class="doc-firmas">
+  <div><strong>Elaboró</strong><span>{{ usuario.nombre if usuario else 'Nombre y firma' }}</span></div>
+  <div><strong>Revisó</strong><span>Contador&nbsp;· nombre y firma</span></div>
+  <div><strong>Aprobó</strong><span>Propietaria&nbsp;· nombre y firma</span></div>
+</div>
+{% endblock %}

@@ -1,0 +1,249 @@
+# Capítulo 7 (PLAN.md, 5): la pantalla Inicio, los pendientes y la puesta en marcha vista desde Inicio.
+# Rótulos copiados de app\templates\inicio.html, js\inicio.js y app\services\pendientes_*.py (9 de diciembre de 2026).
+# Ronda 2 (abonos): lo que falta pagar del mes, la cartera total y los clientes que más deben van por saldo, ya
+# descontados los abonos (trabajo\abonos\final.md; js\inicio.js, notaCredito; app\services\tablero.py).
+clave = "inicio-y-pendientes"
+parte = "administracion"
+titulo = "Inicio y pendientes"
+orden = 7
+quien = "La administradora"
+resumen = "Leer de un vistazo cómo va el día y el mes, y atender lo que falta por hacer."
+
+# ------------------------------------------------------------------------------------------------ 7.1 Leer el Inicio
+[[tema]]
+id = "leer-el-inicio"
+titulo = "Leer el Inicio"
+para_que = """**Inicio** dice cómo va el día y el mes, y qué falta por hacer. Es la pantalla que se abre al entrar al \
+programa."""
+donde = "((Inicio))"
+quien = "La administradora; el cajero ve el día y sus pendientes"
+
+# La franja de Hoy ocupa todo el ancho (1110 px): angostada a 880 px para que la letra se lea impresa. El programa
+# la acomoda como en una ventana más angosta; no cambia ningún texto. Arreglo: se quita la nota gris junto a «Caja
+# abierta» (cuántos registros y a qué hora suele cerrarse), que a 880 px se partía en siete renglones.
+[[tema.figura]]
+id = "07-inicio-hoy"
+pantalla = "/"
+acciones = [
+  { esperar = "section[aria-labelledby=t-hoy] .franja" },
+  { js = "document.querySelector('section[aria-labelledby=t-hoy]').style.maxWidth = '880px'" },
+  { js = "document.querySelector('.hoy-cabeza .estado small').style.display = 'none'" },
+  # Aire a la izquierda: así los números quedan sobre el fondo de la pantalla y no sobre el menú
+  { js = "document.querySelector('section[aria-labelledby=t-hoy]').style.marginLeft = '40px'" },
+  { pausa = 0.5 },
+]
+recorte = "section[aria-labelledby=t-hoy]"
+margen = [10, 10, 10, 32]           # a la izquierda, lugar para los números
+leyenda = "**Hoy**: el estado de la caja, sus botones y las cifras del día."
+
+[[tema.figura.marca]]
+en = ".hoy-cabeza"
+tipo = "zona"
+numero = 1
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = "section[aria-labelledby=t-hoy] .franja"
+tipo = "zona"
+numero = 2
+lado = "izquierda"
+
+# Recorte automático: la cabeza y la tabla del mes (la columna es más alta que su contenido)
+[[tema.figura]]
+id = "07-inicio-mes"
+pantalla = "/"
+acciones = [
+  { esperar = "section[aria-labelledby=t-mes] table.comparativo" },
+  { desplazar = "section[aria-labelledby=t-mes]" },
+  { pausa = 0.5 },
+]
+contexto = ["section[aria-labelledby=t-mes] .seccion-cabeza", "section[aria-labelledby=t-mes] table.comparativo"]
+margen = 8
+leyenda = "El mes hasta hoy, frente a los mismos días del mes anterior."
+
+[[tema.bloque]]
+texto = """Arriba, junto al título, dice a qué hora se calcularon las cifras («Cifras al…»). **Actualizar**, arriba \
+a la derecha, las vuelve a calcular en el momento. **Imprimir el informe del mes** abre el informe del mes en curso \
+para imprimirlo; también se abre con [[Ctrl+P]]."""
+
+[[tema.bloque]]
+zonas = [
+  { numero = 1, nombre = "Hoy.", texto = """El estado de la caja y tres botones: **Buscar guía**, **Registrar un pago \
+de crédito** y el de la caja, que cambia con el momento del día: **Abrir la caja de hoy**, **Seguir en la caja**, \
+**Cerrar caja** o **Ver la caja**.""" },
+  { numero = 2, nombre = "Las cifras del día.", texto = """**Vendido**, **De contado**, **A crédito**, **Pagos de \
+créditos**, **Gastos**, **Entregas** y **Efectivo esperado**, lo que debe haber en la caja. Con la caja cerrada, en \
+vez de **Efectivo esperado** dice **Quedó en caja**.""" },
+]
+figura = "07-inicio-hoy"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Debajo, a la izquierda, está **Pendientes**: lo que falta por hacer (sección @[ver-pendientes]). A la \
+derecha, el mes."""
+
+[[tema.bloque]]
+texto = """El mes lleva en la pantalla su nombre, seguido de «hasta hoy». Compara lo que va del mes con \
+los mismos días del mes anterior: lo recibido, los gastos del negocio, la **Utilidad**, las entregas a la propietaria \
+y lo que **Queda en el negocio**. Aparte, **Vendido a crédito** dice cuánto falta pagar de eso («falta pagar $ …»), \
+ya descontados los abonos. **Informe del mes** abre el informe completo en **Informes**."""
+
+[[tema.bloque]]
+figura = "07-inicio-mes"
+
+[[tema.bloque]]
+texto = """Más abajo están la **Puesta en marcha**, que solo ve la administradora mientras falte algo por dejar \
+listo (sección @[puesta-desde-inicio]), y **Vendido y gastos por día**, una gráfica de los últimos 30 días. \
+**Ver como tabla** muestra las mismas cifras en una tabla, con un enlace a la caja de cada día."""
+
+[[tema.bloque]]
+texto = "Al final de la pantalla hay tres listas:"
+
+[[tema.bloque]]
+lista = [
+  """**Saldos de las cuentas**: cuánto hay en cada cuenta y, al final, **Total en las cuentas**. El enlace **Bancos y \
+Nequi** lleva a esa pantalla.""",
+  """**Clientes que más deben**: el total por cobrar y los clientes con más por pagar; si una guía tiene abonos, \
+cuenta solo su saldo. Los créditos que no tienen cliente van aparte, en **Créditos \
+sin cliente**, con su botón **Revisar**.""",
+  """Los gastos del mes por categoría, con un enlace a **Movimientos**.""",
+]
+
+[[tema.bloque]]
+subtitulo = "Lo que ve el cajero"
+
+[[tema.bloque]]
+texto = """El cajero ve en **Inicio** el día y sus pendientes, sin la **Puesta en marcha**. Si la administradora le \
+dejó marcada la casilla **Informes y utilidad**, ve también el mes y la gráfica; sin esa casilla, al entrar va directo \
+a **Caja del día**."""
+
+# ------------------------------------------------------------------------------------------- 7.2 Los pendientes
+[[tema]]
+id = "ver-pendientes"
+titulo = "Ver lo que falta por hacer"
+para_que = """**Pendientes** reúne lo que falta: una caja sin cerrar, un gasto fijo atrasado, una copia de seguridad \
+por hacer. Cada línea lleva a la pantalla donde se resuelve."""
+donde = "((Inicio)), en **Pendientes**"
+quien = "La administradora y el cajero (cada uno ve los suyos)"
+
+# Recorte automático: la cabeza de Pendientes y la primera línea, con su botón
+[[tema.figura]]
+id = "07-pendientes"
+pantalla = "/"
+acciones = [
+  { esperar = ".pendientes .pendiente" },
+  { pausa = 0.3 },
+]
+contexto = ["section[aria-labelledby=t-pendientes] .seccion-cabeza"]
+margen = [12, 12, 30, 12]           # abajo, lugar para el número 2
+leyenda = "**Pendientes**, con cuántos hay por hacer y la primera línea."
+
+[[tema.figura.marca]]
+en = ".pendientes .pendiente div"
+tipo = "zona"
+numero = 1
+
+# Sin recuadro propio: el botón ya tiene su borde y el recuadro de la línea queda muy cerca
+[[tema.figura.marca]]
+en = ".pendientes .pendiente a.btn"
+tipo = "clic"
+numero = 2
+recuadro = false
+lado = "abajo"
+
+[[tema.bloque]]
+pasos = [
+  """En **Inicio**, en **Pendientes**, lea la línea: arriba dice qué falta y, debajo, el detalle.""",
+  """Haga clic en el botón de la línea. Se abre la pantalla donde se resuelve.""",
+  """Resuelva lo que falta en esa pantalla. Al volver a **Inicio**, la línea ya no está.""",
+]
+figura = "07-pendientes"
+
+[[tema.bloque]]
+texto = """No hay nada que marcar: cada línea se quita sola cuando lo que pedía queda hecho. Junto al título dice \
+cuántos hay por hacer. Se ven los primeros seis; el botón de debajo, «Ver los otros…», muestra el resto. Cuando no \
+falta nada, dice «Todo al día. No hay nada pendiente»."""
+
+[[tema.bloque]]
+subtitulo = "Las líneas que pueden salir"
+
+[[tema.bloque]]
+tabla = { columnas = ["La línea dice", "Botón", "Quién la ve"], anchos = [56, 22, 22], filas = [
+  ["«Cerrar la caja del…» (un día que quedó abierto)", "**Cerrar**", "Los dos"],
+  ["«Adjuntar el soporte de…» (gastos sin su foto o su escaneo)", "**Ver gastos** o **Adjuntar**", "Los dos"],
+  ["«Revisar la guía…: está registrada 2 veces»", "**Ver**", "La administradora"],
+  ["«Revisar el cuadre del…» (faltó o sobró dinero al cerrar)", "**Ver cuadre**", "La administradora"],
+  ["«Revisar la caja del…» (cambió después de cerrarla)", "**Revisar**", "La administradora"],
+  ["«Comparar… con el reporte de Certipostal»", "**Comparar**", "La administradora"],
+  ["«Cobrar a… clientes con créditos de más de 30 días»", "**Ver cartera** o **Cobrar**", "La administradora"],
+  ["Un gasto fijo atrasado o por vencer («Energía: atrasado 2 días»)", "**Ver gastos fijos**", "La administradora"],
+  ["«Clasificar… gastos de este mes»", "**Clasificar**", "La administradora"],
+  ["«Hacer una copia de seguridad» o «Hace… días no se guarda una copia fuera de este computador»", "**Copiar ahora**", "La administradora"],
+  ["«Elegir dónde guardar la segunda copia»", "**Elegir**", "La administradora"],
+  ["«Poner el saldo inicial de…»", "**Poner saldo**", "La administradora"],
+  ["«Verificar el saldo de…»", "**Verificar**", "La administradora"],
+  ["«Depurar la cartera importada»", "**Depurar**", "La administradora"],
+] }
+
+[[tema.bloque]]
+texto = """El cajero ve solo las líneas de cerrar la caja y de adjuntar soportes. Si tiene marcada la casilla \
+**Movimientos de otros días**, ve también la de comparar con el reporte de Certipostal."""
+
+# --------------------------------------------------------------------------- 7.3 La puesta en marcha desde Inicio
+[[tema]]
+id = "puesta-desde-inicio"
+titulo = "Seguir la puesta en marcha desde Inicio"
+para_que = """Mientras falte algo por dejar listo en el programa, **Inicio** muestra **Puesta en marcha**: los siete \
+pasos para empezar, con los que ya están hechos."""
+donde = "((Inicio)), en **Puesta en marcha**"
+solo_administradora = true
+
+# El bloque ocupa todo el ancho: angostado a 820 px (como en LEEME 4.5). La ruta con ?puesta-en-marcha=1 lo muestra
+# aunque esté oculto.
+[[tema.figura]]
+id = "07-puesta-en-inicio"
+pantalla = "/?puesta-en-marcha=1"
+acciones = [
+  { esperar = "#puesta-en-marcha .puesta-pasos li" },
+  { js = "document.getElementById('puesta-en-marcha').style.maxWidth = '820px'" },
+  { pausa = 0.5 },
+  { desplazar = "#puesta-en-marcha" },
+  { pausa = 0.5 },
+]
+recorte = "#puesta-en-marcha"
+margen = [10, 10, 10, 10]
+ancho = 165                          # letra más chica 12 px: sale a 6,7 pt
+leyenda = "**Puesta en marcha** en **Inicio**, con los pasos hechos y los que faltan."
+
+[[tema.figura.marca]]
+en = "#puesta-en-marcha .seccion-cabeza .nota"
+tipo = "zona"
+numero = 1
+
+[[tema.figura.marca]]
+en = "#puesta-en-marcha a.btn >> Poner saldos"
+tipo = "clic"
+numero = 2
+lado = "abajo"
+
+[[tema.figura.marca]]
+en = "#puesta-en-marcha button >> Ocultar"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+pasos = [
+  """En **Inicio**, baje hasta **Puesta en marcha**. Junto al título dice cuántos pasos están hechos.""",
+  """En un paso que falta, haga clic en su botón (por ejemplo, **Poner saldos** o **Probar**). Se abre la pantalla \
+donde se hace.""",
+  """Haga lo que pide el paso. Al volver a **Inicio**, el paso sale hecho y su botón dice **Ver**.""",
+  """Si no quiere ver el bloque en **Inicio**, haga clic en **Ocultar**.""",
+]
+figura = "07-puesta-en-inicio"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Un paso que no aplica a la oficina se deja hecho con **Marcar como hecho**; en **Traer los libros de \
+Excel**, con **Empezar sin historia**. Para ver otra vez el bloque oculto: en **Ayuda**, abra **Acerca del \
+programa** y haga clic en **Ver la puesta en marcha en Inicio**. Qué pide cada paso: sección \
+@[puesta-en-marcha]."""

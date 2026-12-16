@@ -1,0 +1,823 @@
+{#- ======================================================================================================
+    Informes (IF1–IF9, F09, F10, F14, F17, F19). Cinco vistas sobre el mismo periodo:
+      Mes                 el estado del mes como documento (ventas de contado + pagos de créditos = total recibido −
+                          gastos = utilidad − entregas = queda; aparte, lo vendido a crédito; en el documento y en el
+                          Excel para el contador el total se llama «Total ingresos»), frente al mes anterior
+                          (o a sus mismos días, si el mes está en curso); gastos por categoría (llevan a Movimientos);
+                          día por día con «Acumulado del mes»; ventas por categoría; por cuenta (nota del saldo de
+                          partida, REN-04); cartera al cierre y gastos fijos del mes (si Configuración responde).
+      Año                 los doce meses (los que no tienen datos, «—»), su gráfica y los gastos por categoría.
+      Comparar            este mes, el anterior, el mismo del año pasado y el promedio de seis meses (F17).
+      Pagos por persona   gastos con «Pagado a», del mes o del año (F09).
+      Comprobantes        el consecutivo del mes con saltos y repetidos (F19).
+    Cerrar el mes (solo la administradora) abre la revisión; un mes cerrado muestra la banda con «Guardar la carpeta del
+    mes» y «Reabrir el mes».
+
+    El comportamiento está en static/js/informes.js: componente «informes» y store «informe» (vista, año, mes,
+    meses cerrados). El encabezado y la banda quedan fuera del x-data de la página: leen el store y avisan con eventos
+    (informe-excel, informe-imprimir, informe-cerrar, informe-reabrir, informe-carpeta, informe-documento,
+    informe-entregas). Vista, año y mes van en la dirección: /informes?vista=comparar&anio=2026&mes=3.
+    Las gráficas se dibujan con SVG desde el JavaScript (Alpine no repite <template> dentro de un <svg>).
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, boton_icono, pestanas, segmentado, cargando, vacio, fallo, menu_mas -%}
+{%- from "_iconos.html" import icono -%}
+{%- set MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre',
+                 'Noviembre', 'Diciembre'] -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/informes.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ estatico('js/informes.js') }}"></script>{% endblock %}
+
+{% block banda %}
+{#- Mes cerrado (F14): la frase del servidor («Marzo de 2026 está cerrado desde el 3 de abril»), quién lo cerró y sus
+    observaciones. Solo en las vistas de un mes. #}
+<div class="banda banda-cerrado" role="status" x-data x-show="$store.informe.banda" x-cloak>
+  <div class="banda-interior">
+    {{- icono('candado') }}
+    <p class="informe-banda-texto" :title="$store.informe.banda + $store.informe.bandaNota"><strong x-text="$store.informe.banda"></strong><span class="informe-banda-nota" x-text="$store.informe.bandaNota"></span></p>
+    {%- if es_admin %}
+    <div class="fin">
+      {{ boton('Guardar la carpeta del mes', 'secundario', ico='carpeta', tam='s', atributos={'@click': "$dispatch('informe-carpeta')"}) }}
+      {{ boton('Reabrir el mes', 'fantasma', ico='candado-abierto', tam='s', atributos={'@click': "$dispatch('informe-reabrir')"}) }}
+    </div>
+    {%- endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block acciones %}
+{%- set mas = [{'texto': 'Ver el informe antes de imprimir', 'ico': 'documento', 'accion': "$dispatch('informe-documento')"},
+               {'texto': 'Relación de entregas a la propietaria', 'ico': 'documento', 'accion': "$dispatch('informe-entregas')"}] -%}
+{%- if es_admin %}
+{%- set mas = mas + [{'separador': True},
+                     {'texto': 'Guardar la carpeta del mes', 'ico': 'carpeta', 'accion': "$dispatch('informe-carpeta')"}] -%}
+{%- endif %}
+<div class="informe-acciones" x-data x-show="$store.informe.usaMes" x-cloak>{{ menu_mas(mas, id='mas-informe') }}</div>
+{{ boton('Excel del mes', 'secundario', ico='descargar',
+         atributos={'x-data': '', 'x-show': '$store.informe.usaMes', '@click': "$dispatch('informe-excel')"}) }}
+{{ boton('Excel del año', 'secundario', ico='descargar',
+         atributos={'x-data': '', 'x-show': '!$store.informe.usaMes', 'x-cloak': '', '@click': "$dispatch('informe-excel')"}) }}
+{{ boton('Imprimir', 'secundario', ico='imprimir', atajo='Ctrl+P',
+         atributos={'x-data': '', 'data-imprimir': '', 'x-show': "$store.informe.vista === 'mes'", '@click': "$dispatch('informe-imprimir')"}) }}
+{%- if es_admin %}
+{{ boton('Cerrar el mes', 'principal', ico='candado',
+         atributos={'x-data': '', 'x-show': '$store.informe.puedeCerrar', 'x-cloak': '', '@click': "$dispatch('informe-cerrar')"}) }}
+{%- endif %}
+{% endblock %}
+
+{% block contenido %}
+<div class="disp-informe informe" x-data="informes"
+     data-admin="{{ 'si' if es_admin else 'no' }}" data-movimientos="{{ 'si' if permisos.movimientos else 'no' }}"
+     data-cartera="{{ 'si' if permisos.cartera else 'no' }}"
+     @informe-excel.window="excel()" @informe-imprimir.window="imprimirMes()" @informe-documento.window="verInforme()"
+     @informe-entregas.window="verEntregas()" @informe-cerrar.window="abrirCierre()" @informe-reabrir.window="reabrir()"
+     @informe-carpeta.window="carpeta()">
+
+  {#- ---------------------------------------------------------------- vista y periodo -#}
+  <section class="hoja informe-mando" aria-label="Qué informe ver">
+    {{ pestanas('Informes', [('mes', 'Mes'), ('anio', 'Año'), ('comparar', 'Comparar'), ('personas', 'Pagos por persona'),
+                             ('comprobantes', 'Comprobantes')], vista,
+                atributos={':aria-selected': "vista === $el.id.slice(8) ? 'true' : 'false'",
+                           ':tabindex': "vista === $el.id.slice(8) ? '0' : '-1'",
+                           '@click': 'elegirVista($el.id.slice(8))', '@keydown': 'teclaPestana($event)'}) }}
+    <div class="filtros informe-periodo">
+      <div class="informe-paso" role="group" aria-label="Periodo">
+        {{ boton_icono('anterior', 'Mes anterior', tipo='secundario',
+                       atributos={'@click': 'mover(-1)', ':disabled': '!puedeMover(-1)', 'aria-keyshortcuts': 'Alt+ArrowLeft',
+                                  ':aria-label': 'textoPaso(-1)', ':title': 'tituloPaso(-1)'}) }}
+        <label class="oculto-visual" for="inf-mes">Mes</label>
+        <select class="entrada informe-mes" id="inf-mes" x-model.number="$store.informe.mes" x-show="$store.informe.usaMes">
+          {%- for nombre in MESES %}
+          <option value="{{ loop.index }}" :disabled="futuro({{ loop.index }})">{{ nombre }}</option>
+          {%- endfor %}
+        </select>
+        <label class="oculto-visual" for="inf-anio">Año</label>
+        <select class="entrada informe-anio" id="inf-anio" x-model.number="$store.informe.anio">
+          <template x-for="y in listaAnios" :key="y">
+            <option :value="y" x-text="y" :selected="y === $store.informe.anio"></option>
+          </template>
+        </select>
+        {{ boton_icono('siguiente', 'Mes siguiente', tipo='secundario',
+                       atributos={'@click': 'mover(1)', ':disabled': '!puedeMover(1)', 'aria-keyshortcuts': 'Alt+ArrowRight',
+                                  ':aria-label': 'textoPaso(1)', ':title': 'tituloPaso(1)'}) }}
+      </div>
+      <p class="nota informe-periodo-nota" x-text="notaPeriodo"></p>
+      <div class="fin" x-show="vista === 'personas'" x-cloak>
+        {{ segmentado('inf-alcance', 'Pagos de', [('mes', 'Del mes'), ('anio', 'Del año')], 'mes', tam='s',
+                      atributos={'x-model': '$store.informe.alcance'}) }}
+      </div>
+    </div>
+
+    {#- Cargando, error y vacío de la vista elegida: aquí, para que se vean en el mismo lugar en todas -#}
+    <template x-if="carga.lento">{{ cargando('Cargando el informe…') }}</template>
+    <template x-if="carga.error && !carga.cargando">
+      {{ fallo('No se pudo cargar el informe', atributos={'@click': 'cargar(true)'}) }}
+    </template>
+    <template x-if="sinDatos">
+      <div class="vacio">
+        {{ icono('informes') }}
+        <h3 x-text="vacioTitulo"></h3>
+        <p x-text="vacioTexto"></p>
+      </div>
+    </template>
+  </section>
+
+  {#- ================================================================ Mes -#}
+  <div class="informe-panel" id="panel-mes" role="tabpanel" aria-labelledby="pestana-mes" x-show="verPanel('mes')" x-cloak
+       :class="{ 'es-esperando': carga.lento }">
+    <template x-if="m">
+      <div class="informe-panel">
+
+        {#- 1. Cifras y estado del mes, con los gastos por categoría al lado -#}
+        <section class="hoja" aria-labelledby="t-mes">
+          <div class="seccion">
+            <div class="seccion-cabeza">
+              <h2 id="t-mes" x-text="m.titulo"></h2>
+              <span class="nota" x-text="notaCobertura(m)"></span>
+              <div class="fin"><span class="estado" :class="estadoDelMes.clase" x-text="estadoDelMes.texto"></span></div>
+            </div>
+            <dl class="franja informe-franja" aria-label="Cifras del mes">
+              <div><dt>Vendido</dt><dd x-pesos="m.vendido"></dd><dd class="franja-nota" :title="m.comparacion.texto" x-text="notaVendido(m)"></dd></div>
+              <div><dt x-text="m.guias ? 'Guías' : 'Ventas registradas'"></dt><dd x-text="numero(m.guias || m.registros_venta)"></dd>
+                <dd class="franja-nota" x-text="m.dias_trabajados ? 'en ' + plural(m.dias_trabajados, 'día trabajado', 'días trabajados') : 'sin ventas'"></dd></div>
+              <div><dt>Vendido a crédito</dt><dd x-pesos="m.totales.creditos"></dd>
+                <dd class="franja-nota" x-text="notaCredito(m)"></dd></div>
+              <div><dt x-text="'Cartera ' + alCierre(m)"></dt><dd x-pesos="m.cartera_al_cierre.valor"></dd>
+                <dd class="franja-nota" x-text="plural(m.cartera_al_cierre.creditos, 'crédito sin pagar', 'créditos sin pagar')"></dd></div>
+              <div class="franja-final"><dt>Utilidad</dt><dd><span class="din-total" x-pesos="m.totales.neto"></span></dd>
+                <dd class="franja-nota" :title="m.comparacion.texto" x-text="notaUtilidad(m)"></dd></div>
+            </dl>
+          </div>
+          <div class="columnas columnas-7-5">
+            <div class="seccion seccion-plana" aria-labelledby="t-estado">
+              <div class="seccion-cabeza">
+                <h2 id="t-estado">Estado del mes</h2><span class="nota" x-text="m.comparacion.texto"></span>
+              </div>
+              <table class="tabla comparativo">
+                <thead>
+                  <tr><th class="operador" aria-label="Operación"></th><th scope="col">Concepto</th>
+                    <th scope="col" class="der c-mes" x-text="capital(m.nombre_mes)"></th>
+                    <th scope="col" class="der c-mes" x-text="m.comparacion.rotulo"></th>
+                    <th scope="col" class="der c-var">Variación</th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="f in filasEstado" :key="f.clave">
+                    <tr :class="f.clase">
+                      <td class="operador" x-text="f.op"></td>
+                      <td :class="{ 'celda-2': f.nota }"><template x-if="f.url"><a :href="f.url" x-text="f.texto"></a></template><span x-show="!f.url" x-text="f.texto"></span><small x-show="f.nota" x-text="f.nota"></small></td>
+                      <td class="der"><span :class="{ 'din-total': f.clase === 'fila-total' }" x-pesos="f.este"></span></td>
+                      <td class="der" x-pesos="f.antes"></td>
+                      <td class="der var" x-text="textoVariacion(f.este, f.antes)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <p class="informe-nota" x-show="notaComparacion(m)" x-text="notaComparacion(m)"></p>
+            </div>
+            <div class="seccion" aria-labelledby="t-gastos-cat">
+              <div class="seccion-cabeza">
+                <h2 id="t-gastos-cat">Gastos por categoría</h2><span class="nota">sin las entregas</span>
+              </div>
+              <ul class="lista-cifras informe-categorias" x-show="m.categorias_egreso.length">
+                <template x-for="c in m.categorias_egreso" :key="c.categoria">
+                  <li>
+                    <div>
+                      <template x-if="urlCategoria(c)"><a :href="urlCategoria(c)" x-text="c.categoria"></a></template>
+                      <span x-show="!urlCategoria(c)" x-text="c.categoria"></span>
+                      <small x-text="notaCategoria(c)"></small>
+                    </div>
+                    <span x-pesos="c.valor"></span>
+                  </li>
+                </template>
+                <li class="total"><div>Total de gastos</div><span x-pesos="m.totales.gastos"></span></li>
+              </ul>
+              <p class="nota" x-show="!m.categorias_egreso.length">No hubo gastos este mes.</p>
+            </div>
+          </div>
+        </section>
+
+        {#- 2. Día por día: gráfica y tabla con el «Acumulado del mes» -#}
+        <section class="hoja" aria-labelledby="t-dias">
+          <div class="seccion">
+            <div class="seccion-cabeza">
+              <h2 id="t-dias">Día por día</h2>
+              <span class="nota" x-text="plural(m.dias.length, 'día con movimientos', 'días con movimientos')"></span>
+              <div class="fin">
+                <div class="leyenda" aria-label="Convenciones">
+                  <span><i></i>Vendido <b x-pesos="m.vendido"></b></span>
+                  <span><i class="g"></i>Gastos del negocio <b x-pesos="m.totales.gastos"></b></span>
+                </div>
+              </div>
+            </div>
+            <p class="lectura" aria-live="polite">
+              <strong x-text="lecturaMes.titulo"></strong>
+              <span x-show="!lecturaMes.sin">Vendido <span x-pesos="lecturaMes.v"></span></span>
+              <span x-show="!lecturaMes.sin">Gastos <span x-pesos="lecturaMes.g"></span></span>
+              <span x-show="lecturaMes.sin" x-text="lecturaMes.futuro ? 'todavía no ha llegado' : 'sin movimientos'"></span>
+            </p>
+            <div class="grafica">
+              <svg data-eje="mes" aria-hidden="true" focusable="false"></svg>
+              <svg data-grafica="mes" role="group" :aria-label="etiquetaGrafica('mes')"
+                   @keydown="teclaGrafica('mes', $event)" @mouseleave="encima.mes = null"></svg>
+            </div>
+          </div>
+          <div class="seccion seccion-plana">
+            <div class="desplaza-x">
+              <table class="tabla tabla-compacta informe-dias">
+                <caption class="oculto-visual" x-text="'Día por día de ' + m.titulo"></caption>
+                <thead>
+                  <tr><th scope="col">Fecha</th><th scope="col">Día</th><th scope="col" class="cifra">Ventas de contado</th>
+                    <th scope="col" class="cifra">Pagos de créditos</th><th scope="col" class="cifra">Vendido a crédito</th>
+                    <th scope="col" class="cifra">Gastos</th><th scope="col" class="cifra">Entregas</th>
+                    <th scope="col" class="cifra">Queda del día</th><th scope="col" class="cifra">Acumulado del mes</th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="d in m.dias" :key="d.fecha">
+                    <tr>
+                      <td><template x-if="navegableDia(d.fecha)"><a :href="enlaceDia(d.fecha)" :title="'Ver la caja del ' + fechaLarga(d.fecha)" x-text="fechaCorta(d.fecha)"></a></template><span x-show="!navegableDia(d.fecha)" x-text="fechaCorta(d.fecha)"></span></td>
+                      <td class="gris" x-text="capital(d.dia_semana)"></td>
+                      <td class="cifra"><span x-show="d.ventas" x-pesos="d.ventas"></span></td>
+                      <td class="cifra"><span x-show="d.recaudos" x-pesos="d.recaudos"></span></td>
+                      <td class="cifra gris"><span x-show="d.creditos" x-pesos="d.creditos"></span></td>
+                      <td class="cifra"><span x-show="d.gastos" x-pesos="d.gastos"></span></td>
+                      <td class="cifra"><span x-show="d.retiros" x-pesos="d.retiros"></span></td>
+                      <td class="cifra" x-pesos="d.flujo"></td>
+                      <td class="cifra fuerte" x-pesos="d.acumulado"></td>
+                    </tr>
+                  </template>
+                </tbody>
+                <tfoot>
+                  <tr><td colspan="2">Total del mes</td><td class="cifra" x-pesos="m.totales.ventas"></td>
+                    <td class="cifra" x-pesos="m.totales.recaudos"></td><td class="cifra" x-pesos="m.totales.creditos"></td>
+                    <td class="cifra" x-pesos="m.totales.gastos"></td><td class="cifra" x-pesos="m.totales.retiros"></td>
+                    <td class="cifra"><span class="din-total" x-pesos="m.totales.flujo"></span></td><td></td></tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {#- 3. Ventas por categoría y por cuenta -#}
+        <section class="hoja columnas" aria-label="Ventas por categoría y movimiento de las cuentas">
+          <div class="seccion seccion-plana" aria-labelledby="t-ventas-cat">
+            <div class="seccion-cabeza"><h2 id="t-ventas-cat">Ventas por categoría</h2><span class="nota">de contado y a crédito</span></div>
+            <table class="tabla tabla-compacta informe-fija">
+              <thead><tr><th scope="col">Categoría</th><th scope="col" class="cifra">De contado</th>
+                <th scope="col" class="cifra">A crédito</th><th scope="col" class="cifra">Total</th></tr></thead>
+              <tbody>
+                <template x-for="c in m.categorias_venta" :key="c.categoria">
+                  <tr>
+                    <td class="corta"><template x-if="urlVentas(c)"><a :href="urlVentas(c)" x-text="c.categoria"></a></template><span x-show="!urlVentas(c)" x-text="c.categoria"></span></td>
+                    <td class="cifra" x-pesos="c.contado"></td><td class="cifra" x-pesos="c.credito"></td>
+                    <td class="cifra" x-pesos="c.valor"></td>
+                  </tr>
+                </template>
+                <tr x-show="!m.categorias_venta.length"><td colspan="4" class="gris">No hubo ventas este mes.</td></tr>
+              </tbody>
+              <tfoot><tr><td>Total vendido</td><td class="cifra" x-pesos="m.totales.ventas"></td>
+                <td class="cifra" x-pesos="m.totales.creditos"></td><td class="cifra" x-pesos="m.vendido"></td></tr></tfoot>
+            </table>
+          </div>
+          <div class="seccion seccion-plana" aria-labelledby="t-cuentas">
+            <div class="seccion-cabeza"><h2 id="t-cuentas">Por cuenta</h2><span class="nota">lo que entró y salió, con los traslados</span></div>
+            <table class="tabla tabla-compacta informe-fija">
+              <thead><tr><th scope="col">Cuenta</th><th scope="col" class="cifra">Entró</th>
+                <th scope="col" class="cifra">Salió</th><th scope="col" class="cifra">Neto del mes</th></tr></thead>
+              <tbody>
+                <template x-for="c in m.cuentas" :key="c.id">
+                  <tr>
+                    <td class="corta"><span x-text="c.nombre"></span><span class="nota" x-show="c.nota">&nbsp;· ver nota</span></td>
+                    <td class="cifra" x-pesos="c.entro"></td><td class="cifra" x-pesos="c.salio"></td>
+                    <td class="cifra" x-pesos="c.neto"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <template x-for="c in m.cuentas.filter(x => x.nota)" :key="'nota-' + c.id">
+              <p class="informe-nota"><strong x-text="c.nombre + ':'"></strong> <span x-text="c.nota"></span></p>
+            </template>
+          </div>
+        </section>
+
+        {#- 4. Cartera al cierre y gastos fijos del mes (F10: si Configuración no responde, el bloque no aparece) -#}
+        <section class="hoja" :class="{ 'columnas': gf }" aria-label="Cartera al cierre y gastos fijos">
+          <div class="seccion" aria-labelledby="t-cartera">
+            <div class="seccion-cabeza">
+              <h2 id="t-cartera" x-text="'Cartera ' + alCierre(m)"></h2><span class="nota">de este mes o de antes, por saldo (descontados los abonos)</span>
+              <div class="fin" x-show="permisos.cartera">{{ boton('Cartera', 'fantasma', ico='siguiente', tam='s', href='/cartera', clase='informe-ir') }}</div>
+            </div>
+            {#- Sin «Cartera completa» (F15) el servidor no manda la lista por cliente: queda solo el total -#}
+            <ul class="lista-cifras" x-show="m.cartera_al_cierre.creditos">
+              <template x-for="c in carteraCorta.clientes" :key="c.tercero_id">
+                <li>
+                  <div>
+                    <template x-if="permisos.cartera"><a :href="'/cartera?cliente=' + c.tercero_id" x-text="c.cliente"></a></template>
+                    <span x-show="!permisos.cartera" x-text="c.cliente"></span>
+                    <small x-text="notaCartera(c)"></small>
+                  </div>
+                  <span x-pesos="c.valor"></span>
+                </li>
+              </template>
+              <template x-if="carteraCorta.otros">
+                <li>
+                  <div>
+                    <template x-if="permisos.cartera"><a href="/cartera" x-text="textoOtrosClientes"></a></template>
+                    <span x-show="!permisos.cartera" x-text="textoOtrosClientes"></span>
+                    <small x-text="notaCartera(carteraCorta.otros)"></small>
+                  </div>
+                  <span x-pesos="carteraCorta.otros.valor"></span>
+                </li>
+              </template>
+              <template x-if="carteraCorta.sin_cliente">
+                <li>
+                  <div>Sin cliente<small x-text="notaCartera(carteraCorta.sin_cliente)"></small></div>
+                  <span x-pesos="carteraCorta.sin_cliente.valor"></span>
+                </li>
+              </template>
+              <li class="total">
+                <div>Total por cobrar<small x-text="notaTotalCartera"></small></div>
+                <span x-pesos="m.cartera_al_cierre.valor"></span>
+              </li>
+            </ul>
+            <p class="nota" x-show="!m.cartera_al_cierre.creditos" x-text="'No quedaban créditos sin pagar ' + alCierre(m) + '.'"></p>
+          </div>
+          <template x-if="gf">
+            <div class="seccion" aria-labelledby="t-fijos">
+              <div class="seccion-cabeza">
+                <h2 id="t-fijos" x-text="'Gastos fijos de ' + m.nombre_mes"></h2>
+                <span class="nota" x-show="gf.items.length" x-text="pesos(gf.total_pagado) + ' pagados de cerca de ' + pesos(gf.total_aprox)"></span>
+                {%- if es_admin %}
+                <div class="fin">{{ boton('Gastos fijos', 'fantasma', ico='siguiente', tam='s', href='/configuracion/gastos-fijos', clase='informe-ir') }}</div>
+                {%- endif %}
+              </div>
+              <ul class="lista-cifras informe-fijos" x-show="gf.items.length">
+                <template x-for="g in gf.items" :key="g.id">
+                  <li :class="{ 'es-no-aplica': g.estado === 'no_aplica' }">
+                    <div><span x-text="g.nombre"></span><small x-text="notaFijo(g)"></small></div>
+                    <span class="estado" :class="claseFijo(g)" x-text="textoFijo(g)"></span>
+                  </li>
+                </template>
+              </ul>
+              <p class="nota" x-show="!gf.items.length">No hay gastos fijos registrados.</p>
+            </div>
+          </template>
+        </section>
+      </div>
+    </template>
+  </div>
+
+  {#- ================================================================ Año -#}
+  <div class="informe-panel" id="panel-anio" role="tabpanel" aria-labelledby="pestana-anio" x-show="verPanel('anio')" x-cloak
+       :class="{ 'es-esperando': carga.lento }">
+    <template x-if="a">
+      <div class="informe-panel">
+        <section class="hoja" aria-labelledby="t-anio">
+          <div class="seccion">
+            <div class="seccion-cabeza">
+              <h2 id="t-anio" x-text="'Año ' + a.anio"></h2>
+              <span class="nota" x-text="notaAnio"></span>
+            </div>
+            <dl class="franja informe-franja" aria-label="Cifras del año">
+              <div><dt>Vendido</dt><dd x-pesos="a.totales.ventas + a.totales.creditos"></dd><dd class="franja-nota">de contado y a crédito</dd></div>
+              <div><dt>Recibido</dt><dd x-pesos="a.totales.ingresos"></dd><dd class="franja-nota">de contado y pagos de créditos</dd></div>
+              <div><dt>Gastos del negocio</dt><dd x-pesos="a.totales.gastos"></dd><dd class="franja-nota">sin las entregas</dd></div>
+              <div><dt>Entregas a la propietaria</dt><dd x-pesos="a.totales.retiros"></dd><dd class="franja-nota" x-text="'queda ' + pesos(a.totales.flujo)"></dd></div>
+              <div class="franja-final"><dt>Utilidad del año</dt><dd><span class="din-total" x-pesos="a.totales.neto"></span></dd>
+                <dd class="franja-nota">recibido menos gastos</dd></div>
+            </dl>
+          </div>
+          <div class="seccion">
+            <div class="seccion-cabeza">
+              <h3 class="informe-h3">Vendido y gastos por mes</h3>
+              <div class="fin">
+                <div class="leyenda" aria-label="Convenciones">
+                  <span><i></i>Vendido</span><span><i class="g"></i>Gastos del negocio</span>
+                </div>
+              </div>
+            </div>
+            <p class="lectura" aria-live="polite">
+              <strong x-text="lecturaAnio.titulo"></strong>
+              <span x-show="!lecturaAnio.sin && lecturaAnio.libro">Vendido <span x-pesos="lecturaAnio.v"></span></span>
+              <span x-show="!lecturaAnio.sin && lecturaAnio.libro">Gastos <span x-pesos="lecturaAnio.g"></span></span>
+              <span x-show="!lecturaAnio.sin && !lecturaAnio.libro">Vendido a crédito <span x-pesos="lecturaAnio.v"></span></span>
+              <span x-show="!lecturaAnio.sin && !lecturaAnio.libro">sin el libro del mes</span>
+              <span x-show="lecturaAnio.sin" x-text="lecturaAnio.futuro ? 'todavía no ha llegado' : 'sin movimientos'"></span>
+            </p>
+            <div class="grafica">
+              <svg data-eje="anio" aria-hidden="true" focusable="false"></svg>
+              <svg data-grafica="anio" role="group" :aria-label="etiquetaGrafica('anio')"
+                   @keydown="teclaGrafica('anio', $event)" @mouseleave="encima.anio = null"></svg>
+            </div>
+          </div>
+          <div class="seccion seccion-plana">
+            <div class="desplaza-x">
+              <table class="tabla tabla-compacta informe-meses">
+                <caption class="oculto-visual" x-text="'Mes a mes de ' + a.anio"></caption>
+                <thead>
+                  <tr><th scope="col">Mes</th><th scope="col" class="cifra">Ventas de contado</th><th scope="col" class="cifra">Pagos de créditos</th>
+                    <th scope="col" class="cifra">Total recibido</th><th scope="col" class="cifra">Gastos</th><th scope="col" class="cifra">Utilidad</th>
+                    <th scope="col" class="cifra">Entregas</th><th scope="col" class="cifra">Queda</th><th scope="col" class="cifra">Vendido a crédito</th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="x in a.meses" :key="x.mes">
+                    <tr :class="{ 'es-sin-datos': !x.con_datos }">
+                      <td>
+                        <template x-if="x.con_datos"><a :href="'/informes?anio=' + a.anio + '&mes=' + x.mes" @click.prevent="abrirMes(x.mes)" :title="'Ver el informe de ' + x.nombre + (x.nota ? ' (' + x.nota + ')' : '')" x-text="capital(x.nombre)"></a></template>
+                        <span x-show="!x.con_datos" x-text="capital(x.nombre)"></span>
+                      </td>
+                      {#- Un mes sin su libro (solo créditos): solo cuenta lo vendido a crédito; lo demás va con «—» -#}
+                      <template x-for="clave in ['ventas', 'recaudos', 'ingresos', 'gastos', 'neto', 'retiros', 'flujo', 'creditos']" :key="clave">
+                        <td class="cifra"><span x-pesos="x.con_datos && (x.con_libro || clave === 'creditos') ? x[clave] : null"></span></td>
+                      </template>
+                    </tr>
+                  </template>
+                </tbody>
+                <tfoot>
+                  <tr><td>Total del año</td>
+                    <template x-for="clave in ['ventas', 'recaudos', 'ingresos', 'gastos', 'neto', 'retiros', 'flujo', 'creditos']" :key="clave">
+                      <td class="cifra"><span :class="{ 'din-total': clave === 'flujo' }" x-pesos="a.totales[clave]"></span></td>
+                    </template>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p class="informe-nota" x-show="a.nota_sin_libro" x-text="a.nota_sin_libro"></p>
+          </div>
+        </section>
+
+        <section class="hoja" aria-labelledby="t-anio-cat">
+          <div class="seccion seccion-plana">
+            <div class="seccion-cabeza">
+              <h2 id="t-anio-cat">Gastos por categoría, mes a mes</h2><span class="nota">valores en pesos, sin las entregas</span>
+            </div>
+            <div class="desplaza-x">
+              <table class="tabla tabla-compacta informe-anio-cat" x-show="a.categorias_gasto.length">
+                <thead>
+                  <tr><th scope="col" class="c-cat">Categoría</th>
+                    <template x-for="x in a.meses" :key="x.mes"><th scope="col" class="cifra" x-text="x.nombre.slice(0, 3)"></th></template>
+                    <th scope="col" class="cifra">Total</th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="c in a.categorias_gasto" :key="c.categoria">
+                    <tr>
+                      <td class="corta c-cat" :title="c.categoria" x-text="c.categoria"></td>
+                      <template x-for="(v, i) in c.meses" :key="i">
+                        <td class="cifra" :class="{ 'gris': !v }" x-text="a.meses[i].con_datos && a.meses[i].con_libro ? (v ? numero(v) : '0') : '—'"></td>
+                      </template>
+                      <td class="cifra fuerte" x-text="numero(c.total)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+                <tfoot>
+                  <tr><td>Total</td>
+                    <template x-for="x in a.meses" :key="x.mes"><td class="cifra" x-text="x.con_datos && x.con_libro ? numero(x.gastos) : '—'"></td></template>
+                    <td class="cifra" x-text="numero(a.totales.gastos)"></td></tr>
+                </tfoot>
+              </table>
+            </div>
+            <p class="nota informe-sangria" x-show="!a.categorias_gasto.length">No hubo gastos este año.</p>
+          </div>
+        </section>
+      </div>
+    </template>
+  </div>
+
+  {#- ================================================================ Comparar (F17) -#}
+  <div class="informe-panel" id="panel-comparar" role="tabpanel" aria-labelledby="pestana-comparar" x-show="verPanel('comparar')" x-cloak
+       :class="{ 'es-esperando': carga.lento }">
+    <template x-if="c">
+      <div class="informe-panel">
+        <section class="hoja" aria-labelledby="t-comparar">
+          <div class="seccion seccion-plana">
+            <div class="seccion-cabeza">
+              <h2 id="t-comparar" x-text="c.titulo + ' frente a otros meses'"></h2>
+              <span class="nota" x-text="c.en_curso ? 'el mes va en curso: todos se cuentan ' + c.nota : 'meses completos; la diferencia es la de este mes frente a cada columna'"></span>
+            </div>
+            <div class="desplaza-x">
+              <table class="tabla comparar">
+                <thead>
+                  <tr><th scope="col" class="c-concepto">Concepto</th>
+                    <template x-for="col in c.columnas" :key="col.clave">
+                      <th scope="col" class="der">
+                        <span x-text="col.rotulo"></span>
+                        <small x-text="col.titulo"></small>
+                        <small class="es-nota" :class="{ 'es-alerta': col.incompleto }" x-show="col.nota" x-text="col.nota"></small>
+                      </th>
+                    </template>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="f in c.filas" :key="f.clave">
+                    <tr :class="{ 'fila-subtotal': f.clave === 'utilidad' }">
+                      <td class="celda-2"><span x-text="f.concepto"></span><small x-show="f.nota" x-text="f.nota"></small></td>
+                      <template x-for="col in c.columnas" :key="col.clave">
+                        <td class="der celda-2">
+                          <span class="cifra-comparada" x-text="valorComparado(f, f.valores[col.clave])"></span>
+                          <small class="var" x-show="col.clave !== 'este'" x-text="diferencia(f, f.valores.este, f.valores[col.clave])"></small>
+                        </td>
+                      </template>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+            <p class="informe-nota" x-show="c.columnas[3].meses_usados && c.columnas[3].meses_usados.length"
+               x-text="'El promedio usa ' + listaDeMeses(c.columnas[3].meses_usados) + '.'"></p>
+          </div>
+        </section>
+
+        <section class="hoja columnas" aria-label="Por día de la semana y por forma de pago">
+          <div class="seccion seccion-plana" aria-labelledby="t-semana">
+            <div class="seccion-cabeza"><h2 id="t-semana">Por día de la semana</h2>
+              <span class="nota" :title="'Seis meses antes: ' + c.referencia_semana.toLowerCase()">venta promedio por día trabajado</span></div>
+            <table class="tabla tabla-compacta">
+              <thead><tr><th scope="col">Día</th><th scope="col" class="cifra">Días</th><th scope="col" class="cifra">Promedio este mes</th>
+                <th scope="col" class="cifra">Seis meses antes</th><th scope="col" class="cifra">Diferencia</th></tr></thead>
+              <tbody>
+                <template x-for="d in c.por_dia_semana" :key="d.dia">
+                  <tr>
+                    <td x-text="capital(d.dia)"></td>
+                    <td class="cifra gris" x-text="d.este ? d.este.dias : '—'"></td>
+                    <td class="cifra" x-pesos="d.este ? d.este.promedio : null"></td>
+                    <td class="cifra" x-pesos="d.referencia ? d.referencia.promedio : null"></td>
+                    <td class="cifra var" x-text="d.este && d.referencia ? textoVariacion(d.este.promedio, d.referencia.promedio) : '—'"></td>
+                  </tr>
+                </template>
+                <tr x-show="!c.por_dia_semana.length"><td colspan="5" class="gris">No hay ventas para comparar.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="seccion seccion-plana" aria-labelledby="t-pago">
+            <div class="seccion-cabeza"><h2 id="t-pago">Por forma de pago</h2><span class="nota" x-text="'lo vendido, frente a ' + c.columnas[1].titulo.toLowerCase() + (c.columnas[1].solo_creditos ? ' (sin el libro del mes)' : '')"></span></div>
+            <table class="tabla tabla-compacta">
+              <thead><tr><th scope="col">Forma de pago</th><th scope="col" class="cifra">Este mes</th><th scope="col" class="cifra">Parte</th>
+                <th scope="col" class="cifra">Mes anterior</th><th scope="col" class="cifra">Parte</th></tr></thead>
+              <tbody>
+                <template x-for="x in c.por_forma_pago" :key="x.clave">
+                  <tr :class="{ 'aparte': x.clave === 'credito' }">
+                    <td x-text="x.nombre"></td>
+                    <td class="cifra" x-pesos="x.este"></td><td class="cifra gris" x-text="porcentaje(x.parte_este)"></td>
+                    <td class="cifra" x-pesos="x.anterior"></td><td class="cifra gris" x-text="porcentaje(x.parte_anterior)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="hoja" aria-labelledby="t-acumulado">
+          <div class="seccion seccion-plana">
+            <div class="seccion-cabeza"><h2 id="t-acumulado">Acumulado del año</h2>
+              <span class="nota" x-text="c.acumulado_anio.nota"></span></div>
+            <table class="tabla tabla-compacta comparativo informe-acumulado">
+              <thead><tr><th scope="col">Concepto</th><th scope="col" class="der c-mes" x-text="c.anio"></th>
+                <th scope="col" class="der c-mes" x-text="c.acumulado_anio.anio_anterior"></th>
+                <th scope="col" class="der c-mes">Diferencia</th><th scope="col" class="der c-var">Variación</th></tr></thead>
+              <tbody>
+                <template x-for="f in c.acumulado_anio.filas" :key="f.clave">
+                  <tr :class="{ 'fila-subtotal': f.clave === 'utilidad' }">
+                    <td x-text="f.concepto"></td>
+                    <td class="der" x-pesos="f.este"></td><td class="der" x-pesos="f.anterior"></td>
+                    <td class="der var" x-text="f.anterior === null ? '—' : conSigno(f.este - f.anterior)"></td>
+                    <td class="der var" x-text="textoVariacion(f.este, f.anterior)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </template>
+  </div>
+
+  {#- ================================================================ Pagos por persona (F09) -#}
+  <div class="informe-panel" id="panel-personas" role="tabpanel" aria-labelledby="pestana-personas" x-show="verPanel('personas')" x-cloak
+       :class="{ 'es-esperando': carga.lento }">
+    <template x-if="p">
+      <div class="disp-lista-detalle informe-personas">
+        <section class="hoja" aria-labelledby="t-personas">
+          <div class="seccion seccion-plana">
+            <div class="seccion-cabeza">
+              <h2 id="t-personas" x-text="'Pagos por persona · ' + (p.mes ? p.titulo.toLowerCase() : 'año ' + p.anio)"></h2>
+              <span class="nota" x-text="notaPersonas"></span>
+            </div>
+            <table class="tabla tabla-compacta informe-lista-personas">
+              <thead><tr><th scope="col" class="c-persona">Pagado a</th><th scope="col">En qué</th><th scope="col" class="cifra c-pagos">Pagos</th>
+                <th scope="col" class="cifra c-total">Total</th></tr></thead>
+              <tbody @keydown.down.prevent="moverPersona(1)" @keydown.up.prevent="moverPersona(-1)">
+                <template x-for="x in p.personas" :key="x.tercero_id">
+                  <tr :class="{ 'es-elegida': personaId === x.tercero_id }" @click="elegirPersona(x.tercero_id)">
+                    <td class="corta"><button type="button" class="informe-fila-boton" :data-persona="x.tercero_id"
+                        :aria-pressed="personaId === x.tercero_id ? 'true' : 'false'" @click.stop="elegirPersona(x.tercero_id)" x-text="x.nombre"></button></td>
+                    <td class="corta gris" :title="x.categorias.join(', ')" x-text="x.categorias.join(', ')"></td>
+                    <td class="cifra" x-text="numero(x.n)"></td>
+                    <td class="cifra" x-pesos="x.total"></td>
+                  </tr>
+                </template>
+                <tr class="aparte" x-show="p.sin_beneficiario.n" :class="{ 'es-elegida': personaId === 'sin' }" @click="elegirPersona('sin')">
+                  <td class="corta"><button type="button" class="informe-fila-boton" data-persona="sin"
+                      :aria-pressed="personaId === 'sin' ? 'true' : 'false'" @click.stop="elegirPersona('sin')">Sin «Pagado a»</button></td>
+                  <td class="corta gris" :title="categoriasSin" x-text="categoriasSin"></td>
+                  <td class="cifra" x-text="numero(p.sin_beneficiario.n)"></td>
+                  <td class="cifra" x-pesos="p.sin_beneficiario.total"></td>
+                </tr>
+              </tbody>
+              <tfoot><tr><td colspan="3">Total de gastos</td><td class="cifra" x-pesos="p.total_gastos"></td></tr></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <aside class="hoja detalle" aria-labelledby="t-persona" x-show="personaElegida">
+          <template x-if="personaElegida && !personaElegida.sin">
+            <div class="informe-detalle">
+              <div class="detalle-cabeza">
+                <h2 id="t-persona"><span x-text="personaElegida.nombre"></span>
+                  <small x-text="(personaElegida.tipo ? capital(personaElegida.tipo) + ' · ' : '') + plural(personaElegida.n, 'pago', 'pagos') + ' ' + periodoPersonas"></small></h2>
+              </div>
+              <div class="detalle-cuerpo">
+                <dl class="datos">
+                  <dt>Total pagado</dt><dd class="cifra fuerte" x-pesos="personaElegida.total"></dd>
+                  <dt>Primer pago</dt><dd x-text="fechaCorta(personaElegida.primera)"></dd>
+                  <dt>Último pago</dt><dd x-text="fechaCorta(personaElegida.ultima)"></dd>
+                </dl>
+                <table class="tabla tabla-compacta informe-pagos">
+                  <thead><tr><th scope="col" class="c-fecha">Fecha</th><th scope="col">Concepto</th><th scope="col" class="cifra c-valor">Valor</th></tr></thead>
+                  <tbody>
+                    <template x-for="d in personaElegida.detalle" :key="d.id">
+                      <tr>
+                        <td><template x-if="navegableDia(d.fecha)"><a :href="'/caja/' + d.fecha + '?movimiento=' + d.id" x-text="fechaCorta(d.fecha)"></a></template><span x-show="!navegableDia(d.fecha)" x-text="fechaCorta(d.fecha)"></span></td>
+                        <td class="celda-2"><span x-text="d.descripcion || d.categoria"></span><small x-text="notaPago(d)"></small></td>
+                        <td class="cifra" x-pesos="d.valor"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+              <div class="detalle-pie" x-show="permisos.movimientos">
+                <div class="fin"><a class="btn btn-secundario btn-s" :href="urlPersona(personaElegida)">{{ icono('movimientos') }}Ver en Movimientos</a></div>
+              </div>
+            </div>
+          </template>
+          <template x-if="personaElegida && personaElegida.sin">
+            <div class="informe-detalle">
+              <div class="detalle-cabeza">
+                <h2 id="t-persona">Sin «Pagado a»<small x-text="plural(p.sin_beneficiario.n, 'gasto', 'gastos') + ' sin a quién se le pagó, ' + periodoPersonas"></small></h2>
+              </div>
+              <div class="detalle-cuerpo">
+                <p class="nota">Si se escribe a quién se le pagó, el gasto aparece con esa persona.</p>
+                <table class="tabla tabla-compacta informe-sin">
+                  <thead><tr><th scope="col">Categoría</th><th scope="col" class="cifra c-n">Gastos</th><th scope="col" class="cifra c-valor">Valor</th></tr></thead>
+                  <tbody>
+                    <template x-for="x in p.sin_beneficiario_por_categoria" :key="x.categoria">
+                      <tr><td x-text="x.categoria"></td><td class="cifra" x-text="numero(x.n)"></td><td class="cifra" x-pesos="x.total"></td></tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+              {%- if es_admin %}
+              <div class="detalle-pie">
+                <div class="fin"><a class="btn btn-secundario btn-s" :href="'/movimientos/clasificar?desde=' + p.desde + '&hasta=' + p.hasta">Clasificar gastos</a></div>
+              </div>
+              {%- endif %}
+            </div>
+          </template>
+        </aside>
+      </div>
+    </template>
+  </div>
+
+  {#- ================================================================ Comprobantes (F19) -#}
+  <div class="informe-panel" id="panel-comprobantes" role="tabpanel" aria-labelledby="pestana-comprobantes" x-show="verPanel('comprobantes')" x-cloak
+       :class="{ 'es-esperando': carga.lento }">
+    <template x-if="k">
+      <div class="informe-panel">
+        <section class="hoja" aria-labelledby="t-comprobantes">
+          <div class="seccion">
+            <div class="seccion-cabeza">
+              <h2 id="t-comprobantes" x-text="tituloComprobantes"></h2>
+              <span class="nota" x-text="notaComprobantes"></span>
+              {#- Dos talonarios con números que se cruzan: comprobantes (gastos y entregas) y recibos (ventas) -#}
+              <div class="fin" x-show="hayRecibos">
+                {{ segmentado('inf-serie-comprobantes', 'Qué números ver', [('egreso', 'Comprobantes'), ('recibos', 'Recibos')], 'egreso', tam='s',
+                              atributos={'x-model': 'serieComprobantes'}) }}
+              </div>
+            </div>
+            <dl class="franja informe-franja" aria-label="Resumen del consecutivo">
+              <div><dt>Números usados</dt><dd x-text="numero(ks.resumen.usados)"></dd><dd class="franja-nota" :title="notaUsados" x-text="notaUsados"></dd></div>
+              <div><dt>Faltan</dt><dd x-text="numero(ks.resumen.faltan)"></dd><dd class="franja-nota" :title="notaFaltan" x-text="notaFaltan"></dd></div>
+              <div><dt>Repetidos</dt><dd x-text="numero(ks.resumen.repetidos)"></dd><dd class="franja-nota">usados en otro día</dd></div>
+              <div><dt>De varios renglones</dt><dd x-text="numero(ks.resumen.varios)"></dd><dd class="franja-nota">el mismo día: es normal</dd></div>
+              {#- Gastos y entregas sin número, contados por separado (las entregas no son gastos); sin la entrega del cierre -#}
+              <div class="franja-final" x-show="serieComprobantes === 'egreso'"><dt>Sin número</dt><dd x-text="numero(k.egresos_sin_comprobante.n)"></dd>
+                <dd class="franja-nota" :title="notaSinNumero" x-text="notaSinNumero"></dd></div>
+            </dl>
+          </div>
+          <div class="seccion seccion-plana">
+            <div class="seccion-cabeza">
+              <h3 class="informe-h3">Consecutivo</h3>
+              <span class="nota">los números que faltan van en su lugar</span>
+              <div class="fin">
+                {{ segmentado('inf-ver-comprobantes', 'Qué ver', [('todos', 'Todos'), ('problemas', 'Saltos y repetidos')], 'todos', tam='s',
+                              atributos={'x-model': 'verComprobantes'}) }}
+              </div>
+            </div>
+            <table class="tabla tabla-compacta informe-comprobantes" x-show="filasComprobantes.length">
+              <thead><tr><th scope="col" class="c-num">N.º</th><th scope="col" class="c-fecha">Fecha</th><th scope="col">Detalle</th>
+                <th scope="col" class="c-tipo">Tipo</th><th scope="col" class="cifra c-valor">Valor</th><th scope="col" class="c-obs">Observación</th></tr></thead>
+              <tbody>
+                <template x-for="f in filasComprobantes" :key="f.clave">
+                  <tr :class="{ 'informe-salto': f.salto }">
+                    <template x-if="f.salto">
+                      <td colspan="6"><span class="estado" :class="{ 'estado-alerta': !f.grande }" x-text="textoSalto(f)"></span></td>
+                    </template>
+                    <template x-if="!f.salto">
+                      <td class="num fuerte" x-text="f.numero"></td>
+                    </template>
+                    <template x-if="!f.salto">
+                      <td><template x-if="navegableDia(f.fecha)"><a :href="'/caja/' + f.fecha + '?movimiento=' + f.movimientos[0]" x-text="fechaCorta(f.fecha)"></a></template><span x-show="!navegableDia(f.fecha)" x-text="fechaCorta(f.fecha)"></span></td>
+                    </template>
+                    <template x-if="!f.salto"><td class="corta" :title="f.detalle.join(' · ')" x-text="f.detalle.join(' · ')"></td></template>
+                    <template x-if="!f.salto"><td class="gris" x-text="capital(f.clases.join(' y '))"></td></template>
+                    <template x-if="!f.salto"><td class="cifra" x-pesos="f.valor"></td></template>
+                    <template x-if="!f.salto">
+                      <td><span class="estado" :class="{ 'estado-alerta': f.estado === 'repetido' }" x-show="f.estado !== 'normal'" x-text="textoComprobante(f)"></span></td>
+                    </template>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <p class="nota informe-sangria" x-show="!filasComprobantes.length && ks.items.length">No hay saltos ni repetidos en el consecutivo.</p>
+            <p class="nota informe-sangria" x-show="!ks.items.length" x-text="notaSerieVacia"></p>
+          </div>
+          <div class="seccion seccion-plana" x-show="ks.otros.length">
+            <div class="seccion-cabeza"><h3 class="informe-h3" x-text="serieComprobantes === 'recibos' ? 'Recibos que no son un número' : 'Comprobantes que no son un número'"></h3><span class="nota">no entran en el consecutivo</span></div>
+            <table class="tabla tabla-compacta informe-comprobantes">
+              <thead><tr><th scope="col" class="c-num" x-text="serieComprobantes === 'recibos' ? 'Recibo' : 'Comprobante'"></th><th scope="col" class="c-fecha">Fecha</th><th scope="col">Detalle</th>
+                <th scope="col" class="c-tipo">Tipo</th><th scope="col" class="cifra c-valor">Valor</th><th scope="col" class="c-obs">Observación</th></tr></thead>
+              <tbody>
+                <template x-for="f in ks.otros" :key="f.numero">
+                  <tr>
+                    <td class="num fuerte corta" :title="f.numero" x-text="f.numero"></td>
+                    <td><template x-if="navegableDia(f.fecha)"><a :href="'/caja/' + f.fecha + '?movimiento=' + f.movimientos[0]" x-text="fechaCorta(f.fecha)"></a></template><span x-show="!navegableDia(f.fecha)" x-text="fechaCorta(f.fecha)"></span></td>
+                    <td class="corta" :title="f.detalle.join(' · ')" x-text="f.detalle.join(' · ')"></td>
+                    <td class="gris" x-text="capital(f.clases.join(' y '))"></td>
+                    <td class="cifra" x-pesos="f.valor"></td>
+                    <td><span class="estado" :class="{ 'estado-alerta': f.estado === 'repetido' }" x-show="f.estado !== 'normal'" x-text="textoComprobante(f)"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </template>
+  </div>
+
+  {#- ================================================================ Cerrar el mes (F14) -#}
+  {%- if es_admin %}
+  <div class="velo" hidden x-dialogo="cierre.abierto" x-dialogo:cambios="!!cierre.observaciones.trim()"
+       x-dialogo:opciones="{ cerrar: como => cerrarDialogoCierre(como) }">
+    <div class="dialogo informe-cierre" aria-labelledby="dlg-cierre-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-cierre-titulo"><span x-text="'Cerrar ' + $store.informe.titulo.toLowerCase()"></span>
+          <small x-text="notaCierre"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <template x-if="cierre.cargando">{{ cargando('Revisando el mes…') }}</template>
+        <template x-if="cierre.error && !cierre.revision">
+          {{ fallo('No se pudo revisar el mes', atributos={'@click': 'revisarCierre()'}, error='$data.cierre && $data.cierre.error') }}
+        </template>
+        <template x-if="cierre.revision">
+          <div class="informe-cierre-cuerpo">
+            <ul class="pendientes">
+              <template x-for="i in cierre.revision.items" :key="i.clave">
+                <li class="pendiente">
+                  <span class="punto" :class="{ 'punto-alerta': i.estado === 'aviso', 'punto-bien': i.estado === 'bien' }" aria-hidden="true"></span>
+                  <div><p class="pendiente-titulo" x-text="i.titulo"></p><p class="pendiente-nota" x-text="i.texto"></p></div>
+                  <template x-if="i.enlace"><a class="btn btn-secundario btn-s" :href="i.enlace" x-text="i.enlace_texto"></a></template>
+                  <template x-if="!i.enlace"><span></span></template>
+                </li>
+              </template>
+            </ul>
+            <div class="campo">
+              <label for="cierre-obs">Observaciones <span class="opcional">opcional</span></label>
+              <textarea class="entrada" id="cierre-obs" rows="2" maxlength="500" x-model="cierre.observaciones"
+                        placeholder="Por ejemplo: revisado con el contador el 3 de abril"></textarea>
+            </div>
+            <p class="nota" x-text="'Al cerrarlo, nadie podrá registrar, cambiar ni anular movimientos de ' + nombreDelMes + '. Las cifras quedan guardadas; si hace falta corregir algo, se puede reabrir con un motivo.'"></p>
+            <p class="campo-error" role="alert" x-show="cierre.error">{{ icono('error') }}<span x-text="cierre.error"></span></p>
+          </div>
+        </template>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        {{ boton('Cerrar el mes', 'principal', ico='candado', atajo='Enter',
+                 atributos={'data-principal': '', '@click': 'cerrarMes()',
+                            ':disabled': 'cierre.enviando || !cierre.revision || !cierre.revision.puede_cerrar'}) }}
+      </div>
+    </div>
+  </div>
+  {%- endif %}
+</div>
+{% endblock %}

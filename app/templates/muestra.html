@@ -1,0 +1,462 @@
+{#- Muestra del sistema visual (/muestra, solo administrador): cada componente en todos sus estados.
+    Sirve para revisar sistema.css y las macros de _componentes.html. Los datos son de ejemplo. -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import dinero, encabezado_seccion, franja, cifra, boton, boton_icono, campo, campo_dinero,
+   selector, casilla, interruptor, segmentado, pestanas, estado, aviso, banda, vacio, cargando, fallo, tabla, paginador,
+   menu_mas -%}
+{%- from "_iconos.html" import icono, nombres -%}
+
+{% block titulo %}Muestra del sistema{% endblock %}
+{% block encabezado %}Muestra del sistema{% endblock %}
+{% block encabezado_nota %}<span class="nota">Cada componente en todos sus estados</span>{% endblock %}
+{% block ayuda %}{% endblock %}
+{% block acciones %}
+{{ boton('Imprimir', 'fantasma', ico='imprimir', atajo='Ctrl+P', atributos={'onclick': 'window.print()'}) }}
+{{ boton('Documento de muestra', 'secundario', ico='documento', href='/imprimir/muestra') }}
+{% endblock %}
+
+{% block contenido %}
+<div class="muestra">
+
+{#- ------------------------------------------------------------------ Colores y letra -#}
+<section class="hoja" aria-labelledby="m-colores">
+  <div class="seccion">
+    {{ encabezado_seccion('Colores y letra', nota='Marca, tinta, superficies y semánticos', id='m-colores') }}
+    <div class="muestra-colores">
+      {%- for clase, nombre, valor in [
+        ('azul-noche', 'Azul noche', '#032E43'), ('turquesa', 'Turquesa', '#0C7B83'),
+        ('turquesa-claro', 'Turquesa claro', '#5FBBC3 · solo sobre azul noche'), ('papel', 'Papel', '#F4EFE6'),
+        ('blanco', 'Blanco · hoja', '#FFFFFF'), ('lienzo', 'Lienzo', '#F8F5EF'), ('tinta-2', 'Tinta 2', '#4A6978'),
+        ('tinta-3', 'Tinta 3 · texto de ejemplo', '#5E7987'), ('filete', 'Filete', '#C3CDD2'), ('encima', 'Bajo el cursor', '#EDF0F2'),
+        ('activo-fondo', 'Opción elegida', '#E7F2F3'), ('bien', 'Bien', '#33752F'), ('alerta', 'Atención', '#8F5E00'),
+        ('error', 'Error', '#A8321F')] %}
+      <div class="muestra-color"><b class="mc-{{ clase }}"></b><strong>{{ nombre }}</strong><span>{{ valor }}</span></div>
+      {%- endfor %}
+    </div>
+  </div>
+  <div class="seccion">
+    <div class="muestra-rejilla muestra-rejilla-4">
+      <div class="muestra-caja"><span class="rotulo">Título de página · 20/28</span><p class="muestra-t20">Caja del día</p></div>
+      <div class="muestra-caja"><span class="rotulo">Sección · 16/24</span><p class="muestra-t16">Gastos y entregas</p></div>
+      <div class="muestra-caja"><span class="rotulo">Texto · 14/20</span><p>Guía 2936955101165, Nequi 1.</p></div>
+      <div class="muestra-caja"><span class="rotulo">Secundario · 13/18</span><p class="nota">Quedó abierta: 34 registros.</p></div>
+      <div class="muestra-caja muestra-todo"><span class="rotulo">Dinero · con valor, negativo, cero, sin dato y total final</span>
+        <p class="muestra-fila muestra-fila-ancha">{{ dinero(1234567) }}{{ dinero(-19000) }}{{ dinero(0) }}{{ dinero(None) }}{{ dinero(824000, total=True) }}</p></div>
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Íconos -#}
+<section class="hoja" aria-labelledby="m-iconos">
+  <div class="seccion">
+    {{ encabezado_seccion('Íconos', nota='Trazo de 1,5 px sobre 20 px, del color del texto', id='m-iconos') }}
+    <ul class="muestra-iconos">
+      {%- for n in nombres().split() %}
+      <li>{{ icono(n) }}<span>{{ n }}</span></li>
+      {%- endfor %}
+    </ul>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Botones -#}
+<section class="hoja" aria-labelledby="m-botones">
+  <div class="seccion">
+    {{ encabezado_seccion('Botones', nota='Uno solo principal por pantalla; el atajo va escrito adentro', id='m-botones') }}
+    <div class="muestra">
+      <div class="muestra-fila">
+        {{ boton('Guardar', 'principal', atajo='Enter') }}
+        {{ boton('Cerrar caja', 'secundario', ico='candado') }}
+        {{ boton('Anular', 'peligro', ico='anular') }}
+        {{ boton('Sí, anular', 'peligro-lleno') }}
+        {{ boton('Imprimir', 'fantasma', ico='imprimir', atajo='Ctrl+P') }}
+        {{ boton('Ver el informe del mes', 'enlace') }}
+      </div>
+      <div class="muestra-fila">
+        <span class="rotulo">Bajo el cursor</span>
+        {{ boton('Guardar', 'principal', clase='es-encima') }}
+        {{ boton('Cerrar caja', 'secundario', clase='es-encima') }}
+        {{ boton('Anular', 'peligro', clase='es-encima') }}
+        {{ boton('Imprimir', 'fantasma', ico='imprimir', clase='es-encima') }}
+        <span class="rotulo">Con el foco</span>
+        {{ boton('Guardar', 'principal', clase='es-foco') }}
+        {{ boton('Cerrar caja', 'secundario', clase='es-foco') }}
+      </div>
+      <div class="muestra-fila">
+        <span class="rotulo">Inactivo</span>
+        {{ boton('Guardar', 'principal', inactivo=True, atajo='Enter') }}
+        {{ boton('Cerrar caja', 'secundario', inactivo=True) }}
+        <span class="rotulo">Esperando</span>
+        {{ boton('Guardando', 'principal', cargando=True) }}
+        {{ boton('Cargando', 'secundario', cargando=True) }}
+      </div>
+      <div class="muestra-fila">
+        <span class="rotulo">Tamaños</span>
+        {{ boton('Registrar', 'principal', tam='l', atajo='Enter') }}
+        {{ boton('Normal', 'secundario') }}
+        {{ boton('Pequeño', 'secundario', tam='s') }}
+        <span class="rotulo">Solo ícono</span>
+        {{ boton_icono('lapiz', 'Editar el movimiento') }}
+        {{ boton_icono('papelera', 'Quitar el soporte', tipo='peligro') }}
+        {{ boton_icono('cerrar', 'Cerrar', tam='s') }}
+        <span class="btn-pareja">{{ boton_icono('anterior', 'Día anterior', tipo='secundario') }}{{ boton_icono('siguiente', 'Día siguiente', tipo='secundario') }}</span>
+        {{ menu_mas([
+          {'texto': 'Exportar a Excel', 'ico': 'descargar', 'accion': ''},
+          {'texto': 'Imprimir', 'ico': 'imprimir', 'atajo': 'Ctrl+P', 'accion': 'window.print()'},
+          {'separador': True},
+          {'texto': 'Anular el día', 'ico': 'anular', 'peligro': True, 'accion': ''},
+          {'texto': 'Reabrir (solo administrador)', 'ico': 'candado-abierto', 'inactivo': True}], id='mas-muestra') }}
+        {{ menu_mas([{'texto': 'Copiar el número', 'ico': 'copiar', 'accion': ''}], etiqueta='Más opciones de la fila', id='mas-icono', solo_icono=True) }}
+      </div>
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Campos -#}
+<section class="hoja" aria-labelledby="m-campos">
+  <div class="seccion">
+    {{ encabezado_seccion('Campos', nota='Rótulo unido al campo, ayuda corta y error que dice cómo arreglarlo', id='m-campos') }}
+    <div class="formulario formulario-3">
+      {{ campo('m_concepto', 'Concepto', 'Papelería de la oficina') }}
+      {{ campo('m_cliente', 'Cliente', ayuda='Escriba parte del nombre o la cédula.', ejemplo='Nombre o cédula') }}
+      {{ campo('m_guia', 'Guía', '29369551', error='La guía tiene 13 cifras. Revise el número.') }}
+      {{ campo_dinero('m_valor', 'Valor', 14000) }}
+      {{ campo_dinero('m_base', 'Base de mañana', None, ayuda='Lo que se deja en la caja.') }}
+      {{ campo_dinero('m_contado', 'Efectivo contado', 812000, error='Faltan $\u00a02.000. Cuente otra vez el efectivo.') }}
+      {{ selector('m_cuenta', 'Cuenta', [('1', 'Efectivo'), ('2', 'Nequi 1'), ('3', 'Nequi 2'), ('4', 'Banco Caja Social')], elegida='2') }}
+      {{ selector('m_categoria', 'Categoría', ['Papelería', 'Transporte', 'Servicios'], vacia='Elija una categoría', opcional=True) }}
+      {{ campo('m_fecha', 'Fecha', '2025-05-28', tipo='date') }}
+      {{ campo('m_inactivo', 'Usuario', 'admin', inactivo=True, ayuda='No se puede cambiar.') }}
+      {{ campo('m_descripcion', 'Descripción', opcional=True, clase='doble', ayuda='Clase «doble»: dos de las tres columnas.', ejemplo='Lo que dice el recibo') }}
+      {{ campo('m_nota', 'Observación', tipo='textarea', opcional=True, clase='todo', ejemplo='Algo que deba saber quien revise el día') }}
+    </div>
+  </div>
+  <div class="seccion">
+    <div class="muestra-rejilla">
+      <div class="muestra-caja">
+        <span class="rotulo">Casillas y opciones</span>
+        {{ casilla('m_c1', 'Incluir anulados', marcada=True) }}
+        {{ casilla('m_c2', 'Solo los de este mes') }}
+        {{ casilla('m_c3', 'No se puede cambiar', inactivo=True) }}
+        {{ casilla('m_r', 'Venta de contado', marcada=True, valor='contado', radio=True) }}
+        {{ casilla('m_r', 'Venta a crédito', valor='credito', radio=True) }}
+      </div>
+      <div class="muestra-caja">
+        <span class="rotulo">Interruptor</span>
+        {{ interruptor('m_i1', 'Copia automática al cerrar', encendido=True) }}
+        {{ interruptor('m_i2', 'Registro rápido') }}
+        {{ interruptor('m_i3', 'No disponible', inactivo=True) }}
+      </div>
+      <div class="muestra-caja">
+        <span class="rotulo">Control segmentado</span>
+        {{ segmentado('m_periodo', 'Periodo', [('dia', 'Día'), ('mes', 'Mes'), ('anio', 'Año')], 'mes') }}
+        {{ segmentado('m_tipo', 'Tipo de movimiento', [('todos', 'Todos'), ('ingresos', 'Ingresos'), ('gastos', 'Gastos')], 'todos', tam='s') }}
+      </div>
+      <div class="muestra-caja">
+        <span class="rotulo">Forma de pago (caja)</span>
+        <div class="pagos" role="radiogroup" aria-label="Forma de pago">
+          {%- for tecla, nombre in [('F1', 'Efectivo'), ('F2', 'Nequi 1'), ('F3', 'Crédito')] %}
+          <button class="pago" type="button" role="radio" aria-checked="{{ 'true' if loop.first else 'false' }}"><span class="tecla">{{ tecla }}</span><span class="pago-nombre" data-t="{{ nombre }}"><span>{{ nombre }}</span></span></button>
+          {%- endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Pestañas, estados y atajos -#}
+<section class="hoja" aria-labelledby="m-estados">
+  <div class="seccion">
+    {{ encabezado_seccion('Pestañas, estados y atajos', id='m-estados') }}
+    <div class="muestra">
+      {{ pestanas('Movimientos', [('todos', 'Todos', 1284), ('ventas', 'Ventas', 1102), ('gastos', 'Gastos', 151), ('entregas', 'Entregas', 31)], 'todos') }}
+      <div class="muestra-fila">
+        {{ estado('Caja cerrada', 'bien') }}
+        {{ estado('Sin cerrar', 'alerta') }}
+        {{ estado('Con diferencia', 'error', nota='faltan $ 2.000') }}
+        {{ estado('Caja abierta', 'activo') }}
+        {{ estado('Sin movimientos') }}
+      </div>
+      <div class="muestra-fila">
+        <span class="tecla">Enter</span><span class="tecla">Esc</span><span class="tecla">Ctrl+B</span><span class="tecla">Ctrl+P</span><span class="tecla">F1</span><span class="tecla">F2</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Cifras -#}
+<section class="hoja" aria-labelledby="m-cifras">
+  <div class="seccion">
+    {{ encabezado_seccion('Franja de cifras', nota='Rótulo arriba, cifra abajo, filetes entre ellas; nunca tarjetas', id='m-cifras') }}
+    {{ franja([
+      {'rotulo': 'Vendido', 'valor': 1204300, 'nota': '79 registros'},
+      {'rotulo': 'Guías', 'valor': 76, 'dinero': False, 'nota': 'y 3 recibos'},
+      {'rotulo': 'Créditos', 'valor': 111700, 'nota': '7 guías por cobrar'},
+      {'rotulo': 'Gastos', 'valor': 56000, 'nota': '5 pagos'},
+      {'rotulo': 'Efectivo esperado', 'valor': 824000, 'final': True, 'nota': 'con la base de $ 100.000'}], etiqueta='Cifras de hoy') }}
+  </div>
+  <div class="seccion">
+    <div class="muestra-caja">
+      <span class="rotulo">Compacta · al pie de una hoja de trabajo, con nota en el último bloque</span>
+      {{ franja([
+        {'rotulo': 'Guías en la caja', 'valor': 76, 'dinero': False},
+        {'rotulo': 'Guías del reporte', 'valor': 98, 'dinero': False},
+        {'rotulo': 'Total del reporte', 'valor': 1268000, 'final': True, 'nota': 'El reporte trae 22 guías más'}], compacta=True, etiqueta='Comparación con el reporte') }}
+    </div>
+  </div>
+  <div class="columnas">
+    <div class="seccion">
+      {{ encabezado_seccion('Estado de cuenta', nivel=3) }}
+      <dl class="cifras cifras-rayadas">
+        <div><dt>Ventas de contado</dt><dd>{{ dinero(12326500) }}</dd></div>
+        <div class="sangria"><dt>Pagos de créditos</dt><dd>{{ dinero(0) }}</dd></div>
+        <div class="subtotal"><dt>Ingresos</dt><dd>{{ dinero(12326500) }}</dd></div>
+        <div><dt>Gastos del negocio</dt><dd>{{ dinero(-3522800) }}</dd></div>
+        <div class="total"><dt>Queda en el negocio</dt><dd>{{ dinero(8803700, total=True) }}</dd></div>
+      </dl>
+    </div>
+    <div class="seccion">
+      {{ encabezado_seccion('Lista con filete', nota='Saldos de las cuentas', nivel=3) }}
+      <ul class="lista-cifras">
+        <li><span>Efectivo<small>Caja de la oficina</small></span>{{ dinero(824000) }}</li>
+        <li><span>Nequi 1<small>Último movimiento hoy, 5:42 p. m.</small></span>{{ dinero(1530200) }}</li>
+        <li><span>Banco Caja Social<small>Sin saldo inicial</small></span>{{ dinero(None) }}</li>
+        <li class="total"><span>Total en cuentas</span>{{ dinero(2354200) }}</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Tabla -#}
+<section class="hoja" aria-labelledby="m-tabla">
+  <div class="seccion seccion-plana">
+    {% call encabezado_seccion('Tabla de datos', nota='Encabezado y totales fijos; la misma clase «cifra» en el rótulo y en la celda', id='m-tabla') %}
+      {{ boton('Exportar', 'fantasma', ico='descargar', tam='s') }}
+    {% endcall %}
+    <div class="muestra-desplaza desplaza" tabindex="0" role="region" aria-label="Ventas de ejemplo">
+      <table class="tabla tabla-fija tabla-acciones-ocultas">
+        <thead><tr><th scope="col">Hora</th><th scope="col">Guía</th><th scope="col">Detalle</th><th scope="col">Forma de pago</th><th scope="col" class="cifra">Valor</th><th scope="col"><span class="oculto-visual">Acciones</span></th></tr></thead>
+        <tbody>
+          <tr class="fila-nueva"><td class="gris">5:42 p. m.</td><td class="num">2936955101165</td><td>Popayán, Cauca</td><td>Nequi 1</td><td class="cifra">{{ dinero(14000) }}</td><td class="der"><span class="fila-acciones">{{ boton_icono('lapiz', 'Editar', tam='s') }}</span></td></tr>
+          <tr class="es-elegida"><td class="gris">5:20 p. m.</td><td class="num">2936953601165</td><td>Túquerres, Nariño</td><td>Efectivo</td><td class="cifra">{{ dinero(13000) }}</td><td class="der"><span class="fila-acciones">{{ boton_icono('lapiz', 'Editar', tam='s') }}</span></td></tr>
+          <tr class="fila-anulada"><td>5:14 p. m.</td><td class="tachar">2936953401165</td><td class="tachar">Policarpa, Nariño</td><td>Nequi 1</td><td class="cifra">{{ dinero(10000) }}</td><td class="der"><span class="fila-acciones">{{ boton_icono('deshacer', 'Restaurar', tam='s') }}</span></td></tr>
+          {%- for i in range(8) %}
+          <tr><td class="gris">{{ 4 - i // 4 }}:{{ '%02d' % (50 - i * 5) }} p. m.</td><td class="num">29360{{ 51000 + i * 137 }}01165</td><td>Pasto, Nariño</td><td>{{ ['Efectivo', 'Nequi 1', 'Nequi 2'][i % 3] }}</td><td class="cifra">{{ dinero(10000 + (i % 3) * 3000) }}</td><td class="der"><span class="fila-acciones">{{ boton_icono('lapiz', 'Editar', tam='s') }}</span></td></tr>
+          {%- endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="4">Total de 11 ventas <span class="nota">(sin la anulada)</span></td><td class="cifra">{{ dinero(152000, total=True) }}</td><td></td></tr></tfoot>
+      </table>
+    </div>
+    {{ paginador(3, 26, total=1284, por_pagina=50, url='?pagina={n}', que='movimientos') }}
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Avisos y bandas -#}
+<section class="hoja" aria-labelledby="m-avisos">
+  <div class="seccion">
+    {{ encabezado_seccion('Avisos y bandas', nota='La banda va de borde a borde bajo la barra superior', id='m-avisos') }}
+    <div class="muestra">
+      {{ aviso('Guía 624532500825 por $ 10.000, del 27 de mayo.', 'info', titulo='Una guía del reporte de Certipostal no está registrada en la caja.') }}
+      {{ aviso('Se entregaron $ 724.000 y quedan $ 100.000 de base para mañana.', 'bien', titulo='Caja cerrada y cuadrada.') }}
+      {% call aviso('Viernes 23 de mayo: debía haber $ 431.000 y se contaron $ 429.000.', 'alerta', titulo='Este día se cerró con un faltante de $ 2.000.') %}{{ boton('Ver el día', 'secundario', tam='s') }}{% endcall %}
+      {{ aviso('El programa no respondió. Lo escrito sigue aquí; intente de nuevo.', 'error', titulo='No se pudo guardar el gasto.') }}
+      {%- set t %}Está en la caja del <strong>martes 1 de diciembre</strong>, no es hoy.{% endset %}
+      {% call banda(t, 'alerta', 'calendario') %}{{ boton('Ir a hoy', 'secundario', tam='s') }}{% endcall %}
+      {{ banda('Hay una versión nueva del reporte de guías. Se cargará al abrir la caja.', 'info') }}
+      {{ banda('Caja cerrada el martes 1 de diciembre a las 6:05 p. m. por Prueba Admin. Para cambiar algo, un administrador debe reabrirla.', 'cerrado') }}
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Vacío, cargando y error -#}
+<section class="hoja" aria-labelledby="m-vacio">
+  <div class="columnas">
+    <div>
+      <div class="seccion seccion-plana">{{ encabezado_seccion('Vacío', id='m-vacio') }}</div>
+      {% call vacio('No hay movimientos con estos filtros', 'Entre el 1 y el 28 de mayo no hay gastos de «Papelería» pagados por Nequi 2.', 'filtro') %}
+        {{ boton('Quitar los filtros', 'secundario') }}
+      {% endcall %}
+    </div>
+    <div>
+      <div class="seccion seccion-plana">{{ encabezado_seccion('Cargando y error') }}</div>
+      {{ cargando('Cargando la cartera…') }}
+      <table class="tabla tabla-cargando" aria-hidden="true">
+        <tbody>
+          {%- for i in range(4) %}<tr><td><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td></tr>{% endfor %}
+        </tbody>
+      </table>
+      {{ fallo('No se pudo cargar la cartera', 'El programa tardó demasiado en responder. Sus datos no se perdieron.', error=None) }}
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Flotantes -#}
+<section class="hoja" aria-labelledby="m-flotantes">
+  <div class="seccion">
+    {{ encabezado_seccion('Menús, avisos flotantes y buscador', nota='Lo único que lleva sombra es lo que flota', id='m-flotantes') }}
+    <div class="muestra-rejilla muestra-rejilla-2">
+      <div class="muestra-caja">
+        <span class="rotulo">Menú desplegable</span>
+        <div class="menu muestra-flotante" role="menu" aria-label="Ejemplo de menú">
+          <div class="menu-usuario-cabeza"><strong>Prueba Admin</strong><span>Administrador · usuario «admin»</span></div>
+          <div class="menu-separador" role="separator"></div>
+          <a class="menu-opcion" role="menuitem" href="#m-flotantes">{{ icono('llave') }}Mi contraseña</a>
+          <button class="menu-opcion es-encima" role="menuitem" type="button">{{ icono('usuario') }}Cambiar de persona</button>
+          <button class="menu-opcion" role="menuitem" type="button" aria-disabled="true">{{ icono('candado-abierto') }}Reabrir la caja</button>
+          <div class="menu-separador" role="separator"></div>
+          <button class="menu-opcion es-peligro" role="menuitem" type="button">{{ icono('salir') }}Salir</button>
+        </div>
+      </div>
+      <div class="muestra-caja muestra-buscador">
+        <span class="rotulo">Buscador (Ctrl+B)</span>
+        <div class="buscador" role="search">
+          <span class="entrada-grupo">{{ icono('buscar') }}<input class="entrada es-foco" type="search" value="29369" aria-label="Buscar en todo el programa (ejemplo)"><span class="sufijo"><span class="tecla">Ctrl+B</span></span></span>
+          <div class="buscador-lista">
+            <div class="buscador-grupo">
+              <div class="buscador-grupo-cabeza"><h3>Guías</h3><span class="fin">2 de 14</span></div>
+              <a class="resultado es-activo" href="#m-flotantes">{{ icono('buscar-guia') }}<span><span class="resultado-titulo"><b>29369</b>55101165</span><span class="resultado-nota">Hoy, 5:42 p. m. · Nequi 1 · Popayán, Cauca</span></span>{{ dinero(14000) }}</a>
+              <a class="resultado" href="#m-flotantes">{{ icono('buscar-guia') }}<span><span class="resultado-titulo"><b>29369</b>53601165</span><span class="resultado-nota">Hoy, 5:20 p. m. · Efectivo · Túquerres, Nariño</span></span>{{ dinero(13000) }}</a>
+            </div>
+            <div class="buscador-pie"><span><span class="tecla">↑</span><span class="tecla">↓</span> moverse</span><span><span class="tecla">Enter</span> abrir</span><span class="fin"><span class="tecla">Esc</span> cerrar</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="muestra-caja muestra-todo">
+        <span class="rotulo">Avisos flotantes</span>
+        <div class="toasts muestra-toasts">
+          <div class="toast" role="status">{{ icono('comprobado') }}<div class="toast-texto">Guía 606455600825 anulada<small>Los $ 100.000 salieron de la caja de hoy.</small></div><button class="btn" type="button">{{ icono('deshacer') }}Deshacer</button><span class="separador" aria-hidden="true"></span>{{ boton_icono('cerrar', 'Cerrar aviso') }}</div>
+          <div class="toast toast-alerta" role="status">{{ icono('alerta') }}<div class="toast-texto">La copia de seguridad tiene 9 días</div>{{ boton_icono('cerrar', 'Cerrar aviso') }}</div>
+          <div class="toast toast-error" role="alert">{{ icono('error') }}<div class="toast-texto">No se pudo imprimir<small>Revise que la impresora esté encendida.</small></div><button class="btn" type="button">Reintentar</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Diálogos -#}
+<section class="hoja" aria-labelledby="m-dialogos">
+  <div class="seccion">
+    {{ encabezado_seccion('Diálogos', nota='Cabeza y pie fijos; solo el cuerpo se desplaza', id='m-dialogos') }}
+    <div class="columnas">
+      <div class="velo muestra-velo">
+        <div class="dialogo dialogo-angosto" role="dialog" aria-modal="false" aria-labelledby="m-dlg-1">
+          <div class="dialogo-cabeza"><h2 id="m-dlg-1">Registrar gasto<small>Caja del miércoles 28 de mayo</small></h2>{{ boton_icono('cerrar', 'Cerrar', atajo='Esc') }}</div>
+          <div class="dialogo-cuerpo">
+            <div class="formulario">
+              {{ campo('d_concepto', 'Concepto', 'Resma de papel carta') }}
+              {{ campo_dinero('d_valor', 'Valor', 18500) }}
+            </div>
+          </div>
+          <div class="dialogo-pie">{{ boton('Cancelar', 'fantasma', atajo='Esc') }}{{ boton('Guardar gasto', 'principal', atajo='Enter') }}</div>
+        </div>
+      </div>
+      <div class="velo muestra-velo">
+        <div class="dialogo dialogo-angosto confirmacion" role="alertdialog" aria-modal="false" aria-labelledby="m-dlg-2" aria-describedby="m-dlg-2-texto">
+          <div class="dialogo-cuerpo">
+            <div class="confirmacion-icono">{{ icono('alerta') }}<div><h2 id="m-dlg-2">¿Anular la guía 2936955101165?</h2><p id="m-dlg-2-texto">Los $ 14.000 saldrán de la caja de hoy. La venta queda tachada en el libro y se puede restaurar.</p></div></div>
+          </div>
+          <div class="dialogo-pie">{{ boton('Cancelar', 'secundario', clase='es-foco') }}{{ boton('Sí, anular', 'peligro-lleno') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Calendario, pendientes, antigüedad -#}
+<section class="hoja" aria-labelledby="m-calendario">
+  <div class="columnas columnas-7-5">
+    <div class="seccion">
+      {{ encabezado_seccion('Calendario del mes', id='m-calendario') }}
+      <div class="calendario">
+        <div class="calendario-cabeza">
+          <h3>Mayo de 2025</h3>
+          <span class="btn-pareja">{{ boton_icono('anterior', 'Abril', tipo='secundario', tam='s') }}{{ boton_icono('siguiente', 'Junio', tipo='secundario', tam='s') }}</span>
+          {{ boton('Hoy', 'fantasma', tam='s') }}
+        </div>
+        <table class="calendario-mes">
+          <thead><tr>{% for d in ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {%- for semana in range(5) %}
+            <tr>
+              {%- for dia_semana in range(7) %}
+              {%- set dia = semana * 7 + dia_semana - 2 %}
+              <td>
+                {%- if dia < 1 or dia > 31 %}<span class="cal-dia es-fuera" aria-hidden="true"></span>
+                {%- elif dia > 28 %}<button class="cal-dia es-futuro" type="button" disabled><span class="cal-num">{{ dia }}</span></button>
+                {%- elif dia_semana == 6 %}<button class="cal-dia es-vacio" type="button"><span class="cal-num">{{ dia }}</span><span class="cal-total">—</span></button>
+                {%- else %}
+                {%- set punto = 'activo' if dia == 28 else ('alerta' if dia == 27 else ('error' if dia == 23 else 'bien')) %}
+                <button class="cal-dia{{ ' es-hoy es-elegido' if dia == 28 }}" type="button"><span class="cal-num">{% if dia == 28 %}<b>{{ dia }}</b>{% else %}{{ dia }}{% endif %}<span class="punto punto-{{ punto }}"></span></span><span class="cal-total"><i>$</i>{{ '{:,}'.format(380000 + (dia * 37) % 23 * 10000)|replace(',', '.') }}</span></button>
+                {%- endif %}
+              </td>
+              {%- endfor %}
+            </tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+        <div class="calendario-pie">
+          <div class="calendario-leyenda">
+            <span><span class="punto punto-bien"></span>Cerrada</span>
+            <span><span class="punto punto-error"></span>Con diferencia</span>
+            <span><span class="punto punto-alerta"></span>Sin cerrar</span>
+            <span><span class="punto punto-activo"></span>Hoy, abierta</span>
+          </div>
+          <div class="calendario-total">Vendido en mayo, hasta hoy<b><i>$</i>13.510.300</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="seccion">
+      {{ encabezado_seccion('Pendientes', nota='3 por hacer') }}
+      <ul class="pendientes">
+        <li class="pendiente"><span class="punto punto-alerta" aria-hidden="true"></span><div><p class="pendiente-titulo">Cerrar la caja del martes 27 de mayo</p><p class="pendiente-nota">Quedó abierta: 34 registros y $ 488.150 vendido.</p></div>{{ boton('Cerrar', 'secundario', tam='s') }}</li>
+        <li class="pendiente"><span class="punto punto-alerta" aria-hidden="true"></span><div><p class="pendiente-titulo">Asignar cliente a 12 créditos</p><p class="pendiente-nota">Suman $ 186.000; 3 son de los últimos 30 días.</p></div>{{ boton('Asignar', 'secundario', tam='s') }}</li>
+        <li class="pendiente"><span class="punto" aria-hidden="true"></span><div><p class="pendiente-titulo">Poner el saldo inicial de Banco Caja Social</p><p class="pendiente-nota">Sin él, el saldo de la cuenta no se puede calcular.</p></div>{{ boton('Poner saldo', 'secundario', tam='s') }}</li>
+        <li class="pendiente es-hecho"><span class="punto punto-bien" aria-hidden="true"></span><div><p class="pendiente-titulo">Comparar la caja de hoy con el reporte de Certipostal</p><p class="pendiente-nota">Hecho a las 4:10 p. m.</p></div><span class="nota">Hecho</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="seccion seccion-plana">
+    {{ encabezado_seccion('Antigüedad de la cartera', nota='al miércoles 28 de mayo de 2025') }}
+    <table class="tabla antiguedad">
+      <thead><tr><th scope="col">Cliente</th><th class="cifra c-tramo" scope="col">0 a 30 días</th><th class="cifra c-tramo" scope="col">31 a 60 días</th><th class="cifra c-tramo" scope="col">61 a 90 días</th><th class="cifra c-tramo" scope="col">Más de 90 días</th><th class="cifra c-total" scope="col">Total</th></tr></thead>
+      <tbody>
+        <tr><td>Acme Service Montaña SAS <span class="nota">· 42 guías</span></td><td class="cifra">{{ dinero(312000) }}</td><td class="cifra">{{ dinero(96000) }}</td><td class="cifra">{{ dinero(0) }}</td><td class="cifra es-vencido">{{ dinero(26000) }}</td><td class="cifra fuerte">{{ dinero(434000) }}</td></tr>
+        <tr><td>Tomás Ejemplo Rincón <span class="nota">· 3 guías</span></td><td class="cifra">{{ dinero(39000) }}</td><td class="cifra">{{ dinero(0) }}</td><td class="cifra">{{ dinero(0) }}</td><td class="cifra">{{ dinero(0) }}</td><td class="cifra fuerte">{{ dinero(39000) }}</td></tr>
+        <tr class="fila-total"><td>Total</td><td class="cifra">{{ dinero(351000) }}</td><td class="cifra">{{ dinero(96000) }}</td><td class="cifra">{{ dinero(0) }}</td><td class="cifra">{{ dinero(26000) }}</td><td class="cifra">{{ dinero(473000, total=True) }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{#- ------------------------------------------------------------------ Disposiciones -#}
+<section class="hoja" aria-labelledby="m-disposiciones">
+  <div class="seccion seccion-plana">
+    {{ encabezado_seccion('Panel de detalle y filtros', nota='Piezas de la lista con detalle (docs/INTERFAZ.md)', id='m-disposiciones') }}
+  </div>
+  <div class="filtros">
+    {{ campo('f_desde', 'Desde', '2025-05-01', tipo='date') }}
+    {{ campo('f_hasta', 'Hasta', '2025-05-28', tipo='date') }}
+    {{ selector('f_cuenta', 'Cuenta', ['Todas', 'Efectivo', 'Nequi 1'], elegida='Todas') }}
+    <div class="fin">{{ boton('Quitar filtros', 'fantasma') }}</div>
+  </div>
+  <div class="columnas columnas-7-5">
+    <div class="seccion">
+      <p class="nota">A la izquierda va la lista; a la derecha, el renglón elegido con sus datos y sus acciones.</p>
+    </div>
+    <div class="detalle">
+      <div class="detalle-cabeza"><h2>Venta a crédito<small>Guía 2936950301165 · 28 de mayo, 4:09 p. m.</small></h2>{{ boton_icono('cerrar', 'Cerrar el detalle') }}</div>
+      <div class="detalle-cuerpo">
+        <dl class="datos">
+          <dt>Cliente</dt><dd>Tomás Ejemplo Rincón</dd>
+          <dt>Destino</dt><dd>Cumbal, Nariño</dd>
+          <dt>Forma de pago</dt><dd>{{ estado('Crédito', 'alerta', nota='por cobrar') }}</dd>
+          <dt>Valor</dt><dd class="cifra">{{ dinero(13000) }}</dd>
+          <dt>Soportes</dt><dd>1 foto</dd>
+        </dl>
+      </div>
+      <div class="detalle-pie">{{ boton('Anular', 'peligro', ico='anular') }}<div class="fin">{{ boton('Editar', 'secundario', ico='lapiz') }}</div></div>
+    </div>
+  </div>
+</section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{#- Ayuda · Acerca del programa: versión, negocio, persona, última copia; para la administradora, la carpeta de los
+    datos con «Abrir la carpeta» (solo en este computador; js/ayuda.js usa mostrarCarpeta('datos') de app.js) y la
+    puesta en marcha, que se vuelve a abrir en Inicio con /?puesta-en-marcha=1. Datos: `acerca` de app/web/ayuda.py
+    y `copia`, `version`, `negocio`, `usuario` del contrato de render(). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+{%- from "_iconos.html" import icono -%}
+{%- set a = acerca if acerca is defined and acerca else {} -%}
+<dl class="datos" data-acerca>
+  <dt>Versión</dt><dd class="num">{{ version }}</dd>
+  <dt>Negocio</dt><dd>{{ negocio }}</dd>
+  {%- if usuario %}
+  <dt>Usted entró como</dt><dd>{{ usuario.nombre }} · {{ 'Administrador' if es_admin else 'Cajero' }}</dd>
+  {%- endif %}
+  <dt>Última copia de seguridad</dt>
+  <dd>{%- if copia and copia.texto -%}
+    {{ copia.texto[:1]|upper }}{{ copia.texto[1:] }}{% if not copia.al_dia and es_admin %} · conviene sacar una hoy{% endif %}
+    {%- else -%}Todavía no hay ninguna{%- endif -%}</dd>
+  {%- if es_admin and a.carpeta %}
+  <dt>Carpeta de los datos</dt><dd class="num" data-carpeta>{{ a.carpeta }}</dd>
+  {%- endif %}
+</dl>
+{%- if es_admin %}
+<p data-acciones>
+  {%- if a.carpeta and a.este_computador %}
+  <button class="btn btn-secundario btn-s" type="button" data-abrir-carpeta="datos">{{ icono('carpeta') }}Abrir la carpeta</button>
+  {%- endif %}
+  {{ ir('/configuracion/copias', 'Ir a Copias de seguridad') }}
+</p>
+{%- endif %}
+{%- if es_admin and a.puesta %}
+<h3>Puesta en marcha</h3>
+<p>
+  {%- if a.puesta.completa %}Los {{ a.puesta.total }} pasos están hechos.
+  {%- else %}Lleva {{ a.puesta.hechos }} de {{ a.puesta.total }} pasos hechos.{% endif %}
+  {%- if a.puesta.oculta %} Está oculta en Inicio; con este enlace vuelve a aparecer.{% endif %}</p>
+<p>{{ ir('/?puesta-en-marcha=1', 'Ver la puesta en marcha en Inicio') }}</p>
+{%- endif %}
+{#- En una caja (otro equipo de la red) los datos están en el computador principal, donde está instalado el programa #}
+{%- set aqui = a.este_computador if a.este_computador is defined else true %}
+<p class="nota">Los datos están en {{ 'este computador' if aqui else 'el computador principal' }}
+  {{- ', en la carpeta de los datos' if es_admin and a.carpeta }}. El programa no necesita internet.</p>
+{%- endblock -%}

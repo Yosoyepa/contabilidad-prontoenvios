@@ -1,0 +1,95 @@
+{#- Configuración · Datos del negocio (F12, CF11, CF12): nombre, descripción, NIT, ciudad, dirección, teléfono,
+    correo, responsable y pie de los documentos, con la vista del membrete al lado. Al guardar, el nombre y la
+    descripción nuevos se ven enseguida en la barra superior. Componente negocioConfig (js/configuracion.js). -#}
+{%- from "_componentes.html" import boton, encabezado_seccion -%}
+{%- from "_iconos.html" import icono -%}
+
+{%- macro dato(clave, etiqueta, ayuda=None, ejemplo=None, largo=200, tipo='text', opcional=True, clase='', auto='off') -%}
+{%- set id_ = 'cfg-' ~ clave -%}
+<div class="campo{{ ' ' ~ clase if clase }}">
+  <label for="{{ id_ }}">{{ etiqueta }}{% if opcional %} <span class="opcional">opcional</span>{% endif %}</label>
+  {%- if tipo == 'textarea' %}
+  <textarea class="entrada" id="{{ id_ }}" rows="2" maxlength="{{ largo }}" x-model="form.{{ clave }}"
+            {%- if ejemplo %} placeholder="{{ ejemplo }}"{% endif %}
+            :aria-invalid="errores.{{ clave }} ? 'true' : null"
+            aria-describedby="{{ (id_ ~ '-ayuda ') if ayuda }}{{ id_ }}-error"></textarea>
+  {%- else %}
+  <input class="entrada" id="{{ id_ }}" type="{{ tipo }}" maxlength="{{ largo }}" autocomplete="{{ auto }}"
+         spellcheck="false" x-model="form.{{ clave }}"{% if ejemplo %} placeholder="{{ ejemplo }}"{% endif %}
+         :aria-invalid="errores.{{ clave }} ? 'true' : null"
+         aria-describedby="{{ (id_ ~ '-ayuda ') if ayuda }}{{ id_ }}-error">
+  {%- endif %}
+  {%- if ayuda %}<p class="campo-ayuda" id="{{ id_ }}-ayuda">{{ ayuda }}</p>{% endif %}
+  <p class="campo-error" id="{{ id_ }}-error" x-show="errores.{{ clave }}" x-cloak>{{ icono('error') }}<span x-text="errores.{{ clave }}"></span></p>
+</div>
+{%- endmacro -%}
+
+<section class="hoja" x-data="negocioConfig" aria-labelledby="t-negocio">
+  <form class="cfg-form" @submit.prevent="guardar()" novalidate>
+    <div class="columnas cfg-columnas-vista">
+      <div class="seccion">
+        {{ encabezado_seccion('Datos del negocio', id='t-negocio') }}
+        {#- La descripción va sola en su renglón: la de la oficina («Correo certificado · Punto Certipostal») no cabe
+            en media columna a 1366 px. Seis renglones, como antes. -#}
+        <div class="formulario formulario-2">
+          {{ dato('nombre_negocio', 'Nombre del negocio', opcional=False, largo=120, auto='organization',
+                  ayuda='Sale en la barra de arriba y en todo lo que se imprime.') }}
+          {{ dato('nit', 'NIT', ejemplo='Por ejemplo, 900.123.456-7', largo=40) }}
+          {{ dato('descripcion_negocio', 'Descripción', ejemplo='Por ejemplo, Punto Certipostal', largo=200,
+                  ayuda='Va junto al nombre. Mejor corta.', clase='todo') }}
+          {{ dato('direccion', 'Dirección', ejemplo='Por ejemplo, Calle 18 # 25-40, local 2', largo=200, clase='todo') }}
+          {{ dato('ciudad', 'Ciudad', ejemplo='Por ejemplo, Pasto, Nariño', largo=80) }}
+          {{ dato('telefono', 'Teléfono', ejemplo='Por ejemplo, 602 7000000', largo=40, tipo='tel') }}
+          {{ dato('correo', 'Correo', ejemplo='Por ejemplo, info@envios.co', largo=120, tipo='email', auto='email') }}
+          {{ dato('responsable', 'Responsable', ejemplo='Nombre y apellido', largo=120,
+                  ayuda='Quien firma los documentos.') }}
+          {{ dato('pie_documentos', 'Pie de los documentos', ejemplo='Por ejemplo, Gracias por su confianza.', largo=300,
+                  tipo='textarea', clase='todo', ayuda='Una frase corta que va al final de cada documento.') }}
+        </div>
+      </div>
+
+      <div class="seccion cfg-vista">
+        {{ encabezado_seccion('Así sale en los documentos', id='t-membrete') }}
+        <figure class="cfg-membrete" aria-labelledby="t-membrete">
+          <div class="cfg-membrete-cabeza">
+            <div class="cfg-membrete-emisor">
+              <img class="cfg-membrete-logo" src="{{ estatico('img/marca/eu-horizontal-color.svg') }}" alt="EU Logística del Sur"
+                   width="150" height="72">
+              <div class="cfg-membrete-negocio">
+                <strong x-text="form.nombre_negocio.trim() || 'Nombre del negocio'" :class="!form.nombre_negocio.trim() && 'cfg-falta'">{{ negocio }}</strong>
+                <template x-for="(linea, i) in lineasMembrete()" :key="i"><span x-text="linea"></span></template>
+              </div>
+            </div>
+            <div class="cfg-membrete-titulo" aria-hidden="true">
+              <strong>Cierre de caja</strong>
+              <span>Documento de ejemplo</span>
+            </div>
+          </div>
+          <div class="cfg-membrete-cuerpo" aria-hidden="true">
+            <span class="hueso"></span><span class="hueso"></span><span class="hueso"></span>
+          </div>
+          <p class="cfg-membrete-pie" x-show="form.pie_documentos.trim() || form.responsable.trim()" x-cloak>
+            <span x-show="form.responsable.trim()" x-text="'Responsable: ' + form.responsable.trim()"></span>
+            <span x-show="form.pie_documentos.trim()" x-text="form.pie_documentos.trim()"></span>
+          </p>
+        </figure>
+        <p class="nota">El nombre y la descripción también salen en la barra de arriba de cada pantalla.</p>
+      </div>
+    </div>
+
+    <div class="hoja-pie cfg-pie-fijo">
+      <p class="cfg-estado-guardado" role="status">
+        <template x-if="error"><span class="campo-error">{{ icono('error') }}<span x-text="error"></span></span></template>
+        <template x-if="!error && enviando"><span class="nota">Guardando…</span></template>
+        <template x-if="!error && !enviando && hayCambios()"><span class="estado estado-alerta">Hay cambios sin guardar</span></template>
+        <template x-if="!error && !enviando && !hayCambios()"><span class="nota">Todo está guardado.</span></template>
+      </p>
+      <div class="fin">
+        {#- Mientras guarda: el giro en el botón (como en los diálogos) y sin «Descartar», que borraría lo que va en camino -#}
+        {{ boton('Descartar los cambios', 'fantasma', atributos={'@click': 'descartar()', 'x-show': 'hayCambios() && !enviando', 'x-cloak': ''}) }}
+        <button class="btn btn-primario" type="submit" :disabled="enviando" :aria-busy="enviando ? 'true' : null">
+          <span class="giro" aria-hidden="true" x-show="enviando" x-cloak></span>Guardar los datos</button>
+      </div>
+    </div>
+  </form>
+</section>

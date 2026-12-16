@@ -1,0 +1,15 @@
+# Rutas de app/web/cuentas.py (Bancos y Nequi). Formato: METODO RUTA funcion. Si agrega una ruta al modulo,
+# agreguela aqui.
+GET     /cuentas                            pagina_cuentas
+GET     /api/cuentas                        listar_cuentas
+POST    /api/cuentas                        crear_cuenta
+POST    /api/cuentas/saldos-iniciales       guardar_saldos_iniciales
+PUT     /api/cuentas/{cuenta_id}            editar_cuenta
+GET     /api/cuentas/saldos                 cuentas_saldos
+GET     /api/cuentas/saldos-de-partida      cuentas_saldos_de_partida
+GET     /api/cuentas/{cuenta_id}/extracto   cuentas_extracto
+GET     /api/cuentas/{cuenta_id}/extracto.xlsx cuentas_extracto_excel
+GET     /api/cuentas/{cuenta_id}/movimientos/{mov_id} cuentas_movimiento
+POST    /api/cuentas/{cuenta_id}/ajustar-al-cuadre ajustar_al_cuadre
+GET     /api/cuentas/{cuenta_id}/verificaciones cuentas_verificaciones
+POST    /api/cuentas/{cuenta_id}/verificar  verificar_saldo

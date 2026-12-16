@@ -1,0 +1,282 @@
+{#- ======================================================================================================
+    Clasificar gastos (F09, solo administración). Ruta: GET /movimientos/clasificar (web/movimientos.py).
+    - Los gastos sin categoría o en «Otros gastos» y «Pagos a personal» sin revisar, agrupados por su descripción
+      (sin números ni tildes), de mayor a menor dinero y con el porcentaje acumulado: los primeros grupos son casi todo.
+    - A la izquierda los grupos; a la derecha el elegido: categoría, «Pagado a» (proveedor, empleado u otro),
+      «Recordar para los próximos» con la palabra clave, y sus gastos con casilla para dejar alguno por fuera.
+      «Clasificar» (Ctrl+Enter) pasa al grupo siguiente; el aviso trae «Deshacer» (el lote completo).
+    - ?regla=<id> (desde Configuración, Categorías): los gastos anteriores que coinciden con esa palabra clave, para
+      «Aplicar también a esos».
+    - Los meses cerrados no se tocan: se dice cuántos quedaron por fuera.
+    Datos de la ruta: categorias (de gastos, activas) y comodines. Comportamiento: static/js/clasificar.js.
+    Estilos: static/css/paginas/clasificar.css. Filtros en la dirección: ?desde&hasta&categoria (sin | todas | id).
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, cargando, fallo -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block titulo %}Clasificar gastos{% endblock %}
+
+{% block estilos %}
+<link rel="stylesheet" href="{{ estatico('css/paginas/clasificar.css') }}">
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ estatico('js/clasificar.js') }}"></script>
+{% endblock %}
+
+{% block acciones %}
+{{ boton('Ver los gastos en Movimientos', 'fantasma', ico='movimientos', href='/movimientos?tipo=gasto') }}
+{% endblock %}
+
+{% block contenido %}
+<script type="application/json" id="cl-categorias">{{ categorias|tojson }}</script>
+<div class="cl" x-data="clasificar" @movimiento-guardado.window="recargar()" @sesion-renovada.window="recargar()">
+
+  {#- ============================================================== ?regla=<id>: lo que coincide con la regla #}
+  <template x-if="modo === 'regla'">
+    <section class="hoja cl-regla" aria-labelledby="cl-t-regla" :aria-busy="carga.cargando ? 'true' : 'false'">
+      <div class="seccion">
+        <div class="seccion-cabeza">
+          <h2 id="cl-t-regla" x-text="tituloRegla()">Gastos que coinciden con la palabra clave</h2>
+          <span class="nota" x-show="coinc" x-text="coinc ? plural(coinc.n, 'coincide', 'coinciden') : ''"></span>
+          <div class="fin">{{ boton('Volver a Categorías', 'fantasma', ico='anterior', tam='s', href='/configuracion/categorias') }}</div>
+        </div>
+        <p class="cl-explica" x-show="coinc && coinc.n" x-text="explicaRegla()"></p>
+        <template x-if="coinc && coinc.nota">
+          <div class="aviso aviso-info cl-aviso" role="status">{{ icono('info') }}<div class="aviso-cuerpo"><p x-text="coinc.nota"></p></div></div>
+        </template>
+        <template x-if="coinc && coinc.cerrados && coinc.cerrados.n">
+          <div class="aviso aviso-info cl-aviso" role="status">{{ icono('candado') }}<div class="aviso-cuerpo"><p x-text="textoCerrados(coinc.cerrados)"></p></div></div>
+        </template>
+      </div>
+
+      <template x-if="carga.lento && !coinc">{{ cargando('Buscando los gastos que coinciden…') }}</template>
+      <template x-if="carga.error">{{ fallo('No se pudo cargar la palabra clave', atributos={'@click': 'cargar()'}) }}</template>
+      <template x-if="coinc && !coinc.n && !carga.error">
+        <div class="vacio">
+          {{- icono('bien') }}
+          <h3>No hay nada más que cambiar</h3>
+          <p x-text="'Ningún movimiento anterior con «' + coinc.regla.patron + '» está en otra categoría.'"></p>
+        </div>
+      </template>
+
+      <div class="desplaza cl-regla-tabla" tabindex="0" role="region" aria-label="Gastos que coinciden" x-show="coinc && coinc.n" x-cloak>
+        <table class="tabla tabla-compacta tabla-fija cl-filas">
+          <thead>
+            <tr>
+              <th scope="col" class="cl-c-marca"><label class="casilla casilla-s"><input type="checkbox" :checked="todasMarcadas()" x-effect="$el.indeterminate = algunasMarcadas()" @change="marcarTodas($event.target.checked)" aria-label="Marcar todos"><span class="oculto-visual">Todos</span></label></th>
+              <th scope="col" class="cl-c-fecha">Fecha</th>
+              <th scope="col">Descripción</th>
+              <th scope="col" class="cl-c-cat">Hoy está en</th>
+              <th scope="col" class="cl-c-tercero">Pagado a</th>
+              <th scope="col" class="cifra cl-c-valor">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="f in (coinc ? coinc.filas : [])" :key="f.id">
+              <tr :class="marcados[f.id] ? '' : 'cl-fuera'">
+                <td><label class="casilla casilla-s"><input type="checkbox" x-model="marcados[f.id]" :aria-label="'Incluir ' + (f.descripcion || 'el gasto') + ' del ' + fechaCorta(f.fecha)"><span class="oculto-visual">Incluir</span></label></td>
+                <td class="num" x-text="fechaCorta(f.fecha)"></td>
+                <td class="corta"><button class="cl-abrir" type="button" @click="abrirMovimiento(f)" :title="'Abrir: ' + (f.descripcion || 'sin descripción')" x-text="f.descripcion || 'Sin descripción'"></button></td>
+                <td class="corta"><span x-text="f.categoria"></span><small class="cl-revisada" x-show="f.revisada"> · la eligió una persona</small></td>
+                <td class="corta" :class="f.tercero ? '' : 'gris'" x-text="f.tercero || '—'"></td>
+                <td class="cifra" x-pesos="f.valor"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div class="hoja-pie cl-pie" x-show="coinc && coinc.n" x-cloak>
+        <span class="nota" x-text="resumenMarcados()"></span>
+        <div class="fin">
+          <button class="btn btn-primario" type="button" aria-keyshortcuts="Control+Enter" @click="aplicarRegla()"
+                  :disabled="!cuantosMarcados() || guardando" :aria-busy="guardando ? 'true' : 'false'">
+            <span class="giro" aria-hidden="true" x-show="guardando"></span><span x-text="textoAplicarRegla()">Aplicar también a esos</span><span class="tecla">Ctrl+Enter</span></button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  {#- =================================================================== los grupos de gastos sin clasificar #}
+  <template x-if="modo === 'grupos'">
+    <div class="cl-grupos-pantalla">
+      <section class="hoja cl-cabeza" aria-label="Qué gastos clasificar">
+        <div class="filtros cl-filtros">
+          <fieldset class="segmentado segmentado-s">
+            <legend class="oculto-visual">Fechas</legend>
+            {%- for v, t in [('mes', 'Este mes'), ('anterior', 'Mes anterior'), ('anio', 'Este año'), ('todo', 'Todo')] %}
+            <label class="segmento"><input type="radio" name="cl-rango" value="{{ v }}" :checked="rango() === '{{ v }}'" @change="ponerRango('{{ v }}')"><span data-t="{{ t }}"><span>{{ t }}</span></span></label>
+            {%- endfor %}
+          </fieldset>
+          <div class="cl-fechas">
+            <label for="cl-desde">Del</label>
+            <input class="entrada entrada-s" id="cl-desde" type="date" x-fecha.vacia="desde">
+            <label for="cl-hasta">al</label>
+            <input class="entrada entrada-s" id="cl-hasta" type="date" x-fecha.vacia="hasta">
+          </div>
+          <div class="cl-mostrar">
+            <label class="oculto-visual" for="cl-que">Qué gastos</label>
+            <select class="entrada entrada-s" id="cl-que" x-model="categoria">
+              <option value="sin">Sin clasificar</option>
+              <option value="todas">Todos los gastos</option>
+              <optgroup label="Los de una categoría">
+                {%- for c in categorias %}
+                <option value="{{ c.id }}">{{ c.nombre }}</option>
+                {%- endfor %}
+              </optgroup>
+            </select>
+          </div>
+          <div class="fin" aria-live="polite">
+            <span class="cl-actualizando nota" x-show="carga.lento && datos" x-cloak><span class="giro" aria-hidden="true"></span>Actualizando…</span>
+          </div>
+        </div>
+        <div class="seccion cl-resumen" x-show="datos && datos.n" x-cloak>
+          <p x-text="resumen()"></p>
+          <p class="nota" x-show="pareto()" x-text="pareto()"></p>
+        </div>
+        <template x-if="datos && datos.cerrados && datos.cerrados.n">
+          <div class="cl-avisos">
+            <div class="aviso aviso-info" role="status">{{ icono('candado') }}<div class="aviso-cuerpo"><p x-text="textoCerrados(datos.cerrados)"></p></div></div>
+          </div>
+        </template>
+      </section>
+
+      <template x-if="carga.lento && !datos">
+        <section class="hoja">{{ cargando('Agrupando los gastos…') }}</section>
+      </template>
+      <template x-if="carga.error && !carga.cargando">
+        <section class="hoja">{{ fallo('No se pudieron cargar los gastos', atributos={'@click': 'cargar()'}) }}</section>
+      </template>
+      <template x-if="datos && !datos.n && !carga.error">
+        <section class="hoja">
+          <div class="vacio">
+            {{- icono('bien') }}
+            <h3 x-text="tituloVacio()"></h3>
+            <p x-text="textoVacio()"></p>
+            <div class="vacio-acciones" x-show="categoria === 'sin'">
+              {{ boton('Ver todos los gastos del periodo', 'secundario', atributos={'@click': "categoria = 'todas'"}) }}
+            </div>
+          </div>
+        </section>
+      </template>
+
+      <div class="disp-lista-detalle cl-cuerpo" x-show="datos && datos.n && !carga.error" x-cloak>
+        {#- ---------------------------------------------------------------------------- los grupos #}
+        <section class="hoja cl-lista" aria-labelledby="cl-t-grupos">
+          <div class="seccion-cabeza cl-lista-cabeza">
+            <h2 id="cl-t-grupos">Grupos</h2>
+            <span class="nota" x-text="datos ? plural(datos.n_grupos, 'grupo', 'grupos') + ' · de mayor a menor' : ''"></span>
+          </div>
+          <ul class="cl-grupos" role="listbox" aria-labelledby="cl-t-grupos" x-ref="lista" @keydown="teclaLista($event)">
+            <template x-for="(g, i) in (datos ? datos.grupos : [])" :key="g.clave">
+              <li class="cl-grupo" role="option" :id="'cl-grupo-' + i" :aria-selected="i === elegido ? 'true' : 'false'"
+                  :tabindex="i === elegido ? 0 : -1" :class="i === elegido ? 'es-elegido' : ''" @click="elegir(i)">
+                <span class="cl-grupo-texto" :class="g.sin_descripcion ? 'gris' : ''" x-text="g.texto"></span>
+                <span class="cl-grupo-total" x-pesos="g.total"></span>
+                <span class="cl-grupo-nota" x-text="notaGrupo(g)"></span>
+                <span class="cl-grupo-parte" :title="'Lleva el ' + numero(g.acumulado) + ' % del dinero junto con los de arriba'" x-text="numero(g.porcentaje) + ' %'"></span>
+              </li>
+            </template>
+          </ul>
+        </section>
+
+        {#- --------------------------------------------------------------------------- el elegido #}
+        <section class="hoja detalle cl-detalle" aria-labelledby="cl-t-detalle">
+          <template x-if="grupo()">
+            <div class="cl-detalle-interior">
+              <div class="detalle-cabeza">
+                <h2 id="cl-t-detalle"><span x-text="grupo().texto"></span><small x-text="subtituloGrupo()"></small></h2>
+                <span class="cl-detalle-total" x-pesos="totalMarcado()"></span>
+              </div>
+              <div class="detalle-cuerpo">
+                <p class="nota" x-text="hoyEn()"></p>
+                <div class="formulario formulario-2 cl-form">
+                  <div class="campo todo">
+                    <label for="cl-categoria">Categoría</label>
+                    <select class="entrada" id="cl-categoria" x-ref="categoria" x-model="form.categoria_id"
+                            :aria-invalid="error.campo === 'categoria' ? 'true' : null" aria-describedby="cl-categoria-ayuda">
+                      <option value="">Elija la categoría</option>
+                      {%- for c in categorias %}
+                      <option value="{{ c.id }}">{{ c.nombre }}</option>
+                      {%- endfor %}
+                    </select>
+                    <p class="campo-ayuda" id="cl-categoria-ayuda" x-text="ayudaCategoria()"></p>
+                  </div>
+                  <div class="campo">
+                    <label for="cl-pagado">Pagado a <span class="opcional">opcional</span></label>
+                    <input class="entrada" id="cl-pagado" type="text" x-model="form.tercero_nombre" autocomplete="off"
+                           maxlength="120" placeholder="Por ejemplo: José Pérez" list="cl-terceros">
+                    <datalist id="cl-terceros">
+                      <template x-for="t in (grupo() ? grupo().terceros : [])" :key="t.nombre"><option :value="t.nombre"></option></template>
+                    </datalist>
+                  </div>
+                  <div class="campo">
+                    <label for="cl-tipo">Es</label>
+                    <select class="entrada" id="cl-tipo" x-model="form.tercero_tipo" :disabled="!form.tercero_nombre.trim()">
+                      <option value="proveedor">Un proveedor</option>
+                      <option value="empleado">Un empleado</option>
+                      <option value="otro">Otro</option>
+                    </select>
+                  </div>
+                  <div class="campo todo cl-recordar">
+                    <label class="casilla"><input type="checkbox" x-model="form.recordar" :disabled="!grupo().patron"><span>Recordar para los próximos gastos</span></label>
+                    <template x-if="form.recordar">
+                      <div class="cl-patron">
+                        <label for="cl-palabra">Los gastos que digan</label>
+                        <input class="entrada entrada-s" id="cl-palabra" type="text" x-model="form.patron" maxlength="60"
+                               autocomplete="off" spellcheck="false" :aria-invalid="error.campo === 'patron' ? 'true' : null">
+                        <span x-text="'irán solos a ' + (nombreCategoria(form.categoria_id) ? '«' + nombreCategoria(form.categoria_id) + '»' : 'esa categoría') + '.'"></span>
+                      </div>
+                    </template>
+                    <p class="campo-ayuda" x-show="!grupo().patron">Estos gastos no tienen una descripción que se pueda recordar.</p>
+                  </div>
+                </div>
+                <p class="campo-error" role="alert" x-show="error.texto" x-cloak>{{ icono('error') }}<span x-text="error.texto"></span></p>
+
+                <div class="cl-gastos">
+                  <div class="seccion-cabeza cl-gastos-cabeza">
+                    <h3>Gastos del grupo</h3>
+                    <span class="nota" x-text="resumenMarcados()"></span>
+                  </div>
+                  <table class="tabla tabla-compacta cl-filas">
+                    <thead>
+                      <tr>
+                        <th scope="col" class="cl-c-marca"><label class="casilla casilla-s"><input type="checkbox" :checked="todasMarcadas()" x-effect="$el.indeterminate = algunasMarcadas()" @change="marcarTodas($event.target.checked)" aria-label="Marcar todos los gastos del grupo"><span class="oculto-visual">Todos</span></label></th>
+                        <th scope="col" class="cl-c-fecha">Fecha</th>
+                        <th scope="col">Descripción</th>
+                        <th scope="col" class="cl-c-cuenta">Cuenta</th>
+                        <th scope="col" class="cifra cl-c-valor">Valor</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="f in grupo().filas" :key="f.id">
+                        <tr :class="marcados[f.id] ? '' : 'cl-fuera'">
+                          <td><label class="casilla casilla-s"><input type="checkbox" x-model="marcados[f.id]" :aria-label="'Incluir el gasto del ' + fechaCorta(f.fecha) + ' por ' + pesos(f.valor)"><span class="oculto-visual">Incluir</span></label></td>
+                          <td class="num" x-text="fechaCorta(f.fecha)"></td>
+                          <td class="corta"><button class="cl-abrir" type="button" @click="abrirMovimiento(f)" :title="'Abrir: ' + (f.descripcion || 'sin descripción')" x-text="textoFila(f)"></button></td>
+                          <td class="corta gris" x-text="f.cuenta || '—'"></td>
+                          <td class="cifra" x-pesos="f.valor"></td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="detalle-pie">
+                <span class="nota" x-text="posicion()"></span>
+                <div class="fin">
+                  <button class="btn btn-texto" type="button" @click="saltar()" x-show="datos && datos.grupos.length > 1">Dejar para después</button>
+                  <button class="btn btn-primario" type="button" aria-keyshortcuts="Control+Enter" @click="aplicar()"
+                          :disabled="!cuantosMarcados() || guardando" :aria-busy="guardando ? 'true' : 'false'">
+                    <span class="giro" aria-hidden="true" x-show="guardando"></span><span x-text="textoAplicar()">Clasificar</span><span class="tecla">Ctrl+Enter</span></button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </section>
+      </div>
+    </div>
+  </template>
+</div>
+{% endblock %}

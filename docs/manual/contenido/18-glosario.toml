@@ -1,0 +1,233 @@
+# Capítulo 18 (PLAN.md, 5): las palabras del glosario único (GUIA-DE-REDACCION.md, 6.1), en orden alfabético, una
+# línea cada una, con la sección donde se explica: `ver` (LEEME 3.4) escribe debajo «Sección 5.3, página 47.» con su
+# enlace. Un solo tema con el mismo título del capítulo.
+# Ronda 2: abono, caja (el computador), computador principal, instalador y saldo de una guía; al juntar, cada término
+# remite a la sección nueva que lo explica (PLAN.md, 6.3).
+clave = "glosario"
+parte = "consulta"
+titulo = "Glosario"
+orden = 18
+quien = "El cajero y la administradora"
+resumen = "Las palabras del programa y de este manual, con lo que quieren decir y dónde se explican."
+
+[[tema]]
+id = "terminos"
+tipo = "texto"
+titulo = "Glosario"
+para_que = """Las palabras del programa y de este manual, en orden alfabético, con lo que quieren decir en la oficina y \
+la sección donde se explican."""
+quien = ""                                 # sin «Quién» en la cabeza
+
+[[tema.bloque]]
+termino = "Abono"
+definicion = "Un pago que cubre solo una parte de una guía a crédito. La guía queda con saldo hasta que se paga completa."
+ver = "registrar-un-abono"
+
+[[tema.bloque]]
+termino = "Anular"
+definicion = "Dejar sin efecto un movimiento. Queda tachado y no suma."
+ver = "corregir-o-anular"
+
+[[tema.bloque]]
+termino = "Base"
+definicion = "El dinero que hay en la caja al empezar el día."
+ver = "base-de-la-caja"
+
+[[tema.bloque]]
+termino = "Caja (computador)"
+definicion = """El computador de una caja: trabaja con la contabilidad del computador principal, por la red de la \
+oficina, y no guarda datos propios."""
+ver = "instalar-caja"
+
+[[tema.bloque]]
+termino = "Caja del día"
+definicion = "La pantalla y el registro de un día: las ventas, los créditos, los gastos y las entregas."
+ver = "caja-del-dia"
+
+[[tema.bloque]]
+termino = "Categoría"
+definicion = "El grupo de un gasto o de un ingreso, por ejemplo Arriendo."
+ver = "categorias"
+
+[[tema.bloque]]
+termino = "Cierre de caja"
+definicion = "Contar el efectivo, hacer la entrega y dejar el día cerrado."
+ver = "cerrar-caja"
+
+[[tema.bloque]]
+termino = "Cliente"
+definicion = "Quien compra a crédito o aparece en una guía."
+ver = "clientes"
+
+[[tema.bloque]]
+termino = "Comprobante"
+definicion = """El número del recibo o la factura de un gasto. El programa puede proponer el siguiente."""
+ver = "registrar-gasto"
+
+[[tema.bloque]]
+termino = "Computador principal"
+definicion = """El computador que guarda la contabilidad de la oficina. Si hay cajas, debe estar encendido y con \
+Contabilidad abierta mientras ellas trabajan."""
+ver = "instalar-principal"
+
+[[tema.bloque]]
+termino = "Consignación"
+definicion = "El traslado del efectivo de la caja al banco."
+ver = "trasladar-entre-cuentas"
+
+[[tema.bloque]]
+termino = "Copia de seguridad"
+definicion = "Una copia de todos los datos del programa."
+ver = "copias-de-seguridad"
+
+[[tema.bloque]]
+termino = "Crédito"
+definicion = "Una guía que se entregó sin cobrar. Queda en **Cartera** hasta que se paga."
+ver = "vender-a-credito"
+
+[[tema.bloque]]
+termino = "Cuadre"
+definicion = "Comparar lo que debía haber con lo que se contó al cerrar la caja."
+ver = "cerrar-caja"
+
+[[tema.bloque]]
+termino = "Cuenta"
+definicion = "Donde está el dinero: el efectivo de la caja, Nequi 1, Nequi 2 o el banco."
+ver = "cuentas"
+
+[[tema.bloque]]
+termino = "Deshacer"
+definicion = "Volver atrás lo que se acaba de hacer, con **Deshacer** o [[Ctrl+Z]]."
+ver = "corregir-o-anular"
+
+[[tema.bloque]]
+termino = "Día cerrado"
+definicion = "Un día con el cierre de caja hecho. También se dice «caja cerrada»."
+ver = "reabrir-caja"
+
+[[tema.bloque]]
+termino = "Entrega"
+definicion = "El dinero que se le entrega a la propietaria. No es un gasto."
+ver = "registrar-entrega"
+
+[[tema.bloque]]
+termino = "Gasto"
+definicion = "El dinero que sale para la oficina: papelería, transporte, servicios, pagos a mensajeros."
+ver = "registrar-gasto"
+
+[[tema.bloque]]
+termino = "GMF o 4 por mil"
+definicion = "El impuesto que cobra el banco sobre el dinero que sale de la cuenta: 4 pesos por cada 1.000."
+ver = "registrar-en-una-cuenta"
+
+[[tema.bloque]]
+termino = "Guía"
+definicion = "El número y el documento de un envío."
+ver = "buscar-una-guia"
+
+[[tema.bloque]]
+termino = "Historial"
+definicion = "La lista de cambios: quién hizo qué y cuándo."
+ver = "historial-de-cambios"
+
+[[tema.bloque]]
+termino = "Instalador"
+definicion = """**Instalar Contabilidad**, en la memoria USB: instala el programa, lo actualiza, cambia sus opciones o lo \
+desinstala."""
+ver = "instalar-principal"
+
+[[tema.bloque]]
+termino = "Mes cerrado"
+definicion = "Un mes que la administradora cerró: nadie lo cambia. Para corregirlo, se reabre en **Informes**."
+ver = "cerrar-el-mes"
+
+[[tema.bloque]]
+termino = "Pago de crédito"
+definicion = "Lo que paga un cliente por guías que se le vendieron a crédito, completas o con un abono."
+ver = "registrar-el-pago"
+
+[[tema.bloque]]
+termino = "Palabra clave"
+definicion = """Una palabra que hace que el programa ponga sola la categoría de un gasto o de un ingreso. Con \\* al \
+final cubre las que empiezan así."""
+ver = "categorias"
+
+[[tema.bloque]]
+termino = "Pendientes"
+definicion = "La lista de **Inicio** con lo que falta por hacer."
+ver = "ver-pendientes"
+
+[[tema.bloque]]
+termino = "Pistola"
+definicion = "El lector de código de barras."
+ver = "usar-la-pistola"
+
+[[tema.bloque]]
+termino = "Queda"
+definicion = "La utilidad menos las entregas."
+ver = "informe-del-mes"
+
+[[tema.bloque]]
+termino = "Recibido"
+definicion = "El dinero que entró: las ventas de contado más los pagos de créditos."
+ver = "informe-del-mes"
+
+[[tema.bloque]]
+termino = "Reporte de Certipostal"
+definicion = """El archivo del día que se descarga de la plataforma de Certipostal."""
+ver = "comparar-con-el-reporte"
+
+[[tema.bloque]]
+termino = "Saldo de una guía"
+definicion = """Lo que falta por pagar de una guía a crédito: su valor menos lo abonado. No es el saldo de una \
+cuenta."""
+ver = "registrar-un-abono"
+
+[[tema.bloque]]
+termino = "Saldo inicial"
+definicion = """Con cuánto empezó cada cuenta el día desde el que el programa lleva su saldo. Se pone una vez: no es la \
+base de cada día."""
+ver = "saldos-iniciales"
+
+[[tema.bloque]]
+termino = "Segunda copia"
+definicion = """La copia de seguridad que queda fuera del computador: en una memoria USB, un disco externo o una carpeta \
+de OneDrive o Google Drive."""
+ver = "segunda-copia"
+
+[[tema.bloque]]
+termino = "Soporte"
+definicion = "La foto, el escaneo o el PDF que respalda un registro."
+ver = "agregar-soportes"
+
+[[tema.bloque]]
+termino = "Traslado"
+definicion = "El dinero que pasa de una cuenta a otra. No es venta ni gasto."
+ver = "trasladar-entre-cuentas"
+
+[[tema.bloque]]
+termino = "Utilidad"
+definicion = "Los ingresos menos los gastos."
+ver = "informe-del-mes"
+
+[[tema.bloque]]
+termino = "Vencido"
+definicion = """Un crédito con más días sin pagar de los que dice **Días para considerar vencido un crédito**: 30, de \
+entrada."""
+ver = "avisos-y-plazos"
+
+[[tema.bloque]]
+termino = "Vendido"
+definicion = "Las ventas más los créditos."
+ver = "informe-del-mes"
+
+[[tema.bloque]]
+termino = "Venta"
+definicion = """Una guía, o algo más como sobres, fotocopias o notificaciones, cobrada en el momento, en efectivo, \
+Nequi o banco."""
+ver = "registrar-venta-pistola"
+
+[[tema.bloque]]
+termino = "Verificar el saldo"
+definicion = "Comparar el saldo del programa con el de Nequi o el banco."
+ver = "verificar-saldo"

@@ -1,0 +1,4 @@
+# Rutas de app/web/pendientes.py (F03; las revisiones estan en app/services/pendientes*.py). Formato: METODO RUTA
+# funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /api/pendientes                     ver_pendientes
+GET     /api/pendientes/conteo              conteo_pendientes

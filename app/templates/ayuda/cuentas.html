@@ -1,0 +1,21 @@
+{#- Ayuda · Bancos y Nequi (la pantalla; permiso «bancos» del cajero). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+<p>Bancos y Nequi muestra cuánta plata hay en cada cuenta (efectivo, Nequi y bancos) y el extracto de cada una, como el
+  que da el banco.</p>
+<ul>
+  <li>Elija una cuenta para ver su extracto: cada entrada y cada salida, con el saldo después de cada una.</li>
+  <li>«Verificar saldo» compara el saldo del programa con el de la aplicación de Nequi o del banco. Si no coincide,
+    desde ahí mismo registra lo que falta: un traslado, una comisión o el 4x1000, un gasto o una entrada.</li>
+  <li>«Registrar movimiento» es para lo que no pasa por la caja: consignaciones, comisiones, pagos por el banco.</li>
+  <li>«Saldos iniciales» dice con cuánto empezó cada cuenta el día en que empezó a usar el programa.</li>
+  <li>«Exportar a Excel» saca el extracto de la cuenta elegida.</li>
+</ul>
+{{ teclas([
+  ('Ctrl+G', 'Registrar movimiento'),
+], registro='pantalla') }}
+{%- if not (panel and tema == 'cuentas') %}
+<p>{{ ir('/cuentas', 'Ir a Bancos y Nequi') }}</p>
+{%- endif %}
+{%- endblock -%}

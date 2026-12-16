@@ -1,0 +1,242 @@
+{
+ "id": "05-estado-cuadro",
+ "pantalla": "/cartera?cliente={cliente_credito_id}",
+ "url_final": "/cartera?cliente=1",
+ "titulo_pagina": "Cartera · Prontoenvíos",
+ "fecha": "2026-12-09T20:43:46",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 423,
+  "y": 202,
+  "w": 520,
+  "h": 299
+ },
+ "png": "05-estado-cuadro.png",
+ "png_px": [
+  1040,
+  598
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".ca-ec-guias",
+   "en_plantilla": ".ca-ec-guias",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 58,
+    "y": 91.5,
+    "w": 402,
+    "h": 72
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".ca-ec .casilla >> Incluir los pagos recibidos",
+   "en_plantilla": ".ca-ec .casilla >> Incluir los pagos recibidos",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 60,
+    "y": 179.5,
+    "w": 400,
+    "h": 20
+   },
+   "radio": 0,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    80,
+    193.5
+   ]
+  },
+  {
+   "en": ".ca-ec [data-principal]",
+   "en_plantilla": ".ca-ec [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 300.19,
+    "y": 232.5,
+    "w": 159.81,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    399.27,
+    258.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   60,
+   24.5,
+   131.4,
+   20,
+   16
+  ],
+  [
+   60,
+   47.5,
+   123.3,
+   16,
+   13
+  ],
+  [
+   62,
+   91.5,
+   93.3,
+   16,
+   13
+  ],
+  [
+   84,
+   116.5,
+   287,
+   18,
+   14
+  ],
+  [
+   84,
+   144.5,
+   200.1,
+   18,
+   14
+  ],
+  [
+   84,
+   180.5,
+   166.9,
+   18,
+   14
+  ],
+  [
+   250.9,
+   180.5,
+   192.1,
+   18,
+   14
+  ],
+  [
+   97,
+   241.5,
+   34.5,
+   18,
+   14
+  ],
+  [
+   254.8,
+   241.5,
+   22.4,
+   18,
+   14
+  ],
+  [
+   341.2,
+   241.5,
+   57.5,
+   18,
+   14
+  ],
+  [
+   412.7,
+   242,
+   30.3,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   434,
+   25.5,
+   36,
+   36
+  ],
+  [
+   442,
+   33.5,
+   20,
+   20
+  ],
+  [
+   60,
+   117.5,
+   16,
+   16
+  ],
+  [
+   60,
+   145.5,
+   16,
+   16
+  ],
+  [
+   60,
+   181.5,
+   16,
+   16
+  ],
+  [
+   60,
+   232.5,
+   82.5,
+   36
+  ],
+  [
+   69,
+   240.5,
+   20,
+   20
+  ],
+  [
+   213.8,
+   232.5,
+   78.4,
+   36
+  ],
+  [
+   226.8,
+   240.5,
+   20,
+   20
+  ],
+  [
+   300.2,
+   232.5,
+   159.8,
+   36
+  ],
+  [
+   313.2,
+   240.5,
+   20,
+   20
+  ]
+ ]
+}

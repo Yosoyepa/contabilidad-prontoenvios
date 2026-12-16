@@ -1,0 +1,349 @@
+{
+ "id": "08-clasificar",
+ "pantalla": "/movimientos/clasificar",
+ "url_final": "/movimientos/clasificar?desde=2026-11-01&hasta=2026-11-30",
+ "titulo_pagina": "Clasificar gastos · Prontoenvíos",
+ "fecha": "2026-12-09T20:44:46",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 707,
+  "y": 215,
+  "w": 639,
+  "h": 482
+ },
+ "png": "08-clasificar.png",
+ "png_px": [
+  1278,
+  964
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#cl-categoria",
+   "en_plantilla": "#cl-categoria",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 21.83,
+    "y": 142,
+    "w": 596.16,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    391.44,
+    162.88
+   ]
+  },
+  {
+   "en": ".cl-form > .campo:not(.todo)",
+   "en_plantilla": ".cl-form > .campo:not(.todo)",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 17.83,
+    "y": 210,
+    "w": 600.16,
+    "h": 56
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".cl-recordar label.casilla",
+   "en_plantilla": ".cl-recordar label.casilla",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 6,
+   "lado": null,
+   "caja": {
+    "x": 21.83,
+    "y": 278,
+    "w": 246.56,
+    "h": 20
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".cl-detalle .detalle-pie .btn-primario",
+   "en_plantilla": ".cl-detalle .detalle-pie .btn-primario",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 7,
+   "lado": null,
+   "caja": {
+    "x": 402.45,
+    "y": 439,
+    "w": 215.53,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   21.8,
+   19,
+   144.3,
+   20,
+   16
+  ],
+  [
+   21.8,
+   42,
+   217.1,
+   16,
+   13
+  ],
+  [
+   550.9,
+   19,
+   9.7,
+   20,
+   16
+  ],
+  [
+   565.4,
+   19,
+   52.6,
+   20,
+   16
+  ],
+  [
+   21.8,
+   89,
+   179.5,
+   16,
+   13
+  ],
+  [
+   21.8,
+   122,
+   58.5,
+   16,
+   13
+  ],
+  [
+   21.8,
+   182,
+   201.9,
+   15,
+   12
+  ],
+  [
+   21.8,
+   210,
+   54.9,
+   16,
+   13
+  ],
+  [
+   265.0,
+   211,
+   46.9,
+   15,
+   12
+  ],
+  [
+   327.9,
+   210,
+   14.0,
+   16,
+   13
+  ],
+  [
+   45.8,
+   279,
+   218.6,
+   18,
+   14
+  ],
+  [
+   21.8,
+   315,
+   112.8,
+   18,
+   14
+  ],
+  [
+   146.6,
+   316,
+   155.8,
+   16,
+   13
+  ],
+  [
+   65.8,
+   355.5,
+   44.5,
+   15,
+   12
+  ],
+  [
+   169.8,
+   355.5,
+   89.2,
+   15,
+   12
+  ],
+  [
+   398.0,
+   355.5,
+   53.2,
+   15,
+   12
+  ],
+  [
+   574.6,
+   355.5,
+   43.4,
+   15,
+   12
+  ],
+  [
+   65.8,
+   384.5,
+   79.6,
+   18,
+   14
+  ],
+  [
+   169.8,
+   384.5,
+   204.0,
+   18,
+   14
+  ],
+  [
+   398.0,
+   384.5,
+   90.1,
+   18,
+   14
+  ],
+  [
+   559.7,
+   384.5,
+   8.5,
+   18,
+   14
+  ],
+  [
+   572.4,
+   384.5,
+   45.6,
+   18,
+   14
+  ],
+  [
+   21.8,
+   449,
+   73.0,
+   16,
+   13
+  ],
+  [
+   260.8,
+   448,
+   122.7,
+   18,
+   14
+  ],
+  [
+   417.5,
+   448,
+   111.2,
+   18,
+   14
+  ],
+  [
+   542.6,
+   448.5,
+   58.3,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   21.8,
+   142,
+   596.2,
+   36
+  ],
+  [
+   21.8,
+   230,
+   290.1,
+   36
+  ],
+  [
+   327.9,
+   230,
+   290.1,
+   36
+  ],
+  [
+   21.8,
+   280,
+   16,
+   16
+  ],
+  [
+   21.8,
+   353.5,
+   16,
+   16
+  ],
+  [
+   21.8,
+   383,
+   16,
+   16
+  ],
+  [
+   169.8,
+   383.5,
+   204.0,
+   20
+  ],
+  [
+   249.8,
+   439,
+   144.7,
+   36
+  ],
+  [
+   402.5,
+   439,
+   215.5,
+   36
+  ]
+ ]
+}

@@ -1,0 +1,104 @@
+{
+ "id": "06-nuevo-boton",
+ "pantalla": "/clientes",
+ "url_final": "/clientes",
+ "titulo_pagina": "Clientes · Prontoenvíos",
+ "fecha": "2026-12-09T20:43:55",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 946,
+  "y": 44,
+  "w": 416,
+  "h": 74
+ },
+ "png": "06-nuevo-boton.png",
+ "png_px": [
+  832,
+  148
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".encabezado-acciones button >> Nuevo cliente",
+   "en_plantilla": ".encabezado-acciones button >> Nuevo cliente",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 1,
+   "lado": "derecha",
+   "caja": {
+    "x": 197.61,
+    "y": 8,
+    "w": 146.39,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    288.37,
+    34
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   42.1,
+   17,
+   117.3,
+   18,
+   14
+  ],
+  [
+   167.4,
+   18,
+   7.2,
+   15,
+   12
+  ],
+  [
+   238.6,
+   17,
+   90.4,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   5.1,
+   8,
+   180.5,
+   36
+  ],
+  [
+   14.1,
+   16,
+   20,
+   20
+  ],
+  [
+   197.6,
+   8,
+   146.4,
+   36
+  ],
+  [
+   210.6,
+   16,
+   20,
+   20
+  ]
+ ]
+}

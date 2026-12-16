@@ -1,0 +1,149 @@
+{#- Configuración · Cuentas (CF2, CF3, FRO-13, SER-14): tabla de lectura y «Editar» en un diálogo que manda solo lo
+    que cambió (nada se pierde al guardar otra fila). La tecla F4 es de Crédito en la caja y ninguna tecla se repite
+    entre cuentas activas (también lo revisa el servidor, web/cuentas.py). La «Tecla en la caja» es la guardada: la
+    misma con la que la caja elige la cuenta (R2-09), y una cuenta «Sin tecla» se elige allá con un clic; «Agregar
+    cuenta» propone la primera libre. «Orden en las listas» ordena las cuentas en las listas y los totales; en la caja,
+    las formas de pago van por su tecla (caja.js).
+    Desactivar una cuenta con saldo pide confirmación con la cifra (409 del servidor). El saldo inicial se fija en
+    Bancos y Nequi, «Saldos iniciales» (/cuentas?saldos=partida): aquí solo se muestra y se enlaza. Componente
+    cuentasConfig (js/configuracion.js). -#}
+{%- from "_componentes.html" import boton -%}
+{%- from "_iconos.html" import icono -%}
+
+<section class="hoja" x-data="cuentasConfig" aria-labelledby="t-cuentas">
+  <div class="seccion seccion-plana">
+    <div class="seccion-cabeza">
+      <h2 id="t-cuentas">Cuentas</h2>
+      <span class="nota" x-text="resumen()"></span>
+      <div class="fin">{{ boton('Agregar cuenta', 'secundario', ico='mas', atributos={'@click': 'nueva()'}) }}</div>
+    </div>
+    <div class="desplaza cfg-tabla-zona" role="region" aria-labelledby="t-cuentas" tabindex="0">
+      <table class="tabla cfg-tabla-cuentas">
+        <thead>
+          <tr>
+            <th scope="col">Cuenta</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Tecla en la caja</th>
+            <th scope="col" class="cifra">Saldo inicial</th>
+            <th scope="col" class="cifra">Saldo hoy</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="angosta"><span class="oculto-visual">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="c in cuentas" :key="c.id">
+            <tr :class="{'cfg-fila-apagada': !c.activa, 'fila-nueva': c.id === resaltada}">
+              <td class="celda-2">
+                <span class="fuerte" x-text="c.nombre"></span>
+                <small x-show="c.es_caja">Es la caja: se cuenta al cerrar el día</small>
+              </td>
+              <td x-text="tipoTexto(c.tipo)"></td>
+              <td>
+                <template x-if="c.atajo"><span class="tecla" x-text="c.atajo"></span></template>
+                <template x-if="!c.atajo"><span class="gris">Sin tecla</span></template>
+              </td>
+              {#- Sin saldo inicial el programa no conoce el saldo: «—» como en Bancos y Nequi (QA1-administradora-05) #}
+              <td class="cifra celda-2">
+                <template x-if="!c.sin_partida">
+                  <span><span x-pesos="c.saldo_inicial || 0"></span>
+                    <small x-text="'desde el ' + fechaCorta(c.fecha_saldo_inicial)"></small></span>
+                </template>
+                <template x-if="c.sin_partida">
+                  <span><span class="estado estado-alerta">Sin saldo inicial</span>
+                    <small><a class="cfg-enlace" href="/cuentas?saldos=partida">Configurar</a></small></span>
+                </template>
+              </td>
+              <td class="cifra"><span x-pesos="c.sin_partida ? null : c.saldo"></span></td>
+              <td><span class="estado" :class="c.activa ? 'estado-bien' : ''" x-text="c.activa ? 'Activa' : 'Desactivada'"></span></td>
+              <td class="angosta der">
+                <button class="btn btn-texto btn-s" type="button" @click="editar(c)" :aria-label="'Editar la cuenta ' + c.nombre">
+                  {{ icono('lapiz') }}Editar</button>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="hoja-pie">
+    <p class="nota">En la caja, cada cuenta se elige con su tecla; una cuenta «Sin tecla», con un clic. <span class="tecla">F4</span> es siempre Crédito.</p>
+    <div class="fin">
+      {{ boton('Saldos iniciales', 'secundario', ico='banco', href='/cuentas?saldos=partida') }}
+    </div>
+  </div>
+
+  {#- ---------------------------------------------------------------------------------- agregar o editar #}
+  <div class="velo" hidden x-dialogo="dialogo" x-dialogo:cambios="cambiosDialogo()">
+    <div class="dialogo dialogo-angosto" aria-labelledby="dlg-cuenta-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-cuenta-titulo"><span x-text="f.id ? 'Editar la cuenta' : 'Agregar una cuenta'"></span>
+          <small x-show="f.id" x-text="antes.nombre"></small></h2>
+        <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario">
+          <div class="campo">
+            <label for="dlg-cuenta-nombre">Nombre</label>
+            <input class="entrada" id="dlg-cuenta-nombre" type="text" maxlength="60" autocomplete="off" x-ref="nombre"
+                   x-model="f.nombre" @input="error = ''" placeholder="Por ejemplo, Nequi 2"
+                   :aria-invalid="campo === 'nombre' && error ? 'true' : null" aria-describedby="dlg-cuenta-error">
+          </div>
+          <div class="formulario formulario-2">
+            <div class="campo">
+              <label for="dlg-cuenta-tipo">Tipo</label>
+              <select class="entrada" id="dlg-cuenta-tipo" x-model="f.tipo" :disabled="f.es_caja" @change="error = ''">
+                <option value="efectivo">Efectivo</option>
+                <option value="digital">Digital (Nequi y otras)</option>
+                <option value="banco">Banco</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="dlg-cuenta-tecla">Tecla en la caja</label>
+              <select class="entrada" id="dlg-cuenta-tecla" x-model="f.atajo" @change="error = ''"
+                      :aria-invalid="campo === 'atajo' && error ? 'true' : null" aria-describedby="dlg-cuenta-tecla-ayuda dlg-cuenta-error">
+                <option value="">Sin tecla</option>
+                <template x-for="t in opcionesTecla()" :key="t.tecla">
+                  <option :value="t.tecla" :disabled="t.ocupada" x-text="t.texto"></option>
+                </template>
+              </select>
+            </div>
+          </div>
+          <p class="campo-ayuda" id="dlg-cuenta-tecla-ayuda">Las teclas que ya usa otra cuenta activa no se pueden elegir.</p>
+          <div class="campo cfg-campo-corto">
+            <label for="dlg-cuenta-orden">Orden en las listas <span class="opcional">opcional</span></label>
+            <input class="entrada num" id="dlg-cuenta-orden" type="text" inputmode="numeric" maxlength="3" autocomplete="off"
+                   x-model="f.orden" @input="f.orden = String(f.orden).replace(/[^0-9]/g, '')" aria-describedby="dlg-cuenta-orden-ayuda">
+            <p class="campo-ayuda" id="dlg-cuenta-orden-ayuda">Las cuentas salen de menor a mayor en las listas y en los totales.
+              En la caja, las formas de pago van en el orden de su tecla.</p>
+          </div>
+          <template x-if="f.id">
+            <div class="campo">
+              <label class="interruptor">
+                <input type="checkbox" role="switch" x-model="f.activa" :disabled="f.es_caja" aria-describedby="dlg-cuenta-activa-nota">
+                <span class="interruptor-pista" aria-hidden="true"></span>Activa
+              </label>
+              <p class="campo-ayuda" id="dlg-cuenta-activa-nota" x-text="notaActiva()"></p>
+            </div>
+          </template>
+          <template x-if="f.id">
+            <dl class="datos cfg-datos-dialogo">
+              <dt>Saldo inicial</dt>
+              <dd x-show="!antes.sin_partida"><span x-pesos="antes.saldo_inicial || 0"></span>
+                <small class="gris" x-text="' desde el ' + fechaCorta(antes.fecha_saldo_inicial)"></small></dd>
+              <dd x-show="antes.sin_partida"><span class="estado estado-alerta">Sin saldo inicial</span></dd>
+              <dt>Saldo hoy</dt><dd><span x-pesos="antes.sin_partida ? null : antes.saldo"></span></dd>
+            </dl>
+          </template>
+          <p class="nota" x-show="f.id">El saldo inicial se cambia en <a class="cfg-enlace" href="/cuentas?saldos=partida">Saldos iniciales</a>, con
+            la fecha desde la que vale.</p>
+          <p class="campo-error" id="dlg-cuenta-error" role="alert" x-show="error" x-cloak>{{ icono('error') }}<span x-text="error"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+        <button class="btn btn-primario" type="button" data-principal @click="guardar()" :disabled="enviando">
+          <span class="giro" aria-hidden="true" x-show="enviando"></span><span x-text="f.id ? 'Guardar la cuenta' : 'Agregar la cuenta'"></span></button>
+      </div>
+    </div>
+  </div>
+</section>

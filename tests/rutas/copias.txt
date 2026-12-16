@@ -1,0 +1,14 @@
+# Rutas de app/web/copias.py (copias de seguridad). Formato: METODO RUTA funcion. Si agrega una ruta al modulo,
+# agreguela aqui. /api/copias/desde-archivo/... va antes que /api/copias/{nombre}/... en el modulo.
+GET     /api/copias                                 estado_copias
+POST    /api/copias                                 copiar_ahora
+POST    /api/copias/externa                         segunda_copia_ahora
+PUT     /api/copias/carpeta-externa                 elegir_carpeta_externa
+DELETE  /api/copias/carpeta-externa                 quitar_carpeta_externa
+GET     /api/copias/paquete                         descargar_todo
+GET     /api/copias/{nombre}/descargar              descargar_copia
+POST    /api/copias/desde-archivo/resumen           resumen_archivo
+POST    /api/copias/desde-archivo/recuperar         recuperar_archivo
+GET     /api/copias/{nombre}/resumen                resumen_copia
+POST    /api/copias/{nombre}/recuperar              recuperar_copia
+POST    /api/copias/deshacer                        deshacer_recuperacion

@@ -1,0 +1,12 @@
+# Rutas de app/web/importar.py (importar libros de Excel). Formato: METODO RUTA funcion. Si agrega una ruta al
+# modulo, agreguela aqui.
+GET     /importar                                       pagina_importar
+POST    /api/importar/subir                             importar_subir
+POST    /api/importar/desde-ruta                        importar_desde_ruta
+GET     /api/importar/carpetas-sugeridas                importar_carpetas_sugeridas
+POST    /api/importar/carpeta                           importar_listar_carpeta
+POST    /api/importar/vista-previa                      importar_vista_previa
+POST    /api/importar/confirmar                         importar_confirmar
+GET     /api/importaciones                              listar_importaciones
+GET     /api/importaciones/{importacion_id}             detalle_importacion
+POST    /api/importaciones/{importacion_id}/deshacer    deshacer_importacion

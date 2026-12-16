@@ -1,0 +1,18 @@
+{#- Contraportada. Variables: m (el manual), fecha, monograma. Solo el monograma oficial (sin escribir el nombre de la
+    marca a teclado), el nombre del manual y un lugar para anotar a quién llamar: en papel es lo que sirve. -#}
+<section class="pagina contraportada" data-flujo="contraportada">
+  <img class="monograma" src="{{ monograma }}" alt="EU Logística del Sur">
+  <div class="contraportada-bloque">
+    <p class="contraportada-producto">{{ m.titulo }} <span aria-hidden="true">·</span> {{ m.producto }}</p>
+    <p class="contraportada-version">Versión {{ m.version }} <span aria-hidden="true">·</span> {{ fecha|lower }}</p>
+    <div class="soporte">
+      <p class="kicker">Soporte</p>
+      <p class="soporte-nota">Anote aquí a quién llamar si algo no funciona. Antes de llamar, tenga a mano lo que dice la
+        pantalla.</p>
+      <div class="soporte-campos">
+        <p class="soporte-campo">Nombre</p>
+        <p class="soporte-campo">Teléfono</p>
+      </div>
+    </div>
+  </div>
+</section>

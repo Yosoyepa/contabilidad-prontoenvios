@@ -1,0 +1,76 @@
+/* =====================================================================================================================
+   Clasificar gastos (app/templates/clasificar.html, js/clasificar.js). Lo propio de esta pantalla, con las variables
+   de sistema.css: nada de colores ni medidas sueltas fuera de la escala.
+   ===================================================================================================================== */
+
+.cl-grupos-pantalla { display: flex; flex-direction: column; gap: var(--e-4); }
+
+/* Filtros: fechas rápidas, «Del … al …» y qué gastos */
+.cl-filtros { align-items: center; }
+.cl-fechas { display: flex; align-items: center; gap: var(--e-2); }
+.cl-fechas label { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.cl-fechas .entrada { width: 148px; }
+.cl-mostrar .entrada { width: 230px; }
+.cl-actualizando { display: inline-flex; align-items: center; gap: var(--e-2); }
+.cl-resumen { padding-top: var(--e-3); padding-bottom: var(--e-3); display: flex; flex-direction: column; gap: 2px; }
+.cl-avisos { padding: 0 var(--hoja-sangria) var(--e-4); }
+.cl-cabeza .filtros:last-child { border-bottom: 0; }
+
+/* Lista y detalle: los grupos angostos a la izquierda, el elegido (formulario y gastos) a la derecha */
+.cl-cuerpo { grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr); }
+.cl-lista-cabeza { padding: var(--e-4) var(--hoja-sangria) var(--e-2); }
+.cl-lista-cabeza h2 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.cl-grupos { display: flex; flex-direction: column; padding-bottom: var(--e-2); }
+.cl-grupo {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e-3); row-gap: 2px;
+  padding: 8px var(--hoja-sangria);
+  border-top: 1px solid var(--filete-suave);
+  cursor: pointer;
+}
+.cl-grupo:hover { background: var(--hoja-calida); }
+.cl-grupo:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; }
+.cl-grupo.es-elegido { background: var(--activo-suave); }
+.cl-grupo.es-elegido::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: var(--activo); }
+.cl-grupo-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.cl-grupo-total { text-align: right; }
+.cl-grupo-nota, .cl-grupo-parte { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.cl-grupo-nota { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-grupo-parte { text-align: right; font-variant-numeric: tabular-nums; }
+
+.cl-detalle-interior { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cl-detalle .detalle-cabeza { align-items: baseline; }
+.cl-detalle-total { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; white-space: nowrap; }
+.cl-form { gap: var(--e-3) var(--e-4); }
+.cl-recordar { gap: var(--e-2); }
+.cl-patron { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); padding-left: 28px; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.cl-patron label { color: var(--tinta-2); }
+.cl-patron .entrada { width: 220px; }
+.cl-gastos-cabeza { padding-bottom: var(--e-2); }
+.cl-gastos-cabeza h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; }
+.cl-gastos .tabla { width: calc(100% + 2 * var(--hoja-sangria)); margin: 0 calc(-1 * var(--hoja-sangria)); }
+
+/* Tablas de gastos (grupo y palabra clave) */
+.cl-filas { table-layout: fixed; }
+.cl-filas .cl-c-marca { width: 52px; }
+.cl-filas .cl-c-fecha { width: 104px; }
+.cl-filas .cl-c-cuenta { width: 140px; }   /* «Banco Caja Social» completo */
+.cl-filas .cl-c-valor { width: 112px; }    /* «$ 10.000.000» */
+.cl-filas .cl-c-cat { width: 200px; }
+.cl-filas .cl-c-tercero { width: 170px; }
+.cl-filas tr.cl-fuera td { color: var(--tinta-inactiva); }
+.cl-filas tr.cl-fuera .din, .cl-filas tr.cl-fuera .din i { color: var(--tinta-inactiva); }
+.cl-abrir {
+  display: block; max-width: 100%; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--filete); text-underline-offset: 3px;
+}
+.cl-abrir:hover { text-decoration-color: var(--tinta); }
+.cl-revisada { font-size: var(--t-12); color: var(--tinta-2); }
+
+/* ?regla=<id> */
+.cl-explica { max-width: 860px; }
+.cl-aviso { margin-top: var(--e-3); }
+.cl-regla-tabla { max-height: calc(100vh - 360px); min-height: 160px; border-top: 1px solid var(--filete); }
+.cl-pie .nota { font-variant-numeric: tabular-nums; }

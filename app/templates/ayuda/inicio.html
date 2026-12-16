@@ -1,0 +1,33 @@
+{#- Ayuda · Inicio (la pantalla). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+{%- set ver_informes = permisos and permisos.informes -%}
+<p>Inicio es lo primero que se ve al entrar: cómo va el día y lo que queda pendiente{{ ', y cómo va el mes' if ver_informes }}.</p>
+<ul>
+  <li>«Hoy»: lo vendido, de contado y a crédito, los pagos de créditos, los gastos, las entregas y el efectivo que debe
+    haber en la caja. Los botones de la derecha abren la caja, siguen en ella o la cierran.</li>
+  <li>«Pendientes»: lo que conviene atender, como una caja sin cerrar o un gasto alto sin soporte. Cada uno lleva a
+    donde se arregla.</li>
+  {%- if ver_informes %}
+  <li>«Este mes», frente a los mismos días del mes anterior, y la gráfica de lo vendido y los gastos por día
+    {%- if permisos.bancos %}; también los saldos de las cuentas{% endif %}
+    {%- if permisos.cartera %}{{ ' y' if permisos.bancos else '; también' }} los clientes que más deben{% endif %}.</li>
+  {%- endif %}
+  {%- if es_admin %}
+  <li>«Puesta en marcha»: los pasos para dejar listo el programa. Si la ocultó, se vuelve a abrir desde
+    {{ enlace('acerca', 'Acerca del programa') }}.</li>
+  {%- endif %}
+</ul>
+{%- if ver_informes %}
+{{ teclas([
+  ('Ctrl+P', 'Imprimir el informe del mes'),
+  ('← / →', 'En la gráfica, de un día al otro; Enter abre la caja de ese día', 'ArrowLeft ArrowRight'),
+], registro='pantalla') }}
+{%- else %}
+{{ teclas([], registro='pantalla') }}
+{%- endif %}
+{%- if not (panel and tema == 'inicio') %}
+<p>{{ ir('/', 'Ir a Inicio') }}</p>
+{%- endif %}
+{%- endblock -%}

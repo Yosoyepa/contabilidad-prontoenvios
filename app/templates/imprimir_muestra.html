@@ -1,0 +1,82 @@
+{#- Documento de muestra (/imprimir/muestra): prueba la base de impresión con una tabla que ocupa varias hojas.
+    Los renglones se arman aquí mismo; no son datos del negocio. Con ?tamano=media-carta sale en media carta. -#}
+{%- set consulta = request.query_params if request is defined and request else {} -%}
+{%- set tamano = 'media-carta' if consulta.get('tamano') == 'media-carta' else 'carta' -%}
+{#- El separador « · » va pegado a lo anterior (espacio duro antes del punto): un renglón nunca empieza con «·» -#}
+{%- set subtitulo = 'Del 1 al 31 de mayo de 2025\u00a0· documento de muestra' -%}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+
+{% block titulo %}Movimientos del mes{% endblock %}
+{% block doc_titulo %}Movimientos del mes{% endblock %}
+{% block nota_barra %}Documento de muestra para revisar la impresión. {{ 'Media carta' if tamano == 'media-carta' else 'Carta' }}, vertical.{% endblock %}
+
+{% block acciones_barra %}
+{%- if tamano == 'media-carta' %}
+<a class="btn btn-texto" href="?tamano=carta">Ver en carta</a>
+{%- else %}
+<a class="btn btn-texto" href="?tamano=media-carta">Ver en media carta</a>
+{%- endif %}
+{% endblock %}
+
+{% block contenido %}
+{%- set CONCEPTOS = [
+  ('Venta de contado', 'Efectivo', 1), ('Venta de contado', 'Nequi 1', 1), ('Pago de crédito', 'Nequi 2', 1),
+  ('Gasto · papelería', 'Efectivo', -1), ('Venta de contado', 'Efectivo', 1), ('Gasto · transporte', 'Efectivo', -1),
+  ('Venta de contado', 'Banco Caja Social', 1), ('Entrega a la propietaria', 'Efectivo', -1), ('Traslado a Nequi 1', 'Efectivo', 0),
+] -%}
+{%- set ns = namespace(ingresos=0, egresos=0) -%}
+<dl class="doc-franja">
+  <div><dt>Periodo</dt><dd>Mayo de 2025</dd></div>
+  <div><dt>Movimientos</dt><dd>84</dd></div>
+  <div><dt>Cuenta</dt><dd>Todas</dd></div>
+</dl>
+
+<h2 class="doc-h2">Movimientos <span>en orden de fecha</span></h2>
+<table class="doc-tabla">
+  <thead>
+    <tr><th>Fecha</th><th>Concepto</th><th>Cuenta</th><th class="cifra">Ingreso</th><th class="cifra">Egreso</th></tr>
+  </thead>
+  <tbody>
+    {%- for i in range(84) %}
+    {%- set c = CONCEPTOS[i % CONCEPTOS|length] %}
+    {%- set valor = 8000 + ((i * 7919) % 23) * 2000 %}
+    {%- set dia = 1 + (i * 30) // 84 %}
+    <tr>
+      <td class="gris">{{ '%02d' % dia }}/05/2025</td>
+      <td>{{ c[0] }}</td>
+      <td class="gris">{{ c[1] }}</td>
+      {%- if c[2] > 0 %}{% set ns.ingresos = ns.ingresos + valor %}
+      <td class="cifra">{{ dinero(valor) }}</td><td class="cifra"></td>
+      {%- elif c[2] < 0 %}{% set ns.egresos = ns.egresos + valor %}
+      <td class="cifra"></td><td class="cifra">{{ dinero(valor) }}</td>
+      {%- else %}
+      <td class="cifra gris" colspan="2">traslado de {{ dinero(valor) }}</td>
+      {%- endif %}
+    </tr>
+    {%- endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td colspan="3">Totales del mes</td><td class="cifra">{{ dinero(ns.ingresos) }}</td><td class="cifra">{{ dinero(ns.egresos) }}</td></tr>
+  </tfoot>
+</table>
+
+<h2 class="doc-h2">Resultado</h2>
+<table class="doc-tabla">
+  <tbody>
+    <tr><td>Ingresos del mes</td><td class="cifra">{{ dinero(ns.ingresos) }}</td></tr>
+    <tr><td>Egresos del mes</td><td class="cifra">{{ dinero(-ns.egresos) }}</td></tr>
+  </tbody>
+  <tfoot>
+    <tr><td>Queda en el negocio</td><td class="cifra">{{ dinero(ns.ingresos - ns.egresos, total=True) }}</td></tr>
+  </tfoot>
+</table>
+{% endblock %}
+
+{% block firmas %}
+<div class="doc-firmas">
+  <div><strong>Elaboró</strong><span>{{ usuario.nombre if usuario else 'Nombre y firma' }}</span></div>
+  <div><strong>Revisó</strong><span>Nombre y firma</span></div>
+  <div><strong>Recibió</strong><span>Nombre, firma y fecha</span></div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{#- Ayuda · Configuración (la pantalla). Texto del tema (bloque «tema»). El cajero solo tiene «Mi contraseña». -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+{%- if es_admin %}
+<p>Configuración tiene lo que se ajusta una vez y casi no se toca: los datos del negocio, las cuentas, las categorías,
+  las personas que usan el programa y lo del equipo.</p>
+<ul>
+  <li>«El negocio»: Datos del negocio (lo que sale en los documentos), Avisos y plazos, Cuentas (con la tecla de cada
+    una en la caja), Categorías y Gastos fijos.</li>
+  <li>«Personas»: Usuarios y permisos, con lo que puede ver el cajero, y Mi contraseña.</li>
+  <li>«Equipo y datos»: Escáner, pistola y conteo; {{ enlace('copias', 'Copias de seguridad') }}; e Historial de
+    cambios, con quién cambió qué y cuándo.</li>
+</ul>
+{{ teclas([
+  ('Ctrl+S', 'Guardar los cambios, en las secciones que tienen «Guardar»'),
+], registro='pantalla') }}
+{%- else %}
+<p>En Configuración usted cambia su contraseña. Lo demás lo maneja la administradora.</p>
+<ol>
+  <li>Entre a {{ ir('/configuracion', 'Configuración') }}, o haga clic en su nombre, arriba a la derecha, y elija
+    «Mi contraseña».</li>
+  <li>Escriba la contraseña actual y la nueva dos veces.</li>
+  <li>Haga clic en «Cambiar la contraseña».</li>
+</ol>
+{%- if acerca is not defined or not acerca or acerca.este_computador %}
+<p class="nota">Nadie puede verla. Si la olvida, la administradora le pone una nueva en Configuración, en Usuarios y
+  permisos; o se cambia desde este computador con «¿Olvidó su contraseña?», en la pantalla para entrar.</p>
+{%- else %}
+<p class="nota">Nadie puede verla. Si la olvida, la administradora le pone una nueva en Configuración › Usuarios y
+  permisos.</p>
+{%- endif %}
+{{ teclas([], registro='pantalla') }}
+{%- endif %}
+{%- if not (panel and tema == 'configuracion') %}
+<p>{{ ir('/configuracion', 'Ir a Configuración') }}</p>
+{%- endif %}
+{%- endblock -%}

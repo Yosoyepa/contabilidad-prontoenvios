@@ -1,0 +1,188 @@
+/* =====================================================================================================================
+   Clientes (app/templates/clientes.html, js/clientes.js). Pantalla fija: a la izquierda la lista (pestañas con su
+   cuenta y la búsqueda; la tabla con su propio desplazamiento; abajo, cuántos hay y las páginas) y a la derecha el
+   cliente elegido (datos, cartera, últimos movimientos y soportes; abajo, «Editar datos»). Diálogos: nuevo cliente o
+   editar datos, posibles repetidos y unificar con otro nombre. Solo variables de sistema.css.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------------------------------------------------- disposición */
+.cl-disp { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.cl-disp > .detalle { position: static; max-height: none; min-height: 0; }
+.cl-lista { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.cl-zona { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* ------------------------------------------------------------------------------------------ pestañas y búsqueda
+   Una sola barra: las pestañas a la izquierda (la elegida pisa la raya de abajo) y la búsqueda a la derecha. */
+.cl-barra {
+  flex: none; display: flex; align-items: stretch; gap: var(--e-4);
+  padding: 0 var(--hoja-sangria);
+  border-bottom: 1px solid var(--filete);
+}
+.cl-barra > .cl-pestanas { flex: none; border-bottom: 0; }
+.cl-barra-fin { margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: var(--e-3); min-width: 0; flex: 1 1 auto; }
+.cl-buscar { flex: 0 1 300px; min-width: 160px; }
+.cl-buscar > .ico { width: 16px; height: 16px; left: 9px; }
+.cl-buscar > .ico + .entrada { padding-left: 32px; }
+.cl-actualizando { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); white-space: nowrap; }
+
+/* --------------------------------------------------------------------------------------------------------- la tabla
+   13 px, como la cartera. A 1366 caben Cliente, Teléfono, Último movimiento, Debe y Soportes; desde 1600 también
+   Documento y Movimientos (sin la columna Debe, Movimientos se ve siempre). El nombre se queda con lo que sobra. */
+.cl-tabla { flex: 1; min-height: 0; }
+.cl-tabla.es-cargando { opacity: .6; transition: opacity .15s .2s; }
+.cl-clientes { font-size: var(--t-13); line-height: var(--l-13); }
+.cl-clientes th:not(:first-child), .cl-clientes td:not(:first-child) { padding-left: 8px; padding-right: 8px; }
+.cl-clientes th:last-child, .cl-clientes td:last-child { padding-right: var(--hoja-sangria); }
+.cl-clientes th.cl-c-doc { width: 128px; }
+.cl-clientes th.cl-c-tel { width: 120px; }
+.cl-clientes th.cl-c-mov { width: 116px; }
+.cl-clientes th.cl-c-ultimo { width: 180px; }
+.cl-clientes th.cl-c-ultimo, .cl-clientes td.cl-c-ultimo { padding-left: 24px; }   /* aparte de la cifra de la izquierda */
+.cl-clientes th.cl-c-debe { width: 112px; }
+.cl-clientes th.cl-c-sop { width: 52px; }
+.cl-clientes tbody tr[data-id] { cursor: pointer; }
+.cl-clientes .cl-c-nombre b, .cl-clientes .num b { font-weight: 700; }
+/* El nombre se lee entero: si no cabe en un renglón sigue en el segundo (a 1366 px se cortaban con «…» mientras la
+   columna del teléfono estaba vacía); solo uno de más de dos renglones se acorta, y el title de la fila lo dice */
+.cl-clientes td.cl-c-nombre { white-space: normal; padding-top: 4px; padding-bottom: 4px; }
+.cl-nombre-texto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.cl-clientes td.cl-c-ultimo, .cl-clientes td.cl-c-tel, .cl-clientes td.cl-c-doc { font-variant-numeric: tabular-nums; }
+@media (max-width: 1599.98px) {
+  .cl-clientes .cl-c-doc { display: none; }
+  .cl-clientes.con-saldos .cl-c-mov { display: none; }
+}
+
+/* Encabezados que ordenan: la flecha dice el orden; sin orden, no hay flecha */
+.cl-orden {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 24px; margin: 0 -4px; padding: 0 4px;
+  border: 0; border-radius: var(--r-1); background: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap;
+}
+.cl-orden:hover { color: var(--tinta); background: var(--encima); }
+.cl-orden:focus-visible { outline: 2px solid var(--activo); outline-offset: 0; }
+.cl-orden .ico { width: 14px; height: 14px; flex: none; }
+.cl-clientes th[aria-sort="none"] .cl-orden .ico,
+.cl-clientes th[aria-sort="ascending"] .cl-baja,
+.cl-clientes th[aria-sort="descending"] .cl-sube { display: none; }
+.cl-clientes th[aria-sort="ascending"] .cl-orden, .cl-clientes th[aria-sort="descending"] .cl-orden { color: var(--tinta); }
+
+/* Soportes: el clip en el encabezado; en cada fila, cuántos hay (nada si no hay) */
+.cl-sop-titulo { display: inline-flex; vertical-align: middle; }
+.cl-sop-titulo .ico { width: 16px; height: 16px; }
+.cl-sop { color: var(--tinta-2); }
+
+.cl-huesos td:first-child .hueso { width: 60%; }
+.cl-huesos td .hueso { width: 70%; }
+.cl-huesos td.cifra .hueso { width: 64px; }
+.cl-vacio { flex: 1; }
+
+/* El pie de la lista: cuántos hay y las páginas */
+.cl-paginacion { flex: none; }
+.cl-rango { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--tinta); }
+.cl-pag { display: contents; }
+
+/* ------------------------------------------------------------------------------------------------- el cliente (CL6) */
+.cl-d { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cl-d-vacio { flex: 1; justify-content: center; padding: var(--e-8) var(--hoja-sangria); }
+.cl-d-vacio-titulo { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.cl-detalle .detalle-cabeza { align-items: center; }
+.cl-detalle .detalle-cabeza > .btn { margin-right: -8px; }
+.cl-detalle .detalle-cabeza h2 { overflow-wrap: anywhere; }
+.cl-d-cuerpo { padding-top: var(--e-3); }
+.cl-d-contenido { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
+.cl-parecido .aviso-acciones { align-self: center; }
+
+/* Datos: dos columnas; las notas, a todo el ancho */
+.cl-d-datos { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
+.cl-ficha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2) var(--e-4); }
+.cl-dato { display: flex; flex-direction: column; min-width: 0; }
+.cl-dato.es-editando, .cl-dato-notas { grid-column: 1 / -1; }
+.cl-dato dt { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.cl-dato dd { min-height: 28px; display: flex; align-items: center; min-width: 0; }
+.cl-dato-notas dd { display: block; min-height: 0; padding-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.cl-dato-valor { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.cl-dato-valor > span:first-child, .cl-dato-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; }
+.cl-dato-valor .btn { flex: none; color: var(--tinta-2); }
+.cl-dato-valor .btn:hover { color: var(--tinta); }
+.cl-dato-editar { display: flex; align-items: center; gap: var(--e-1); width: 100%; }
+.cl-dato-editar .entrada { flex: 1; min-width: 0; max-width: 220px; }
+.cl-reporte { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: var(--t-13); line-height: var(--l-13); }
+.cl-reporte .btn { margin-left: -8px; }
+
+/* Secciones: título con su cuenta y, a la derecha, a dónde ir */
+.cl-d-seccion { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+.cl-d-seccion-cabeza { display: flex; align-items: center; gap: var(--e-2); min-height: 32px; border-top: 1px solid var(--filete); padding-top: var(--e-2); }
+.cl-d-seccion-cabeza h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; }
+.cl-d-seccion-cabeza .cuenta { margin-left: 4px; font-size: var(--t-12); font-weight: 400; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.cl-d-seccion-cabeza .btn { margin-left: auto; margin-right: -8px; }
+.cl-d-nada { padding: 2px 0; }
+.cl-debe { display: flex; flex-direction: column; gap: 2px; }
+.cl-debe-cifra { display: flex; align-items: baseline; gap: var(--e-2); }
+.cl-debe-cifra strong { font-size: var(--t-20); line-height: var(--l-20); font-weight: 700; }
+
+/* Últimos movimientos: cada uno abre el movimiento */
+.cl-movs { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--e-2)); }
+.cl-mov {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: var(--e-3);
+  width: 100%; min-height: 44px; padding: 4px var(--e-2);
+  border: 0; border-bottom: 1px solid var(--filete-suave); border-radius: 0; background: none;
+  color: var(--tinta); font: inherit; text-align: left; cursor: pointer;
+}
+.cl-movs li:last-child .cl-mov { border-bottom-color: transparent; }
+.cl-mov:hover { background: var(--hoja-calida); }
+.cl-mov:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; border-radius: var(--r-1); }
+.cl-mov-fecha { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.cl-mov-texto { display: flex; flex-direction: column; min-width: 0; }
+.cl-mov-texto small { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cl-mov-valor { font-size: var(--t-13); white-space: nowrap; }
+.cl-mov.es-anulado .cl-mov-texto, .cl-mov.es-anulado .cl-mov-valor { color: var(--tinta-inactiva); }
+.cl-mov.es-anulado .cl-mov-valor .din { text-decoration: line-through; color: var(--tinta-inactiva); }
+.cl-mov.es-anulado .cl-mov-valor .din i { color: inherit; }
+
+/* El pie: «Más» (administración) a la izquierda, «Editar datos» a la derecha. El menú abre hacia arriba. */
+.cl-d-pie { min-height: 60px; }
+.cl-d-mas { flex: none; margin-left: -8px; }
+.cl-d-mas > .menu { top: auto; bottom: calc(100% + 4px); left: 0; right: auto; min-width: 272px; }
+/* «Borrar» sin poder borrar: gris, no rojo (el rojo de peligro gana en sistema.css) */
+.cl-d-mas .menu-opcion.es-peligro[aria-disabled="true"],
+.cl-d-mas .menu-opcion.es-peligro[aria-disabled="true"] .ico { color: var(--tinta-inactiva); }
+.cl-d-mas .menu-opcion.es-peligro[aria-disabled="true"]:hover { background: none; }
+
+/* ------------------------------------------------------------------------------------- nuevo cliente / editar datos */
+.cl-ed { max-width: 600px; }
+.cl-ed-notas { min-height: 72px; resize: vertical; }
+/* Los botones de texto se corren 8 px a la izquierda (con su lista: un margen negativo en el botón lo encogería) */
+.cl-ed-parecidos { display: flex; flex-direction: column; gap: 2px; padding-top: var(--e-1); }
+.cl-ed-parecidos ul { display: flex; flex-direction: column; align-items: flex-start; margin-left: -8px; }
+.cl-ed-parecidos .btn { max-width: 100%; }
+.cl-ed-parecidos .btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-ed-error { padding-top: var(--e-3); }
+
+/* ------------------------------------------------------------------------- posibles repetidos y unificar (CL2, CL7) */
+.cl-rep-intro, .cl-uni-intro { max-width: 760px; padding-bottom: var(--e-3); color: var(--tinta-2); }
+.cl-rep-cuerpo { padding-left: 0; padding-right: 0; }
+.cl-rep-cuerpo > .cl-rep-intro, .cl-rep-cuerpo > .cargando, .cl-rep-cuerpo > .vacio, .cl-rep-cuerpo > .fallo { padding-left: var(--e-5); padding-right: var(--e-5); }
+.cl-tabla-rep, .cl-tabla-uni { font-size: var(--t-13); line-height: var(--l-13); }
+.cl-tabla-rep th:first-child, .cl-tabla-rep td:first-child { padding-left: var(--e-5); }
+.cl-tabla-rep th:last-child, .cl-tabla-rep td:last-child { padding-right: var(--e-5); }
+.cl-tabla-uni th:first-child, .cl-tabla-uni td:first-child { padding-left: 0; }
+.cl-tabla-uni th:last-child, .cl-tabla-uni td:last-child { padding-right: 0; }
+.cl-r-marca { width: 1%; }
+.cl-tabla-rep th.cl-r-datos { width: 30%; }
+.cl-tabla-rep th.cl-r-n, .cl-tabla-uni th.cl-r-n { width: 120px; }
+.cl-tabla-rep th.cl-r-valor, .cl-tabla-uni th.cl-r-valor { width: 120px; }
+.cl-tabla-uni th.cl-r-quitar { width: 40px; }
+.cl-tabla-rep tbody tr, .cl-tabla-uni tbody tr { cursor: pointer; }
+.cl-tabla-rep tr.cl-grupo-pie { cursor: default; }
+.cl-tabla-rep tr.cl-grupo-pie td { height: 48px; border-bottom: 1px solid var(--filete-fuerte); background: none; }
+.cl-tabla-rep tbody tr.cl-grupo-pie:hover td { background: none; }
+.cl-tabla-rep tr.cl-grupo-pie td .btn + .btn { margin-left: var(--e-2); }
+.cl-tabla-rep tbody.cl-grupo:last-of-type tr.cl-grupo-pie td { border-bottom-color: transparent; }
+.cl-uni { max-width: 640px; }
+.cl-uni-buscar { padding-top: var(--e-4); }
+.cl-uni-buscar .entrada-grupo > .ico { width: 16px; height: 16px; left: 10px; }
+.cl-uni-buscar .entrada-grupo > .ico + .entrada { padding-left: 34px; }
+.cl-uni-resultados { display: flex; flex-direction: column; align-items: flex-start; padding-top: var(--e-1); margin-left: -8px; }
+.cl-uni-resultados .btn { max-width: 100%; }
+.cl-uni-resultados .btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

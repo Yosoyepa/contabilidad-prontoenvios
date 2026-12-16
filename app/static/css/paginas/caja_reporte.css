@@ -1,0 +1,95 @@
+/* =====================================================================================================================
+   Comparar la caja de un día con el reporte de Certipostal (F05): el diálogo del parcial templates/_caja_reporte.html
+   (js/caja_reporte.js). Lo cargan la vista Mes y la caja del día. Solo lo propio del diálogo: colores, letra, espacios
+   y radios salen de sistema.css (variables).
+   ===================================================================================================================== */
+
+.dialogo-reporte.es-arrastrando { outline: 2px dashed var(--activo); outline-offset: -6px; }
+.cr-cuerpo { display: flex; flex-direction: column; gap: var(--e-4); }
+.cr-contenido { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
+
+/* ------------------------------------------------------------------------------------------------- el archivo */
+.cr-zona { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-5); }
+.cr-zona-texto { display: flex; align-items: flex-start; gap: var(--e-3); min-width: 0; }
+.cr-zona-texto > .ico { width: 24px; height: 24px; color: var(--tinta-2); }
+.cr-zona-texto .nota { padding-top: 2px; }
+.cr-zona-titulo { font-weight: 700; }
+.cr-zona .soportes-acciones { flex: none; }
+
+.cr-fuente {
+  display: flex; align-items: center; gap: var(--e-3);
+  padding: var(--e-2) var(--e-2) var(--e-2) var(--e-3);
+  border: 1px solid var(--filete); border-radius: var(--r-2);
+  background: var(--hoja-calida);
+}
+.cr-fuente > .ico { color: var(--tinta-2); }
+.cr-fuente.es-encima { border-style: dashed; border-color: var(--activo); background: var(--activo-suave); }
+.cr-fuente-texto { flex: 1; min-width: 0; }
+.cr-archivos { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-fuente .fin { display: flex; align-items: center; gap: var(--e-2); flex: none; }
+.cr-leyendo { display: inline-flex; align-items: center; gap: var(--e-2); }
+
+/* Lo que trajo el archivo: avisos uno debajo del otro */
+.cr-resultado { display: flex; flex-direction: column; gap: var(--e-2); }
+.cr-hecho { display: inline-flex; align-items: center; gap: var(--e-1); color: var(--bien); white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------------------------------- totales */
+.cr-totales { padding: var(--e-1) 0; }
+.cr-dif { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* La diferencia en tinta, como toda cifra; el punto dice que hay algo por revisar (el mismo del estado de la cabeza) */
+.cr-dif.es-distinta::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
+  background: var(--alerta); vertical-align: middle; position: relative; top: -1px;
+}
+.cr-dif.es-cero { color: var(--tinta-2); }
+.cr-coincide { padding: var(--e-2) 0 var(--e-3); }
+.cr-coincide > .ico { color: var(--bien); }
+
+/* ----------------------------------------------------------------------------------------------------- listas */
+.cr-barra { display: flex; align-items: center; gap: var(--e-3); }
+.cr-buscar { width: 300px; flex: none; }
+.cr-resumen { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-sin-resultado { padding: var(--e-1) 0; }
+
+.cr-lista { display: flex; flex-direction: column; gap: var(--e-1); }
+.cr-lista-cabeza { display: flex; align-items: baseline; gap: var(--e-3); min-height: 32px; }
+.cr-lista-cabeza h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; white-space: nowrap; }
+.cr-lista-cabeza .nota { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-lista-cabeza .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-1); align-self: center; }
+
+/* Las tablas llegan a los bordes del diálogo (el renglón bajo el cursor de lado a lado) */
+.cr-tabla { width: calc(100% + 2 * var(--e-5)); margin: 0 calc(-1 * var(--e-5)); }
+.cr-tabla thead th { border-top: 1px solid var(--filete-suave); }
+.cr-guia { font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+.cr-distinta { color: var(--error); font-weight: 700; background: var(--error-fondo); border-radius: var(--r-1); }
+.cr-acciones { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--e-1); }
+.cr-tabla tbody tr.es-marcada td { background: var(--activo-suave); }
+.cr-tabla tbody tr.es-encontrada td { background: var(--activo-fondo); }
+.cr-tabla tbody tr.es-encontrada td:first-child { box-shadow: inset 3px 0 0 var(--activo); }
+.celda-2 small.cr-alerta { color: var(--alerta); }
+
+/* Las que faltan: casilla, guía, destino, valor (editable si está marcada) y forma de pago */
+.cr-tabla-faltan { table-layout: fixed; }
+.cr-tabla-faltan .cr-col-marca { width: 52px; }
+.cr-tabla-faltan th:nth-child(2) { width: 132px; }
+.cr-tabla-faltan .cr-col-valor { width: 136px; }
+.cr-tabla-faltan .cr-col-pago { width: 276px; }
+.cr-tabla-faltan td.cr-col-destino span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-tabla-faltan td.cr-col-destino small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-col-valor .campo-dinero { width: 116px; margin-left: auto; }
+.cr-pago { display: flex; align-items: center; gap: var(--e-1); }
+.cr-pago select { width: 116px; flex: none; }
+.cr-pago input { flex: 1; min-width: 0; }
+.cr-desglose { font-size: var(--t-12); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-pago-todas { display: flex; align-items: center; gap: var(--e-2); padding-bottom: var(--e-1); }
+.cr-pago-todas label { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.cr-pago-todas select { width: auto; min-width: 160px; }
+
+/* -------------------------------------------------------------------------------------------------- observación */
+.cr-observacion textarea { min-height: 56px; resize: vertical; }
+.cr-obs-pie { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: 32px; }
+
+/* ---------------------------------------------------------------------------------------------------------- pie */
+.cr-quitar { color: var(--tinta-2); }
+.cr-quitar:hover { color: var(--error); background: var(--error-fondo); }
+.cr-pie-nota { margin-right: var(--e-2); font-variant-numeric: tabular-nums; white-space: nowrap; }

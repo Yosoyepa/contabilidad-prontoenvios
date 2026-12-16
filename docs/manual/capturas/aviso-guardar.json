@@ -1,0 +1,68 @@
+{
+ "id": "aviso-guardar",
+ "pantalla": "/ayuda",
+ "url_final": "/ayuda",
+ "titulo_pagina": "Ayuda · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:55",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 220,
+  "y": 0,
+  "w": 382,
+  "h": 82
+ },
+ "png": "aviso-guardar.png",
+ "png_px": [
+  764,
+  164
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [],
+ "renglones": [
+  [
+   60,
+   21,
+   136.7,
+   18,
+   14
+  ],
+  [
+   60,
+   41,
+   257.2,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   30,
+   29,
+   20,
+   20
+  ],
+  [
+   327.2,
+   23,
+   32,
+   32
+  ],
+  [
+   333.2,
+   29,
+   20,
+   20
+  ]
+ ]
+}

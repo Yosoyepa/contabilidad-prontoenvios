@@ -1,0 +1,521 @@
+{#- ======================================================================================================
+    Clientes (CL1-CL7, SER-16): la lista de clientes y, a la derecha, el cliente elegido. Pantalla fija: cada zona
+    con su propio desplazamiento.
+    - Pestañas con su cuenta: Todos, Deben (solo con la casilla «cartera») y Sin teléfono. Búsqueda por nombre,
+      documento o teléfono (F3). Orden desde el encabezado. Páginas de 50 con «1–50 de N clientes» (CL1).
+    - Columnas claras (CL4): Cliente, Documento (desde 1600 px), Teléfono, Movimientos, Último movimiento, Debe y los
+      soportes guardados con su cuenta (CL5).
+    - El cliente (CL6): sus datos (teléfono y documento se cambian en el sitio; todo, con «Editar datos»), lo que trae
+      el reporte de Certipostal, lo que debe (con «Ver en Cartera»), sus últimos movimientos y sus soportes.
+    - Administración: «Posibles repetidos» (CL2) y «Unificar con otro nombre», con la confirmación que dice cómo queda
+      (CL7) y sin perder teléfono, documento, notas ni soportes (SER-16); «Borrar» un cliente sin movimientos ni
+      soportes (CL3).
+    Dirección: /clientes?id=<id> &q= &filtro=deben|sin_telefono &orden=deuda|movimientos|ultimo &pagina=N
+    Comportamiento: static/js/clientes.js (componente «clientes»). Estilos: static/css/paginas/clientes.css.
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, boton_icono, cargando -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/clientes.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ estatico('js/clientes.js') }}"></script>{% endblock %}
+{% block pagina_clase %}pagina-fija{% endblock %}
+
+{% block acciones %}
+{#- Fuera del componente: los botones avisan con un evento y la pantalla lo escucha #}
+{%- if es_admin %}
+<button class="btn btn-texto" type="button" x-data @click="$dispatch('clientes-repetidos')">{{ icono('clientes') }}Posibles repetidos<span
+        class="contador" x-show="$store.clientes.repetidos" x-cloak x-text="$store.clientes.repetidos"></span></button>
+{%- endif %}
+{{ boton('Nuevo cliente', 'principal', ico='mas', atributos={'x-data': '', '@click': "$dispatch('clientes-nuevo')"}) }}
+{% endblock %}
+
+{% block contenido %}
+<script type="application/json" id="cl-datos">{{ {'es_admin': es_admin, 'con_saldos': permisos.cartera, 'ver_movimientos': permisos.movimientos}|tojson }}</script>
+<div class="clientes disp-lista-detalle cl-disp" x-data="clientes" data-dia="{{ hoy }}"
+     @clientes-nuevo.window="abrirNuevo()" @clientes-repetidos.window="abrirRepetidos()"
+     @movimiento-guardado.window="refrescar()" @soportes-cambiados.window="alCambiarSoportes($event.detail)">
+
+  {#- =================================================================================== la lista #}
+  <section class="hoja cl-lista" aria-label="Lista de clientes">
+    <div class="cl-barra">
+      <div class="pestanas cl-pestanas" role="tablist" aria-label="Qué clientes ver" @keydown="teclaPestanas($event)">
+        {%- set vistas = [('todos', 'Todos')] + ([('deben', 'Deben')] if permisos.cartera else []) + [('sin_telefono', 'Sin teléfono')] %}
+        {%- for clave, texto in vistas %}
+        <button class="pestana" type="button" role="tab" id="cl-pestana-{{ clave }}" aria-controls="cl-panel"
+                :aria-selected="filtro === '{{ clave }}' ? 'true' : 'false'" :tabindex="filtro === '{{ clave }}' ? 0 : -1" @click="elegirFiltro('{{ clave }}')">
+          <span class="pestana-nombre" data-t="{{ texto }}"><span>{{ texto }}</span></span><span class="cuenta" x-text="conteo('{{ clave }}')"></span>
+        </button>
+        {%- endfor %}
+      </div>
+      <div class="cl-barra-fin">
+        <span class="cl-actualizando" x-show="carga.lento && datos" x-cloak><span class="giro" aria-hidden="true"></span>Actualizando…</span>
+        <div class="entrada-grupo cl-buscar">
+          {{- icono('buscar') }}
+          <input class="entrada entrada-s" id="cl-buscar" type="text" x-ref="buscar" x-model="texto" maxlength="100"
+                 placeholder="Nombre, documento, teléfono o guía" aria-label="Buscar un cliente por nombre, documento, teléfono o guía" autocomplete="off"
+                 spellcheck="false" enterkeyhint="search" @keydown.escape="borrarTexto($event)" @keydown.enter.prevent="enterEnBusqueda()"
+                 @keydown.down.prevent="primeroDeLaLista()">
+          <span class="sufijo">
+            <button class="btn btn-texto btn-icono btn-s" type="button" aria-label="Borrar la búsqueda" title="Borrar la búsqueda (Esc)"
+                    x-show="texto" x-cloak @click="borrarBusqueda()">{{ icono('cerrar') }}</button>
+            <span class="tecla" x-show="!texto">F3</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cl-zona" id="cl-panel" role="tabpanel" :aria-labelledby="'cl-pestana-' + filtro">
+      <template x-if="carga.lento && !datos">
+        <div>
+          {{ cargando('Cargando los clientes…') }}
+          <table class="tabla tabla-compacta tabla-cargando cl-huesos" aria-hidden="true">
+            <tbody>
+              {%- for i in range(8) %}
+              <tr><td><span class="hueso"></span></td><td><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td></tr>
+              {%- endfor %}
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template x-if="carga.error && !datos">
+        <div class="fallo" role="alert">
+          {{- icono('error') }}
+          <div>
+            <h3>No se pudo cargar la lista de clientes</h3>
+            <p x-text="carga.error"></p>
+            <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargar()">{{ icono('refrescar') }}Reintentar</button></div>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="datos && !filas().length">
+        <div class="vacio cl-vacio">
+          {{- icono('clientes') }}
+          <h3 x-text="tituloVacio()"></h3>
+          <p x-text="textoVacio()"></p>
+          <div class="vacio-acciones">
+            <button class="btn btn-secundario" type="button" x-show="q && !qEsGuia()" @click="abrirNuevo(q)">{{ icono('mas') }}<span x-text="'Crear «' + q + '»'"></span></button>
+            {%- if permisos.movimientos %}
+            <a class="btn btn-secundario" x-show="q && qEsGuia() && filtro === 'todos'" :href="'/movimientos?todas=1&q=' + encodeURIComponent(q)">{{ icono('buscar') }}Buscar la guía en Movimientos</a>
+            {%- endif %}
+            <button class="btn btn-secundario" type="button" x-show="filtro !== 'todos'" @click="elegirFiltro('todos')">Ver todos los clientes</button>
+            <button class="btn btn-texto" type="button" x-show="q" @click="borrarBusqueda()">Borrar la búsqueda</button>
+            <button class="btn btn-secundario" type="button" x-show="!q && filtro === 'todos'" @click="abrirNuevo()">{{ icono('mas') }}Nuevo cliente</button>
+          </div>
+        </div>
+      </template>
+
+      <div class="desplaza cl-tabla" x-ref="tabla" tabindex="0" role="region" aria-label="Clientes"
+           x-show="datos && filas().length" x-cloak :class="{ 'es-cargando': carga.cargando }" @keydown="teclaTabla($event)">
+        <table class="tabla tabla-fija tabla-compacta cl-clientes{{ ' con-saldos' if permisos.cartera }}">
+          <thead>
+            <tr>
+              <th scope="col" class="cl-c-nombre" :aria-sort="ordenDe('nombre')"><button class="cl-orden" type="button" @click="ordenarPor('nombre')" title="Ordenar por nombre">Cliente{{ icono('abajo', 'cl-baja') }}{{ icono('arriba', 'cl-sube') }}</button></th>
+              <th scope="col" class="cl-c-doc">Documento</th>
+              <th scope="col" class="cl-c-tel">Teléfono</th>
+              <th scope="col" class="cifra cl-c-mov" :aria-sort="ordenDe('movimientos')"><button class="cl-orden" type="button" @click="ordenarPor('movimientos')" title="Ordenar por cantidad de movimientos, de más a menos">{{ icono('abajo', 'cl-baja') }}{{ icono('arriba', 'cl-sube') }}Movimientos</button></th>
+              <th scope="col" class="cl-c-ultimo" :aria-sort="ordenDe('ultimo')"><button class="cl-orden" type="button" @click="ordenarPor('ultimo')" title="Ordenar por el último movimiento, del más reciente al más antiguo">Último movimiento{{ icono('abajo', 'cl-baja') }}{{ icono('arriba', 'cl-sube') }}</button></th>
+              {%- if permisos.cartera %}
+              <th scope="col" class="cifra cl-c-debe" :aria-sort="ordenDe('deuda')"><button class="cl-orden" type="button" @click="ordenarPor('deuda')" title="Ordenar por lo que debe, de más a menos">{{ icono('abajo', 'cl-baja') }}{{ icono('arriba', 'cl-sube') }}Debe</button></th>
+              {%- endif %}
+              <th scope="col" class="cifra cl-c-sop"><span class="cl-sop-titulo" title="Soportes guardados">{{ icono('clip') }}<span class="oculto-visual">Soportes</span></span></th>
+            </tr>
+          </thead>
+          <tbody x-ref="cuerpo">
+            <template x-for="c in filas()" :key="c.id">
+              <tr tabindex="-1" :data-id="c.id" :class="{ 'es-elegida': elegido === c.id, 'fila-nueva': c.id === nuevoId }"
+                  :aria-selected="elegido === c.id ? 'true' : 'false'" :title="tituloFila(c)" @click="elegir(c.id)">
+                <td class="corta cl-c-nombre"><span class="cl-nombre-texto"><span x-resaltado="[c.nombre, q]"></span><span class="gris" x-show="c.tipo !== 'cliente'" x-text="' · ' + nombreTipo(c.tipo)"></span><span class="gris" x-show="porGuia(c.id)" x-text="' · tiene esa guía'"></span></span></td>
+                <td class="corta num cl-c-doc"><span x-resaltado="[c.documento || '', q]"></span></td>
+                <td class="corta num cl-c-tel"><span x-resaltado="[c.telefono || '', q]"></span></td>
+                <td class="cifra cl-c-mov" x-text="c.movimientos ? numero(c.movimientos) : ''"></td>
+                <td class="num cl-c-ultimo" x-text="fechaCorta(c.ultimo)"></td>
+                {%- if permisos.cartera %}
+                <td class="cifra cl-c-debe"><span x-show="c.deuda" x-pesos="c.deuda"></span></td>
+                {%- endif %}
+                <td class="cifra cl-c-sop"><span class="cl-sop" x-show="c.documentos" x-text="c.documentos ? numero(c.documentos) : ''"></span></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {#- Pie: cuántos hay y las páginas (CL1) #}
+    <nav class="paginacion cl-paginacion" aria-label="Páginas de clientes" x-show="datos && filas().length" x-cloak>
+      <span class="cl-rango" aria-live="polite" x-text="textoRango()"></span>
+      <div class="paginas" x-show="datos && datos.paginas > 1">
+        <button class="pag" type="button" aria-label="Página anterior" :disabled="pagina <= 1" @click="irA(pagina - 1)">{{ icono('anterior') }}</button>
+        <template x-for="p in listaPaginas()" :key="p.clave">
+          <span class="cl-pag">
+            <span class="hueco" aria-hidden="true" x-show="p.hueco">…</span>
+            <button class="pag" type="button" x-show="!p.hueco" x-text="p.n" :aria-label="'Página ' + p.n"
+                    :aria-current="p.n === pagina ? 'page' : null" @click="irA(p.n)"></button>
+          </span>
+        </template>
+        <button class="pag" type="button" aria-label="Página siguiente" :disabled="!datos || pagina >= datos.paginas" @click="irA(pagina + 1)">{{ icono('siguiente') }}</button>
+      </div>
+    </nav>
+  </section>
+
+  {#- ============================================================================== el cliente elegido (CL6) #}
+  <aside class="hoja detalle cl-detalle" aria-labelledby="cl-d-titulo" @keydown.escape="escDetalle($event)">
+    <template x-if="elegido === null">
+      <div class="vacio cl-d-vacio">
+        {{- icono('clientes') }}
+        <h2 class="cl-d-vacio-titulo" id="cl-d-titulo">Elija un cliente</h2>
+        <p>Haga clic en un cliente de la lista para ver sus datos, lo que debe, sus últimos movimientos y sus soportes.</p>
+      </div>
+    </template>
+
+    <template x-if="elegido !== null">
+      <div class="cl-d">
+        <div class="detalle-cabeza">
+          <h2 id="cl-d-titulo"><span x-text="nombreElegido()"></span><small x-text="notaElegido()"></small></h2>
+          {{ boton_icono('cerrar', 'Cerrar el cliente', atributos={'@click': 'cerrarDetalle()'}) }}
+        </div>
+
+        <div class="detalle-cuerpo cl-d-cuerpo">
+          <template x-if="cargaFicha.lento && !ficha">{{ cargando('Cargando el cliente…') }}</template>
+          <template x-if="cargaFicha.error && !ficha">
+            <div class="fallo" role="alert">
+              {{- icono('error') }}
+              <div>
+                <h3>No se pudo cargar el cliente</h3>
+                <p x-text="cargaFicha.error"></p>
+                <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargarFicha()">{{ icono('refrescar') }}Reintentar</button></div>
+              </div>
+            </div>
+          </template>
+          <template x-if="ficha && ficha.noExiste">
+            <div class="vacio">
+              {{- icono('info') }}
+              <h3>Este cliente ya no está</h3>
+              <p>Se unificó con otro nombre o se borró. Búsquelo en la lista.</p>
+              <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cerrarDetalle()">Volver a la lista</button></div>
+            </div>
+          </template>
+
+          <template x-if="tercero()">
+            <div class="cl-d-contenido">
+              {#- ¿Es el mismo que otro? (CL2) #}
+              <div class="aviso aviso-alerta cl-parecido" role="status" x-show="ficha.parecidos.length">
+                {{- icono('alerta') }}
+                <div class="aviso-cuerpo">
+                  <p><strong>Puede estar repetido</strong></p>
+                  <p class="nota" x-text="textoParecidos()"></p>
+                </div>
+                {%- if es_admin %}
+                <div class="aviso-acciones"><button class="btn btn-secundario btn-s" type="button" @click="abrirUnificar(true)">Revisar</button></div>
+                {%- endif %}
+              </div>
+
+              {#- Datos: teléfono y documento se cambian aquí mismo #}
+              <section class="cl-d-seccion cl-d-datos" aria-labelledby="cl-d-datos">
+                <h3 class="oculto-visual" id="cl-d-datos">Datos</h3>
+                <dl class="cl-ficha">
+                  <template x-for="campo in ['telefono', 'documento']" :key="campo">
+                    <div class="cl-dato" :class="{ 'es-editando': editando === campo }">
+                      <dt x-text="campo === 'telefono' ? 'Teléfono' : 'Documento'"></dt>
+                      <dd>
+                        <template x-if="editando !== campo">
+                          <span class="cl-dato-valor">
+                            <span :class="{ 'gris': !tercero()[campo] }" x-text="tercero()[campo] || (campo === 'telefono' ? 'Sin teléfono' : 'Sin documento')"></span>
+                            <button class="btn btn-texto btn-icono btn-s" type="button" @click="editar(campo)"
+                                    :aria-label="campo === 'telefono' ? 'Cambiar el teléfono' : 'Cambiar el documento'"
+                                    :title="campo === 'telefono' ? 'Cambiar el teléfono' : 'Cambiar el documento'">{{ icono('lapiz') }}</button>
+                          </span>
+                        </template>
+                        <template x-if="editando === campo">
+                          <span class="cl-dato-editar">
+                            <input class="entrada entrada-s num" type="text" x-model="valorEdicion" :maxlength="campo === 'telefono' ? 40 : 30" autocomplete="off" spellcheck="false"
+                                   :aria-label="campo === 'telefono' ? 'Teléfono' : 'Documento'" x-init="$nextTick(() => { $el.focus(); $el.select(); })"
+                                   :aria-invalid="errorDato ? 'true' : null" @keydown.enter.prevent="guardarDato()" @keydown.escape.stop.prevent="cancelarDato()">
+                            <button class="btn btn-secundario btn-s" type="button" @click="guardarDato()" :disabled="guardandoDato">Guardar</button>
+                            <button class="btn btn-texto btn-icono btn-s" type="button" aria-label="Cancelar" title="Cancelar (Esc)" @click="cancelarDato()">{{ icono('cerrar') }}</button>
+                          </span>
+                        </template>
+                      </dd>
+                    </div>
+                  </template>
+                  <div class="cl-dato">
+                    <dt>Correo</dt>
+                    <dd><span class="cl-dato-texto" :class="{ 'gris': !tercero().correo }" x-text="tercero().correo || 'Sin correo'"></span></dd>
+                  </div>
+                  <div class="cl-dato">
+                    <dt>Dirección</dt>
+                    <dd><span class="cl-dato-texto" :class="{ 'gris': !tercero().direccion }" x-text="tercero().direccion || 'Sin dirección'" :title="tercero().direccion || ''"></span></dd>
+                  </div>
+                  <div class="cl-dato cl-dato-notas" x-show="tercero().notas">
+                    <dt>Notas</dt>
+                    <dd x-text="tercero().notas"></dd>
+                  </div>
+                </dl>
+                <p class="campo-error" role="alert" x-show="errorDato" x-cloak>{{ icono('error') }}<span x-text="errorDato"></span></p>
+                <div class="cl-reporte" x-show="propuestaReporte()" x-cloak>
+                  <p><span class="gris">El reporte de Certipostal trae</span> <span x-text="propuestaReporte()"></span></p>
+                  <button class="btn btn-texto btn-s" type="button" @click="traerDelReporte()" :disabled="trayendo">{{ icono('importar') }}Traer del reporte de Certipostal</button>
+                </div>
+              </section>
+
+              {#- Lo que debe #}
+              <section class="cl-d-seccion" aria-labelledby="cl-d-cartera">
+                <div class="cl-d-seccion-cabeza">
+                  <h3 id="cl-d-cartera">Cartera</h3>
+                  <a class="btn btn-texto btn-s" :href="'/cartera?cliente=' + elegido">Ver en Cartera{{ icono('siguiente') }}</a>
+                </div>
+                <template x-if="ficha.deuda.valor > 0">
+                  <div class="cl-debe">
+                    <p class="cl-debe-cifra"><span class="gris">Debe</span> <strong><span x-pesos="ficha.deuda.valor"></span></strong></p>
+                    <p class="nota" x-text="textoDeuda()"></p>
+                  </div>
+                </template>
+                <template x-if="!(ficha.deuda.valor > 0)">
+                  <p class="nota cl-d-nada">No debe nada.</p>
+                </template>
+              </section>
+
+              {#- Últimos movimientos #}
+              <section class="cl-d-seccion" aria-labelledby="cl-d-movs">
+                <div class="cl-d-seccion-cabeza">
+                  <h3 id="cl-d-movs">Movimientos <span class="cuenta" x-text="numero(ficha.movimientos)"></span></h3>
+                  {%- if permisos.movimientos %}
+                  <a class="btn btn-texto btn-s" x-show="ficha.movimientos" :href="'/movimientos?tercero_id=' + elegido">Ver todos{{ icono('siguiente') }}</a>
+                  {%- endif %}
+                </div>
+                <template x-if="!ficha.movimientos">
+                  <p class="nota cl-d-nada">Todavía no tiene movimientos.</p>
+                </template>
+                {%- if permisos.movimientos %}
+                <template x-if="ficha.ultimos && ficha.ultimos.length">
+                  <ul class="cl-movs" aria-label="Últimos movimientos">
+                    <template x-for="m in ficha.ultimos" :key="m.id">
+                      <li>
+                        <button class="cl-mov" type="button" @click="editarMovimiento({ id: m.id })" :title="'Abrir el movimiento' + (m.anulado ? ' (anulado)' : '')"
+                                :class="{ 'es-anulado': m.anulado }">
+                          <span class="cl-mov-fecha num" x-text="fechaCorta(m.fecha)"></span>
+                          <span class="cl-mov-texto"><span :class="claseTipo(m)" x-text="m.anulado ? 'Anulado' : etiquetaTipo(m)"></span><small x-text="detalleMov(m)"></small></span>
+                          <span class="cifra cl-mov-valor"><span x-pesos="m.valor"></span></span>
+                        </button>
+                      </li>
+                    </template>
+                  </ul>
+                </template>
+                <p class="nota" x-show="ficha.ultimos && ficha.movimientos > ficha.ultimos.length" x-text="'Los ' + ficha.ultimos.length + ' más recientes.'"></p>
+                {%- else %}
+                <p class="nota" x-show="ficha.movimientos" x-text="textoUltimo()"></p>
+                {%- endif %}
+              </section>
+
+              {#- Soportes (CL5) #}
+              <section class="cl-d-seccion" aria-labelledby="cl-d-sop">
+                <div class="cl-d-seccion-cabeza">
+                  <h3 id="cl-d-sop">Soportes <span class="cuenta" x-text="numero(ficha.documentos)"></span></h3>
+                  <button class="btn btn-texto btn-s" type="button" @click="verSoportes()">{{ icono('clip') }}<span x-text="ficha.documentos ? 'Ver los soportes' : 'Agregar un soporte'"></span></button>
+                </div>
+                <p class="nota cl-d-nada" x-show="!ficha.documentos">RUT, cédula, contratos o cualquier papel del cliente: se guardan aquí.</p>
+              </section>
+            </div>
+          </template>
+        </div>
+
+        <div class="detalle-pie cl-d-pie" x-show="tercero()" x-cloak>
+          {%- if es_admin %}
+          {#- Lo de la administración, aparte: unificar (CL7) y borrar (CL3, solo sin movimientos ni soportes) #}
+          <div class="ancla-menu cl-d-mas" x-data="menuDesplegable" @keydown.escape.stop="cerrar(true)" @click.outside="cerrar(false)">
+            <button class="btn btn-texto" type="button" x-ref="boton" id="cl-d-mas-boton" aria-haspopup="menu" aria-controls="cl-d-mas-menu"
+                    :aria-expanded="abierto ? 'true' : 'false'" @click="alternar()" @keydown.down.prevent="abrir()" @keydown.up.prevent="abrir()">{{ icono('mas-opciones') }}Más</button>
+            <div class="menu" id="cl-d-mas-menu" role="menu" aria-labelledby="cl-d-mas-boton" x-ref="menu" x-show="abierto" x-cloak
+                 @keydown.down.prevent="mover(1)" @keydown.up.prevent="mover(-1)" @keydown.home.prevent="primero()" @keydown.end.prevent="ultimo()" @keydown.tab="cerrar(false)">
+              <button class="menu-opcion" role="menuitem" type="button" @click="cerrar(true); abrirUnificar(false)">{{ icono('clientes') }}Unificar con otro nombre…</button>
+              <button class="menu-opcion es-peligro" role="menuitem" type="button" :aria-disabled="ficha && ficha.borrable ? null : 'true'"
+                      :title="ficha && !ficha.borrable ? 'Solo se borra un cliente sin movimientos ni soportes. Si está repetido, unifíquelo.' : ''"
+                      @click="if (ficha && ficha.borrable) { cerrar(true); borrar(); }">{{ icono('papelera') }}Borrar cliente…<span class="fin" x-show="ficha && !ficha.borrable" x-text="textoNoBorrable()"></span></button>
+            </div>
+          </div>
+          {%- endif %}
+          <div class="fin">
+            <button class="btn btn-secundario" type="button" @click="abrirEditar()">{{ icono('lapiz') }}Editar datos</button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </aside>
+
+  {#- ======================================================================== Nuevo cliente / Editar datos #}
+  {#- En los tres cuadros, un doble clic en el botón que los abre no los cierra ni les quita el foco (cierreSinDobleClic) #}
+  <div class="velo" hidden x-dialogo="edAbierto" x-dialogo:cambios="edCambios()" x-dialogo:foco="$refs.edNombre"
+       x-dialogo:opciones="{ cerrar: cierreSinDobleClic('edAbierto') }" @mousedown.self.prevent="">
+    <div class="dialogo cl-ed" aria-labelledby="cl-ed-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="cl-ed-titulo"><span x-text="ed.id ? 'Editar datos' : 'Nuevo cliente'">Nuevo cliente</span><small x-text="ed.id ? ed.nombreAntes : 'Solo el nombre es obligatorio.'"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario formulario-2">
+          <div class="campo todo">
+            <label for="cl-ed-nombre">Nombre</label>
+            <input class="entrada" id="cl-ed-nombre" type="text" x-ref="edNombre" x-model="ed.nombre" maxlength="120" autocomplete="off" spellcheck="false"
+                   :aria-invalid="ed.errorCampo === 'nombre' ? 'true' : null" aria-describedby="cl-ed-nombre-nota">
+            <div id="cl-ed-nombre-nota">
+              <p class="campo-error" x-show="ed.errorCampo === 'nombre'" x-cloak>{{ icono('error') }}<span x-text="ed.error"></span></p>
+              <div class="cl-ed-parecidos" x-show="parecidosNuevo.length && ed.errorCampo !== 'nombre'" x-cloak>
+                <p class="campo-ayuda" x-text="parecidosNuevo.length === 1 ? 'Ya hay un cliente con un nombre parecido. Si es él, ábralo en vez de crear otro:' : 'Ya hay clientes con un nombre parecido. Si es uno de ellos, ábralo en vez de crear otro:'"></p>
+                <ul>
+                  <template x-for="p in parecidosNuevo" :key="p.id">
+                    <li><button class="btn btn-texto btn-s" type="button" @click="abrirExistente(p.id)">{{ icono('clientes') }}<span x-text="p.nombre"></span><span class="gris" x-show="p.documento" x-text="' · ' + (p.documento || '')"></span></button></li>
+                  </template>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="cl-ed-tipo">Tipo</label>
+            <select class="entrada" id="cl-ed-tipo" x-model="ed.tipo">
+              <option value="cliente">Cliente</option>
+              <option value="proveedor">Proveedor</option>
+              <option value="empleado">Empleado</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="cl-ed-documento">Cédula o NIT <span class="opcional">opcional</span></label>
+            <input class="entrada num" id="cl-ed-documento" type="text" x-model="ed.documento" maxlength="30" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="campo">
+            <label for="cl-ed-telefono">Teléfono <span class="opcional">opcional</span></label>
+            <input class="entrada num" id="cl-ed-telefono" type="tel" x-model="ed.telefono" maxlength="40" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="cl-ed-correo">Correo <span class="opcional">opcional</span></label>
+            <input class="entrada" id="cl-ed-correo" type="email" x-model="ed.correo" maxlength="120" autocomplete="off" spellcheck="false"
+                   :aria-invalid="ed.errorCampo === 'correo' ? 'true' : null" aria-describedby="cl-ed-correo-error">
+            <p class="campo-error" id="cl-ed-correo-error" x-show="ed.errorCampo === 'correo'" x-cloak>{{ icono('error') }}<span x-text="ed.error"></span></p>
+          </div>
+          <div class="campo todo">
+            <label for="cl-ed-direccion">Dirección <span class="opcional">opcional</span></label>
+            <input class="entrada" id="cl-ed-direccion" type="text" x-model="ed.direccion" maxlength="200" autocomplete="off">
+          </div>
+          <div class="campo todo">
+            <label for="cl-ed-notas">Notas <span class="opcional">opcional</span></label>
+            <textarea class="entrada cl-ed-notas" id="cl-ed-notas" x-model="ed.notas" maxlength="1000" rows="3" placeholder="Por ejemplo: paga los viernes por Nequi"></textarea>
+          </div>
+        </div>
+        <p class="campo-error cl-ed-error" role="alert" x-show="ed.error && !ed.errorCampo" x-cloak>{{ icono('error') }}<span x-text="ed.error"></span></p>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" data-principal @click="guardarEdicion()" :disabled="ed.enviando"
+                :class="{ 'es-cargando': ed.enviando }"><span class="giro" aria-hidden="true" x-show="ed.enviando"></span><span x-text="ed.id ? 'Guardar cambios' : 'Crear cliente'">Crear cliente</span><span class="tecla">Enter</span></button>
+      </div>
+    </div>
+  </div>
+
+  {%- if es_admin %}
+  {#- ============================================================================ Posibles repetidos (CL2, CL7) #}
+  <div class="velo" hidden x-dialogo="repAbierto" x-dialogo:opciones="{ cerrar: cierreSinDobleClic('repAbierto') }"
+       @mousedown.self.prevent="">
+    <div class="dialogo dialogo-ancho cl-rep" aria-labelledby="cl-rep-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="cl-rep-titulo">Posibles repetidos<small x-text="notaRepetidos()"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo cl-rep-cuerpo">
+        <p class="cl-rep-intro">Nombres parecidos que pueden ser el mismo cliente escrito de varias formas. Elija el nombre que se conserva y unifique: los movimientos, lo que debe y los soportes de los demás pasan a ese nombre, con el teléfono, el documento y las notas que le falten.</p>
+        <template x-if="rep.carga.lento && !rep.datos">{{ cargando('Buscando nombres parecidos…') }}</template>
+        <template x-if="rep.carga.error && !rep.datos">
+          <div class="fallo" role="alert">{{ icono('error') }}<div><h3>No se pudieron buscar los nombres parecidos</h3><p x-text="rep.carga.error"></p>
+            <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargarRepetidos()">{{ icono('refrescar') }}Reintentar</button></div></div></div>
+        </template>
+        <template x-if="rep.datos && !gruposVisibles().length">
+          <div class="vacio">{{ icono('bien') }}<h3>No hay nombres parecidos por revisar</h3>
+            <p x-text="nOcultos() ? 'Los que marcó como «No son el mismo» están guardados aparte.' : 'Cada cliente aparece con un solo nombre.'"></p></div>
+        </template>
+        <template x-if="rep.datos && gruposVisibles().length">
+          <table class="tabla tabla-compacta cl-tabla-rep">
+            <thead><tr><th scope="col" class="cl-r-marca"><span class="oculto-visual">Conservar</span></th><th scope="col">Nombre (elija el que se conserva)</th><th scope="col" class="cl-r-datos">Documento y teléfono</th><th scope="col" class="cifra cl-r-n">Movimientos</th><th scope="col" class="cifra cl-r-valor">Debe</th></tr></thead>
+            <template x-for="gr in gruposVisibles()" :key="gr.clave">
+              <tbody class="cl-grupo">
+                <template x-for="c in gr.clientes" :key="c.id">
+                  <tr @click="rep.conservar[gr.clave] = c.id">
+                    <td class="cl-r-marca"><label class="casilla" @click.stop><input type="radio" :name="'cl-conservar-' + gr.clave" :checked="conservarDe(gr) === c.id"
+                        @change="rep.conservar[gr.clave] = c.id" :aria-label="'Conservar «' + c.nombre + '»'"></label></td>
+                    <td class="corta" :title="c.nombre"><span x-text="c.nombre"></span><span class="gris" x-show="conservarDe(gr) === c.id"> · se conserva</span></td>
+                    <td class="corta gris" x-text="[c.documento, c.telefono].filter(Boolean).join(' · ') || 'Sin datos'"></td>
+                    <td class="cifra" x-text="numero(c.movimientos)"></td>
+                    <td class="cifra"><span x-show="c.deuda" x-pesos="c.deuda"></span></td>
+                  </tr>
+                </template>
+                <tr class="cl-grupo-pie">
+                  <td></td>
+                  <td colspan="4">
+                    <button class="btn btn-secundario btn-s" type="button" @click="unificarGrupo(gr)" :disabled="!!rep.enviando"
+                            :class="{ 'es-cargando': rep.enviando === gr.clave }"><span class="giro" aria-hidden="true" x-show="rep.enviando === gr.clave"></span><span x-text="'Unificar en «' + nombreConservar(gr) + '»'"></span></button>
+                    <button class="btn btn-texto btn-s" type="button" @click="noSonElMismo(gr)">No son el mismo</button>
+                  </td>
+                </tr>
+              </tbody>
+            </template>
+          </table>
+        </template>
+      </div>
+      <div class="dialogo-pie">
+        <button class="btn btn-texto izq" type="button" x-show="nOcultos()" x-cloak @click="mostrarOcultos()" x-text="'Volver a mostrar ' + plural(nOcultos(), 'grupo', 'grupos')"></button>
+        {{ boton('Cerrar', 'secundario', atributos={'data-cerrar': ''}) }}
+      </div>
+    </div>
+  </div>
+
+  {#- =================================================================== Unificar con otro nombre (CL7, SER-16) #}
+  <div class="velo" hidden x-dialogo="uniAbierto" x-dialogo:foco="$refs.uniBuscar" x-dialogo:cambios="uni.grupo.length > 1 && !uni.enviando"
+       x-dialogo:opciones="{ cerrar: cierreSinDobleClic('uniAbierto') }" @mousedown.self.prevent="">
+    <div class="dialogo cl-uni" aria-labelledby="cl-uni-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="cl-uni-titulo">Unificar con otro nombre<small x-text="uni.grupo.length ? uni.grupo[0].nombre : ''"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <p class="cl-uni-intro">Junte en un solo cliente los nombres que son la misma persona. Elija el que se conserva: lo de los demás pasa a ese nombre.</p>
+        <table class="tabla tabla-compacta cl-tabla-uni" aria-label="Nombres que se unifican">
+          <thead><tr><th scope="col" class="cl-r-marca"><span class="oculto-visual">Conservar</span></th><th scope="col">Nombre</th><th scope="col" class="cifra cl-r-n">Movimientos</th><th scope="col" class="cifra cl-r-valor">Debe</th><th scope="col" class="cl-r-quitar"><span class="oculto-visual">Quitar</span></th></tr></thead>
+          <tbody>
+            <template x-for="c in uni.grupo" :key="c.id">
+              <tr @click="uni.conservar = c.id">
+                <td class="cl-r-marca"><label class="casilla" @click.stop><input type="radio" name="cl-uni-conservar" :checked="uni.conservar === c.id"
+                    @change="uni.conservar = c.id" :aria-label="'Conservar «' + c.nombre + '»'"></label></td>
+                <td class="corta" :title="c.nombre"><span x-text="c.nombre"></span><span class="gris" x-show="uni.conservar === c.id"> · se conserva</span></td>
+                <td class="cifra" x-text="numero(c.movimientos)"></td>
+                <td class="cifra"><span x-show="c.deuda" x-pesos="c.deuda"></span></td>
+                <td class="cl-r-quitar"><button class="btn btn-texto btn-icono btn-s" type="button" x-show="c.id !== uni.base" @click.stop="quitarDeUnificar(c.id)"
+                        :aria-label="'Quitar «' + c.nombre + '»'" :title="'Quitar «' + c.nombre + '»'">{{ icono('cerrar') }}</button></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <div class="campo cl-uni-buscar">
+          <label for="cl-uni-q">Agregar otro nombre</label>
+          <div class="entrada-grupo">
+            {{- icono('buscar') }}
+            <input class="entrada" id="cl-uni-q" type="text" x-ref="uniBuscar" x-model="uni.q" maxlength="100" autocomplete="off" spellcheck="false"
+                   placeholder="Escriba el otro nombre, el documento o el teléfono" aria-describedby="cl-uni-q-nota" @keydown.enter.prevent="agregarPrimero()">
+          </div>
+          <p class="campo-ayuda" id="cl-uni-q-nota" x-show="!uni.resultados.length" x-text="notaBusquedaUnificar()"></p>
+          <ul class="cl-uni-resultados" x-show="uni.resultados.length" x-cloak aria-label="Nombres encontrados">
+            <template x-for="r in uni.resultados" :key="r.id">
+              <li><button class="btn btn-texto btn-s" type="button" @click="agregarAUnificar(r)">{{ icono('mas') }}<span x-text="r.nombre"></span><span class="gris" x-text="' · ' + plural(r.movimientos, 'movimiento', 'movimientos')"></span></button></li>
+            </template>
+          </ul>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" @click="unificarManual()" :disabled="uni.enviando || uni.grupo.length < 2"
+                :class="{ 'es-cargando': uni.enviando }"><span class="giro" aria-hidden="true" x-show="uni.enviando"></span><span x-text="textoBotonUnificar()">Unificar</span></button>
+      </div>
+    </div>
+  </div>
+  {%- endif %}
+</div>
+{% endblock %}

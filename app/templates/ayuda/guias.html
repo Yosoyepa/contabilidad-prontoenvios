@@ -1,0 +1,23 @@
+{#- Ayuda · Buscar guía (la pantalla). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+<p>Buscar guía responde en una sola hoja qué pasó con una guía: qué día se registró, por cuánto, con qué forma de pago
+  y qué dice el reporte de Certipostal.</p>
+<ol>
+  <li>Pase la pistola por la guía, aunque el cursor no esté en el campo, o escriba el número y presione
+    {{ tecla('Enter') }}.</li>
+  <li>A la izquierda está lo registrado en la caja; a la derecha, lo que dice el reporte de Certipostal.</li>
+  <li>Según el caso, la hoja ofrece «Ir a la caja de ese día», «Registrar el pago» o «Registrar en la caja de
+    hoy».</li>
+</ol>
+<p class="nota">Con tres letras o más busca por remitente, destinatario o cliente. Si el número no aparece, la hoja
+  muestra las guías parecidas: puede ser un error al escribirlo.</p>
+{{ teclas([
+  ('F2', 'Escribir otra guía'),
+  ('Enter', 'Buscar lo escrito'),
+], registro='pantalla') }}
+{%- if not (panel and tema == 'guias') %}
+<p>{{ ir('/guias', 'Ir a Buscar guía') }}</p>
+{%- endif %}
+{%- endblock -%}

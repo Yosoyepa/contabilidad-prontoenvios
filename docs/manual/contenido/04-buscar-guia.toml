@@ -1,0 +1,312 @@
+# Capítulo 4 (PLAN.md, 5): el buscador de la barra de arriba (4.1, de la muestra), la pantalla Buscar guía (4.2) y la
+# comparación de la caja con el reporte de Certipostal (4.3 y 4.4). Datos D3 (una guía a crédito sin pagar), D2 (un día
+# sin cerrar, sin comparar) y D4 (el reporte de hoy, ya comparado). Las figuras del cuadro de comparar no hacen clic en
+# los botones que guardan.
+clave = "buscar-guia"
+parte = "dia-a-dia"
+titulo = "Buscar una guía y comparar con el reporte de Certipostal"
+orden = 4
+quien = "El cajero y la administradora"
+resumen = """Encontrar una guía, un cliente o un movimiento desde cualquier pantalla y comparar la caja con el reporte \
+de Certipostal."""
+
+[[tema]]
+id = "buscar"
+titulo = "Buscar cualquier cosa con Ctrl+B"
+para_que = """El buscador de la barra de arriba encuentra guías, clientes, movimientos y días desde cualquier pantalla, \
+sin salir de lo que está haciendo."""
+donde = "La barra de arriba, en todas las pantallas"
+
+# La lista del buscador con la guía escrita a medias. Detrás de la lista, la pantalla en blanco y oculta (sin la franja
+# del fondo); el menú y el resto de la barra no se muestran.
+[[tema.figura]]
+id = "buscador-guia"
+pantalla = "/ayuda"
+acciones = [
+  { js = """const s = document.createElement('style'); \
+s.textContent = 'html,body,.pagina{background:#fff!important}'; document.head.appendChild(s);""" },
+  { tecla = "Ctrl+B" },
+  { escribir = "{guia_corta}" },
+  { esperar = ".buscador-lista .resultado" },
+  { pausa = 0.4 },
+]
+foco = true
+recorte = "#buscador-lista"
+margen = [14, 76, 16, 44]         # a la izquierda, lugar para los números; a la derecha, para la tecla Enter
+ocultar = [".pagina-interior", ".superior-datos", ".lateral"]
+leyenda = "El buscador con las últimas cifras de una guía y lo que encontró."
+
+[[tema.figura.marca]]
+en = ".buscador input"
+tipo = "tecla"
+tecla = "Ctrl+B"
+numero = 1
+
+[[tema.figura.marca]]
+en = ".buscador input"
+tipo = "escribir"
+numero = 2
+lado = "junto"                    # dentro del campo, junto a lo escrito (el 1 va a la izquierda del mismo campo)
+
+# La punta, en el espacio libre del renglón, entre la guía y el valor: así la flecha queda entera dentro del renglón
+# y no se acerca al enlace del pie de la lista
+[[tema.figura.marca]]
+en = ".buscador-lista .resultado"
+tipo = "clic"
+numero = 3
+punta = [0.45, 0.3]
+
+[[tema.figura.marca]]
+en = ".buscador-lista .resultado"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en el buscador o presione [[Ctrl+B]].",
+  """Escriba una guía, un cliente, un valor o una fecha. De la guía bastan 4 cifras seguidas; no hacen falta tildes \
+ni mayúsculas.""",
+  "Haga clic en el resultado o presione la tecla [[Enter]].",
+]
+figura = "buscador-guia"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Se abre la pantalla donde está lo que buscó: un movimiento, en la caja de su día; un cliente, en **Cartera**; \
+una guía del reporte, en **Buscar guía**; una fecha, en la caja de ese día. Con [[↓]] y [[↑]] se marca otro resultado.
+
+Al pie de la lista, **Ver el movimiento en Movimientos** (o **Ver los 12 movimientos**, si son varios) los muestra \
+todos, de todas las fechas. La tecla [[Esc]] cierra la lista; otra vez, borra lo escrito.
+
+Si el cajero no tiene la casilla **Movimientos de otros días**, encuentra solo los movimientos de hoy y los que él \
+registró, y no ve ese enlace."""
+
+# Si una guía no aparece: lo dice el capítulo 17 (Problemas frecuentes, «Al buscar»), con una referencia a esta sección.
+[[tema.bloque]]
+consejo = """Fuera de **Caja del día** y sin estar escribiendo en un campo, pase la pistola por la guía: en \
+**Buscar guía**, **Movimientos**, **Cartera** y **Clientes** el programa la busca en esa pantalla; en las demás, abre \
+el buscador."""
+
+# ------------------------------------------------------------------------------------------ 4.2 Buscar una guía
+[[tema]]
+id = "buscar-una-guia"
+titulo = "Buscar una guía"
+para_que = """**Buscar guía** dice qué pasó con una guía: si está registrada en la caja, si es un crédito sin pagar o \
+si está solo en el reporte de Certipostal. Sirve cuando un cliente pregunta por un envío o por lo que pagó."""
+donde = "((Buscar guía))"
+
+# La hoja de Buscar guía angostada a 860 px (el programa la acomoda como en una ventana más angosta; no cambia ningún
+# texto), con una guía vendida a crédito y sin pagar (D3)
+[[tema.figura]]
+id = "04-guia-resultado"
+pantalla = "/guias?g={guia_credito}"
+acciones = [
+  { esperar = ".gu-titulo" },
+  { js = "document.querySelector('.gu-hoja').style.maxWidth = '860px'" },
+  { pausa = 0.6 },
+]
+recorte = ".gu-hoja"
+margen = 8
+leyenda = "**Buscar guía** con una guía vendida a crédito y sin pagar."
+
+[[tema.figura.marca]]
+en = "#gu-texto"
+tipo = "escribir"
+numero = 1
+
+[[tema.figura.marca]]
+en = ".gu-titulo"
+tipo = "zona"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".gu-acciones a >> Registrar el pago"
+tipo = "clic"
+numero = 3
+
+[[tema.bloque]]
+pasos = [
+  "Pase la pistola por la guía. O escriba el número en el campo y presione la tecla [[Enter]].",
+  """Lea el estado de la guía, junto al número: «Registrada en la caja», «A crédito, sin pagar», «A crédito, con \
+abonos», «A crédito, pagada el …», «Anulada», «Solo en el reporte: sin registrar en la caja» o «No se encontró». \
+Debajo dice cuándo entró, por cuánto y a quién va.""",
+  """Si es un crédito sin pagar y el cliente lo va a pagar, haga clic en **Registrar el pago**. Se abre el cliente en \
+**Cartera** con esa guía ya marcada (sección @[registrar-el-pago]).""",
+]
+figura = "04-guia-resultado"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Un crédito con abonos dice debajo cuánto le han abonado y cuánto le falta, por ejemplo «Abonado $ 16.200 en \
+2 pagos; saldo $ 5.800». **Registrar el pago** también lleva a **Cartera**: allí se recibe el resto o otro abono \
+(sección @[registrar-un-abono]). Un crédito sin cliente abre **Créditos sin cliente** con la guía marcada."""
+
+[[tema.bloque]]
+texto = """Más abajo, **En la caja** muestra cada registro de la guía, y **Reporte de Certipostal**, lo que trae el \
+reporte: el remitente, el destinatario y el valor. **Ir a la caja de ese día** abre la caja donde se registró. Si la \
+guía está solo en el reporte, **Registrar en la caja de hoy** la deja lista en la caja para registrarla.
+
+Con tres letras o más, el campo busca por el remitente, el destinatario o el cliente. Sin buscar nada, la pantalla \
+muestra las **Últimas guías registradas**: haga clic en una para ver qué pasó con ella."""
+
+[[tema.bloque]]
+consejo = """Para buscar otra guía, presione la tecla [[F2]] y escríbala, o pase la pistola por ella."""
+
+# ------------------------------------------------------------------- 4.3 Comparar la caja con el reporte de Certipostal
+[[tema]]
+id = "comparar-con-el-reporte"
+titulo = "Comparar la caja con el reporte de Certipostal"
+para_que = """Al final del día, el programa compara las guías de la caja con las del reporte de Certipostal y dice \
+cuáles faltan, cuáles sobran y cuáles tienen otro valor."""
+donde = "((Caja del día))"
+
+# Los botones de arriba a la derecha de la caja de un día sin comparar (D2). El botón dice «Comparar con el reporte» a
+# cualquier ancho (PEDIDO-R2-10-manual, cambio 5): el encabezado mide 421 px con letra de 11; con 100 mm la letra
+# queda en 6,9 pt.
+[[tema.figura]]
+id = "04-reporte-boton"
+pantalla = "/caja/{dia_sin_cerrar}"
+acciones = [
+  { esperar = "button[title^='Comparar la caja']" },
+]
+recorte = ".encabezado-acciones"
+ancho = 100
+margen = [10, 16, 26, 16]
+ocultar = [".campo-accion"]       # abajo a la izquierda asomaba un pedazo de «Registro rápido»: queda el fondo liso
+leyenda = "El botón para comparar con el reporte, arriba a la derecha de la caja."
+
+[[tema.figura.marca]]
+en = "button[title^='Comparar la caja']"
+tipo = "clic"
+numero = 1
+
+# El cuadro de comparar de ese día, todavía sin reporte
+[[tema.figura]]
+id = "04-reporte-elegir"
+pantalla = "/caja/{dia_sin_cerrar}"
+acciones = [
+  { clic = "button[title^='Comparar la caja']" },
+  { esperar = ".dialogo-reporte" },
+  { pausa = 0.5 },
+]
+recorte = ".dialogo-reporte"
+margen = 8
+velo_liso = true
+leyenda = "El cuadro **Comparar con el reporte de Certipostal**, listo para recibir el archivo."
+
+[[tema.figura.marca]]
+en = ".dialogo-reporte button >> Elegir el archivo"
+tipo = "clic"
+numero = 2
+
+[[tema.bloque]]
+texto = """Antes de empezar, descargue de la plataforma de Certipostal el reporte de guías del día (un archivo que \
+empieza por «report_» y termina en .csv), después de la última venta. No lo abra y lo vuelva a guardar desde Excel: \
+Excel puede dañar los números de las guías. El programa también acepta su copia en Excel."""
+
+[[tema.bloque]]
+paso = """En **Caja del día**, arriba a la derecha, haga clic en **Comparar con el reporte**. Se abre el cuadro \
+**Comparar con el reporte de Certipostal**."""
+figura = "04-reporte-boton"
+
+[[tema.bloque]]
+paso = """Arrastre el archivo del reporte al cuadro, o haga clic en **Elegir el archivo** y elíjalo en la carpeta \
+**Descargas**."""
+figura = "04-reporte-elegir"
+
+[[tema.bloque]]
+texto = """El programa lee el reporte y muestra arriba **En el reporte**, **En la caja** y la **Diferencia**. Debajo \
+salen las guías que no coinciden (sección @[resolver-diferencias]). Si todo coincide, sale «La caja coincide con el \
+reporte». El resultado queda guardado con el día.
+
+Las guías del reporte quedan guardadas: al pasar la pistola por una de ellas en la caja, el destino y el valor se \
+llenan solos. Un segundo reporte del mismo día se suma al primero con **Agregar otro reporte**."""
+
+[[tema.bloque]]
+atencion = """Si descarga el reporte antes de la última venta, las ventas de después salen como «Están en la caja y \
+no en el reporte» sin ser un error. Con la caja cerrada se puede comparar y anotar, pero para agregar o corregir guías \
+la administradora debe reabrirla (sección @[reabrir-caja]); en un mes cerrado no se puede."""
+
+# ------------------------------------------------------------------------- 4.4 Resolver las diferencias con el reporte
+[[tema]]
+id = "resolver-diferencias"
+titulo = "Resolver las diferencias con el reporte"
+para_que = """Cada diferencia con el reporte de Certipostal se corrige desde el mismo cuadro: agregar a la caja las \
+guías que faltan, corregir un número mal escrito o usar el valor del reporte."""
+donde = "((Caja del día))"
+
+# El cuadro de hoy, ya comparado (D4), con la primera guía que falta marcada: aparecen su valor y su forma de pago.
+# No se hace clic en Agregar las marcadas.
+[[tema.figura]]
+id = "04-reporte-listas"
+pantalla = "/caja"
+# El rótulo «Marcar» de la columna de las casillas es solo para lectores de pantalla (no se ve), pero el motor lo
+# cuenta como texto y no deja poner el número 2 encima de la casilla: se quita con js (la pantalla queda igual).
+acciones = [
+  { clic = "button[title^='Comparar la caja']" },
+  { esperar = ".cr-tabla-faltan tbody tr" },
+  { clic = ".cr-tabla-faltan tbody tr:first-of-type input[type=checkbox]" },
+  { esperar = ".cr-tabla-faltan tbody tr:first-of-type select" },
+  { js = "document.querySelectorAll('.cr-tabla-faltan thead .oculto-visual').forEach(e => e.style.display = 'none')" },
+  { pausa = 0.5 },
+]
+recorte = ".dialogo-reporte"
+margen = 8
+velo_liso = true
+leyenda = "Las diferencias con el reporte, con una guía marcada para agregarla a la caja."
+
+[[tema.figura.marca]]
+en = ".dialogo-reporte button >> Usar el número del reporte"
+tipo = "clic"
+numero = 1
+
+[[tema.figura.marca]]
+en = ".cr-tabla-faltan tbody tr:first-of-type input[type=checkbox]"
+tipo = "clic"
+numero = 2
+punta = [0.6, 0.8]
+lado = "arriba"                   # en el renglón de los títulos, sobre la casilla: a la derecha taparía la guía
+
+[[tema.figura.marca]]
+en = ".cr-tabla-faltan tbody tr:first-of-type select"
+tipo = "clic"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".dialogo-reporte button >> Agregar las marcadas"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+pasos = [
+  """En «Posible error de digitación» salen los dos números juntos, con la cifra distinta marcada. Si el de la caja \
+está mal, haga clic en **Usar el número del reporte**; si son dos guías distintas, en **Son guías distintas**.""",
+  """En «Están en el reporte y faltan en la caja», marque las guías que se deben agregar, o haga clic en **Marcar \
+todas**.""",
+  """En **Forma de pago**, elija cómo se pagó cada guía marcada. Si es a crédito, escriba el cliente.""",
+  "Haga clic en **Agregar las marcadas** o presione la tecla [[Enter]]. Las guías entran en la caja de ese día.",
+]
+figura = "04-reporte-listas"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = "Más abajo en el cuadro:"
+
+[[tema.bloque]]
+lista = [
+  """«Con valor distinto»: si la venta se cobró por menos y el reporte tiene razón, haga clic en **Usar el valor del \
+reporte**.""",
+  "«Están en la caja y no en el reporte»: haga clic en **Ver** para revisar cada venta.",
+  """«En la caja de otro día» y «Cobradas por encima del reporte»: no cuentan como diferencia. Cobrar más de lo que \
+dice el reporte es el precio de la oficina.""",
+]
+
+[[tema.bloque]]
+texto = """Al final, en **Observación de la comparación**, escriba lo que quiera dejar anotado y haga clic en **Guardar la \
+observación**. Con varias guías marcadas, **Forma de pago de las marcadas** y **Poner a las marcadas** les ponen la \
+misma forma de pago a todas."""
+
+[[tema.bloque]]
+atencion = """**Quitar la comparación**, abajo a la izquierda, borra las guías del reporte cargadas para ese día y su \
+observación; las ventas de la caja no cambian. El programa lo pregunta antes."""

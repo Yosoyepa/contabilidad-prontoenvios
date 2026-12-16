@@ -1,0 +1,354 @@
+{#- Configuración · Gastos fijos (F10): energía, agua, internet, arriendo... Un renglón por gasto fijo con el estado del
+    mes que se mira (pagado, por pagar, atrasado, no toca, pausado) y el aviso si lo pagado se aparta más de 20 % de lo
+    habitual. El pago se reconoce por las palabras o se enlaza a mano («Enlazar el pago»). Arriba, «Estos pagos se
+    repiten» con lo que se encontró en la historia (GET /api/gastos-fijos/sugerencias), sin decir cada cuánto (el agua
+    puede ser cada 2 meses: lo dice cada renglón del cuadro). El botón dice lo que hace: «Agregarlos» si todos salen
+    marcados; «Elegir cuáles agregar» si alguno es de hace tiempo y sale sin marcar (QA1-administradora-21).
+    Rutas en app/web/admin.py; lógica en app/services/gastos_fijos.py. Componente gastosFijosConfig
+    (js/configuracion.js). -#}
+{%- from "_componentes.html" import boton -%}
+{%- from "_iconos.html" import icono -%}
+
+<div class="config-pila" x-data="gastosFijosConfig">
+  <template x-if="sugerencias.length">
+    <div class="aviso aviso-info cfg-aviso-sugerencias" role="status">
+      {{ icono('info') }}
+      <div class="aviso-cuerpo">
+        <p><strong>Estos pagos se repiten</strong></p>
+        <p class="nota" x-text="textoSugerencias()"></p>
+      </div>
+      <div class="aviso-acciones">
+        <button class="btn btn-secundario btn-s" type="button" @click="abrirSugerencias()" x-text="botonSugerencias()">Agregarlos</button>
+      </div>
+    </div>
+  </template>
+
+  <section class="hoja" aria-labelledby="t-gastos-fijos">
+    <div class="seccion seccion-plana">
+      <div class="seccion-cabeza">
+        <h2 id="t-gastos-fijos">Gastos fijos</h2>
+        <span class="nota" x-text="tituloMes()"></span>
+        <span class="nota cfg-cargando-mes" role="status" x-show="carga.lento" x-cloak><span class="giro" aria-hidden="true"></span>Cargando el mes…</span>
+        <div class="fin">
+          <button class="btn btn-texto btn-s" type="button" x-show="!esEsteMes()" x-cloak @click="aEsteMes()">Este mes</button>
+          {#- No se desactivan mientras carga: el foco se perdería al pasar de mes con el teclado. Un pedido nuevo cancela
+              el anterior y solo vale la respuesta del último mes elegido. -#}
+          <div class="btn-pareja" role="group" aria-label="Mes que se mira">
+            <button class="btn btn-secundario btn-icono btn-s" type="button" @click="moverMes(-1)" x-ref="mesAnterior"
+                    aria-label="Mes anterior" title="Mes anterior">{{ icono('anterior') }}</button>
+            <button class="btn btn-secundario btn-icono btn-s" type="button" @click="moverMes(1)"
+                    aria-label="Mes siguiente" title="Mes siguiente">{{ icono('siguiente') }}</button>
+          </div>
+          {#- Sin ningún gasto fijo, el botón va en el centro de la hoja vacía (uno solo) -#}
+          {{ boton('Agregar gasto fijo', 'secundario', ico='mas', atributos={'@click': 'nuevo()', 'x-show': 'gastos.length || carga.error'}) }}
+        </div>
+      </div>
+
+      <template x-if="gastos.length && !carga.error">
+        <dl class="franja franja-compacta cfg-franja" :class="carga.lento && 'cfg-cargando'" aria-label="Gastos fijos del mes">
+          <div><dt x-text="esEsteMes() ? 'Más o menos, este mes' : 'Más o menos, en ' + nombreMes(mes)">Más o menos, este mes</dt><dd><span x-pesos="totales().aprox"></span></dd>
+            <dd class="franja-nota" x-text="plural(totales().tocan, 'gasto', 'gastos')"></dd></div>
+          <div><dt>Ya pagado</dt><dd><span x-pesos="totales().pagado"></span></dd>
+            <dd class="franja-nota" x-text="plural(totales().pagados, 'pago', 'pagos')"></dd></div>
+          <div><dt>Por pagar</dt><dd class="num" x-text="totales().pendientes"></dd>
+            <dd class="franja-nota" x-text="totales().pendientes ? 'falta pagarlos' : 'nada por pagar'"></dd></div>
+          <div :class="totales().atrasados && 'cfg-franja-alerta'"><dt>Atrasados</dt><dd class="num" x-text="totales().atrasados"></dd>
+            <dd class="franja-nota" x-text="totales().atrasados ? 'ya pasó el día' : 'ninguno'"></dd></div>
+        </dl>
+      </template>
+
+      <template x-if="carga.error">
+        <div class="fallo" role="alert">
+          {{ icono('error') }}
+          <div>
+            <h3>No se pudo traer el mes</h3>
+            <p x-text="carga.error"></p>
+            <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="reintentar()">{{ icono('refrescar') }}Reintentar</button></div>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="!carga.error && gastos.length">
+        <div class="desplaza cfg-tabla-zona" role="region" aria-labelledby="t-gastos-fijos" tabindex="0" :aria-busy="carga.cargando ? 'true' : null">
+          <table class="tabla cfg-tabla-fijos" :class="carga.lento && 'cfg-cargando'">
+            <thead>
+              <tr>
+                <th scope="col" class="cifra cfg-col-dia">Día</th>
+                <th scope="col">Gasto fijo</th>
+                <th scope="col" class="cifra">Valor habitual</th>
+                <th scope="col" x-text="'En ' + nombreMes(mes)">Este mes</th>
+                <th scope="col" class="cifra">Pagado</th>
+                <th scope="col" class="angosta"><span class="oculto-visual">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="g in gastos" :key="g.id">
+                <tr :class="{'cfg-fila-apagada': !g.activo || (g.mes && g.mes.estado === 'no_aplica'), 'fila-nueva': g.id === resaltada}">
+                  <td class="cifra cfg-col-dia" x-text="g.dia === 31 ? 'Último' : g.dia"></td>
+                  <td class="celda-2">
+                    <span class="fuerte" x-text="g.nombre"></span>
+                    <small x-text="detalle(g)"></small>
+                  </td>
+                  <td class="cifra">
+                    <template x-if="g.valor_aprox"><span x-pesos="g.valor_aprox"></span></template>
+                    <template x-if="!g.valor_aprox"><span class="gris">Varía</span></template>
+                  </td>
+                  <td class="celda-2">
+                    <span class="estado" :class="estadoDe(g).clase" x-text="estadoDe(g).texto"></span>
+                    <small x-text="estadoDe(g).nota"></small>
+                    <template x-if="g.mes && g.mes.distinto">
+                      <small class="cfg-distinto" x-text="textoDistinto(g)"></small>
+                    </template>
+                  </td>
+                  <td class="cifra celda-2">
+                    <template x-if="g.mes && g.mes.pagado">
+                      <span><span x-pesos="g.mes.pagado.valor"></span>
+                        <small x-text="fechaCorta(g.mes.pagado.fecha)"></small>
+                        <small x-show="g.mes.pagado.cuenta" x-text="g.mes.pagado.cuenta"></small></span>
+                    </template>
+                    <template x-if="!(g.mes && g.mes.pagado)"><span class="din din-nada">—</span></template>
+                  </td>
+                  <td class="angosta der">
+                    <span class="cfg-acciones-fila">
+                      <template x-if="g.activo && g.mes && g.mes.estado !== 'no_aplica'">
+                        <button class="btn btn-texto btn-s" type="button" @click="abrirEnlace(g)"
+                                x-text="g.mes.pagado ? 'Cambiar el pago' : 'Enlazar el pago'"></button>
+                      </template>
+                      <button class="btn btn-texto btn-s" type="button" @click="editar(g)" :aria-label="'Editar ' + g.nombre">
+                        {{ icono('lapiz') }}Editar</button>
+                    </span>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template x-if="!carga.error && !gastos.length">
+        <div class="vacio">
+          {{ icono('calendario') }}
+          <h3>Todavía no hay gastos fijos</h3>
+          <p>Agregue los pagos que se repiten, como la energía, el agua, el internet o el arriendo. Pendientes avisa cuando se
+            acerque el día de pago o cuando se atrase.</p>
+          <div class="vacio-acciones">
+            {{ boton('Agregar gasto fijo', 'secundario', ico='mas', atributos={'@click': 'nuevo()'}) }}
+            <button class="btn btn-texto" type="button" x-show="sugerencias.length" x-cloak @click="abrirSugerencias()"
+                    x-text="'Ver ' + plural(sugerencias.length, 'pago que se repite', 'pagos que se repiten')"></button>
+          </div>
+        </div>
+      </template>
+    </div>
+    <div class="hoja-pie">
+      <p class="nota">El pago se reconoce por sus palabras entre los gastos del mes, o se enlaza a mano. Si se aparta más de
+        20 % del valor habitual, Pendientes avisa.</p>
+    </div>
+  </section>
+
+  {#- ------------------------------------------------------------------------- agregar o editar un gasto fijo #}
+  <div class="velo" hidden x-dialogo="dialogo" x-dialogo:cambios="cambiosDialogo()">
+    <div class="dialogo" aria-labelledby="dlg-fijo-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-fijo-titulo"><span x-text="f.id ? 'Editar el gasto fijo' : 'Agregar un gasto fijo'"></span>
+          <small x-show="f.id" x-text="antes.nombre"></small></h2>
+        <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario formulario-2">
+          <div class="campo todo">
+            <label for="dlg-fijo-nombre">Nombre</label>
+            <input class="entrada" id="dlg-fijo-nombre" type="text" maxlength="60" autocomplete="off" x-model="f.nombre"
+                   placeholder="Por ejemplo, Energía" @input="error = ''"
+                   :aria-invalid="campo === 'nombre' && error ? 'true' : null" aria-describedby="dlg-fijo-error">
+          </div>
+          <div class="campo">
+            <label for="dlg-fijo-dia">Día de pago</label>
+            <input class="entrada num" id="dlg-fijo-dia" type="text" inputmode="numeric" maxlength="2" autocomplete="off"
+                   x-model="f.dia" @input="f.dia = String(f.dia).replace(/[^0-9]/g, ''); error = ''"
+                   :aria-invalid="campo === 'dia' && error ? 'true' : null" aria-describedby="dlg-fijo-dia-ayuda dlg-fijo-error">
+            <p class="campo-ayuda" id="dlg-fijo-dia-ayuda">Del 1 al 31. Con 31 vence el último día de cada mes.</p>
+          </div>
+          <div class="campo">
+            <label for="dlg-fijo-valor">Valor habitual</label>
+            <span class="entrada-grupo campo-dinero">
+              <input class="entrada num" id="dlg-fijo-valor" type="text" inputmode="numeric" autocomplete="off" x-dinero="f.valor_aprox"
+                     :aria-invalid="campo === 'valor_aprox' && error ? 'true' : null" aria-describedby="dlg-fijo-valor-ayuda dlg-fijo-error">
+              <span class="prefijo" aria-hidden="true">$</span>
+            </span>
+            <p class="campo-ayuda" id="dlg-fijo-valor-ayuda">Más o menos. Déjelo en 0 si cambia mucho.</p>
+          </div>
+          <div class="campo">
+            <label for="dlg-fijo-cada">Se paga</label>
+            <select class="entrada" id="dlg-fijo-cada" x-model.number="f.cada_meses">
+              <template x-for="n in 12" :key="n">
+                <option :value="n" x-text="textoCada(n)" :selected="n === f.cada_meses"></option>
+              </template>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="dlg-fijo-inicio">Desde el mes de</label>
+            <input class="entrada num" id="dlg-fijo-inicio" type="month" min="2000-01" max="2099-12" x-model="f.mes_inicio"
+                   aria-describedby="dlg-fijo-inicio-ayuda">
+            <p class="campo-ayuda" id="dlg-fijo-inicio-ayuda">Los meses anteriores no se revisan.</p>
+          </div>
+          <div class="campo">
+            <label for="dlg-fijo-categoria">Categoría <span class="opcional">opcional</span></label>
+            <select class="entrada" id="dlg-fijo-categoria" x-model="f.categoria_id">
+              <option value="">Sin categoría</option>
+              <template x-for="c in categorias" :key="c.id">
+                <option :value="String(c.id)" x-text="c.nombre" :selected="String(c.id) === f.categoria_id"></option>
+              </template>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="dlg-fijo-cuenta">Se paga desde <span class="opcional">opcional</span></label>
+            <select class="entrada" id="dlg-fijo-cuenta" x-model="f.cuenta_id">
+              <option value="">Cualquier cuenta</option>
+              <template x-for="c in cuentas" :key="c.id">
+                <option :value="String(c.id)" x-text="c.nombre" :selected="String(c.id) === f.cuenta_id"></option>
+              </template>
+            </select>
+          </div>
+          <div class="campo todo">
+            <label for="dlg-fijo-patron">Palabras para reconocer el pago <span class="opcional">opcional</span></label>
+            <input class="entrada" id="dlg-fijo-patron" type="text" maxlength="200" autocomplete="off" spellcheck="false"
+                   x-model="f.patron" placeholder="Por ejemplo: energía*, cedenar" @input="error = ''"
+                   :aria-invalid="campo === 'patron' && error ? 'true' : null" aria-describedby="dlg-fijo-patron-ayuda dlg-fijo-error">
+            <p class="campo-ayuda" id="dlg-fijo-patron-ayuda">Separadas por coma. Con * al final cubre las que empiezan así. Sin
+              palabras, el pago se enlaza a mano.</p>
+          </div>
+          <div class="campo todo">
+            <label for="dlg-fijo-excluir">Palabras que lo descartan <span class="opcional">opcional</span></label>
+            <input class="entrada" id="dlg-fijo-excluir" type="text" maxlength="200" autocomplete="off" spellcheck="false"
+                   x-model="f.excluir" placeholder="Por ejemplo: agua en bolsa" @input="error = ''"
+                   :aria-invalid="campo === 'excluir' && error ? 'true' : null" aria-describedby="dlg-fijo-error">
+          </div>
+          <template x-if="f.id">
+            <div class="campo todo">
+              <label class="interruptor">
+                <input type="checkbox" role="switch" x-model="f.activo" aria-describedby="dlg-fijo-activo-nota">
+                <span class="interruptor-pista" aria-hidden="true"></span>Se revisa cada mes
+              </label>
+              <p class="campo-ayuda" id="dlg-fijo-activo-nota"
+                 x-text="f.activo ? 'Apáguelo para pausarlo sin quitarlo: no se revisa ni avisa.' : 'Pausado: no se revisa ni avisa en Pendientes.'"></p>
+            </div>
+          </template>
+          <p class="campo-error todo" id="dlg-fijo-error" role="alert" x-show="error" x-cloak>{{ icono('error') }}<span x-text="error"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        <button class="btn btn-peligro izq" type="button" x-show="f.id" @click="quitar()" :disabled="enviando">{{ icono('papelera') }}Quitar</button>
+        <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+        <button class="btn btn-primario" type="button" data-principal @click="guardar()" :disabled="enviando">
+          <span class="giro" aria-hidden="true" x-show="enviando"></span><span x-text="f.id ? 'Guardar el gasto fijo' : 'Agregar el gasto fijo'"></span></button>
+      </div>
+    </div>
+  </div>
+
+  {#- ------------------------------------------------------------------------------------- enlazar el pago #}
+  <div class="velo" hidden x-dialogo="enlace.abierto">
+    <div class="dialogo dialogo-ancho" aria-labelledby="dlg-enlace-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-enlace-titulo"><span x-text="enlace.gasto ? 'El pago de «' + enlace.gasto.nombre + '»' : 'El pago'"></span>
+          <small x-text="'Gastos de ' + nombreMes(mes) + ' de ' + anio + (enlace.gasto && enlace.gasto.valor_aprox ? ' · habitual ' + pesos(enlace.gasto.valor_aprox) : '')"></small></h2>
+        <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+      </div>
+      <div class="dialogo-cuerpo cfg-enlace-cuerpo">
+        <template x-if="enlace.cerrado">
+          <div class="aviso aviso-alerta" role="alert" id="dlg-enlace-cerrado" tabindex="-1">
+            {{ icono('candado') }}
+            <div class="aviso-cuerpo">
+              <p><strong>Ese mes está cerrado</strong></p>
+              <p class="nota" x-text="enlace.cerrado"></p>
+            </div>
+          </div>
+        </template>
+        <span class="entrada-grupo cfg-enlace-buscar">
+          {{ icono('buscar') }}
+          <input class="entrada" type="search" x-model="enlace.q" @input.debounce.300ms="buscarCandidatos()" autocomplete="off"
+                 spellcheck="false" placeholder="Buscar por descripción, proveedor o valor" aria-label="Buscar el pago entre los gastos del mes">
+        </span>
+        <template x-if="enlace.carga.cargando && enlace.carga.lento">
+          <p class="cargando" role="status"><span class="giro" aria-hidden="true"></span>Buscando los gastos del mes…</p>
+        </template>
+        <template x-if="enlace.carga.error">
+          <div class="fallo" role="alert">{{ icono('error') }}<div><h3>No se pudieron traer los gastos</h3><p x-text="enlace.carga.error"></p>
+            <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="buscarCandidatos()">{{ icono('refrescar') }}Reintentar</button></div></div></div>
+        </template>
+        <template x-if="!enlace.carga.error && enlace.carga.listo && !enlace.candidatos.length">
+          <div class="vacio">{{ icono('buscar') }}
+            <h3 x-text="enlace.q ? 'Ningún gasto del mes coincide' : 'No hay gastos registrados en ese mes'"></h3>
+            <p>El pago debe estar registrado como gasto en la caja o importado.</p></div>
+        </template>
+        <table class="tabla tabla-compacta" x-show="enlace.candidatos.length" aria-label="Gastos del mes">
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" class="cifra">Valor</th>
+            <th scope="col" class="angosta"><span class="oculto-visual">Acción</span></th></tr></thead>
+          <tbody>
+            <template x-for="m in enlace.candidatos" :key="m.id">
+              <tr :class="m.enlazado && 'es-elegida'">
+                <td class="num" x-text="fechaCorta(m.fecha)"></td>
+                <td class="celda-2"><span x-text="m.descripcion || '(sin descripción)'"></span>
+                  <small x-text="detalleCandidato(m)"></small></td>
+                <td class="cifra"><span x-pesos="m.valor"></span></td>
+                <td class="angosta der">
+                  {#- Los dos botones llevan el mismo id: al enlazar o soltar, el foco pasa al que queda en el renglón -#}
+                  <template x-if="!m.enlazado">
+                    <button class="btn btn-secundario btn-s" type="button" :id="'cand-' + m.id" :disabled="enviando || !!enlace.cerrado" @click="enlazar(m)">Es este pago</button>
+                  </template>
+                  <template x-if="m.enlazado">
+                    <span class="cfg-enlazado"><span class="estado estado-bien">Enlazado</span>
+                      <button class="btn btn-texto btn-s" type="button" :id="'cand-' + m.id" :disabled="enviando || !!enlace.cerrado" @click="soltar(m)">Soltar</button></span>
+                  </template>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div class="dialogo-pie">
+        <p class="nota izq">El enlace a mano gana sobre las palabras.</p>
+        <button class="btn btn-secundario" type="button" data-cerrar>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  {#- ---------------------------------------------------------------------- sugerencias desde la historia #}
+  <div class="velo" hidden x-dialogo="sug.abierto">
+    <div class="dialogo dialogo-ancho" aria-labelledby="dlg-sug-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-sug-titulo">Pagos que se repiten
+          <small>Se encontraron en los gastos de los dos últimos años. Marque los que quiere agregar.</small></h2>
+        <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+      </div>
+      <div class="dialogo-cuerpo cfg-sug-cuerpo">
+        <table class="tabla tabla-compacta cfg-tabla-sug" aria-label="Pagos que se repiten">
+          <thead><tr>
+            <th scope="col" class="angosta"><span class="oculto-visual">Agregar</span></th>
+            <th scope="col">Pago</th><th scope="col" class="cifra">Día</th><th scope="col" class="cifra">Valor habitual</th>
+            <th scope="col">Último pago</th></tr></thead>
+          <tbody>
+            <template x-for="(s, i) in sugerencias" :key="i">
+              <tr :class="sug.marcadas.includes(i) && 'es-elegida'" @click="marcarSugerencia(i, $event)">
+                <td class="angosta"><span class="casilla"><input type="checkbox" :id="'sug-' + i" :checked="sug.marcadas.includes(i)"
+                      @change="marcarSugerencia(i)" :aria-label="'Agregar ' + s.nombre"></span></td>
+                <td class="celda-2"><label class="fuerte" :for="'sug-' + i" x-text="s.nombre"></label>
+                  <small x-text="detalleSugerencia(s)"></small></td>
+                <td class="cifra" x-text="s.dia"></td>
+                <td class="cifra"><span x-pesos="s.valor_aprox"></span></td>
+                <td class="celda-2"><span class="num" x-text="fechaCorta(s.ultimo.fecha)"></span>
+                  <small x-text="pesos(s.ultimo.valor) + (s.reciente ? '' : ' · hace tiempo')"></small></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <p class="campo-error" role="alert" x-show="sug.error" x-cloak>{{ icono('error') }}<span x-text="sug.error"></span></p>
+      </div>
+      <div class="dialogo-pie">
+        <p class="nota izq">Después puede cambiar cada uno con «Editar».</p>
+        <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+        <button class="btn btn-primario" type="button" data-principal @click="agregarSugerencias()" :disabled="enviando || !sug.marcadas.length">
+          <span class="giro" aria-hidden="true" x-show="enviando"></span><span x-text="sug.marcadas.length ? 'Agregar ' + plural(sug.marcadas.length, 'gasto fijo', 'gastos fijos') : 'Marque al menos uno'"></span></button>
+      </div>
+    </div>
+  </div>
+</div>

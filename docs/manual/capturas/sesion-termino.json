@@ -1,0 +1,191 @@
+{
+ "id": "sesion-termino",
+ "pantalla": "/movimientos",
+ "url_final": "/movimientos",
+ "titulo_pagina": "Movimientos · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:39",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 439,
+  "y": 198,
+  "w": 516,
+  "h": 323
+ },
+ "png": "sesion-termino.png",
+ "png_px": [
+  1032,
+  646
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#dlg-sesion-clave",
+   "en_plantilla": "#dlg-sesion-clave",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 169.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    126.55,
+    187.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-sesion-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-sesion-titulo] [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": null,
+   "lado": "abajo",
+   "caja": {
+    "x": 294.61,
+    "y": 238.5,
+    "w": 149.39,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    387.23,
+    264.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-sesion-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-sesion-titulo] [data-principal]",
+   "tipo": "tecla",
+   "tecla": "Enter",
+   "numero": 0,
+   "lado": null,
+   "caja": {
+    "x": 294.61,
+    "y": 238.5,
+    "w": 149.39,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   44,
+   26.5,
+   136.8,
+   20,
+   16
+  ],
+  [
+   44,
+   49.5,
+   164.6,
+   16,
+   13
+  ],
+  [
+   44,
+   94.5,
+   381.8,
+   18,
+   14
+  ],
+  [
+   44,
+   114.5,
+   397.0,
+   18,
+   14
+  ],
+  [
+   44,
+   149.5,
+   69.7,
+   16,
+   13
+  ],
+  [
+   55,
+   247.5,
+   79.7,
+   18,
+   14
+  ],
+  [
+   214.2,
+   247.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   309.6,
+   247.5,
+   119.4,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   44,
+   169.5,
+   400,
+   36
+  ],
+  [
+   408,
+   171.5,
+   32,
+   32
+  ],
+  [
+   416,
+   179.5,
+   16,
+   16
+  ],
+  [
+   44,
+   238.5,
+   101.7,
+   36
+  ],
+  [
+   199.2,
+   238.5,
+   87.4,
+   36
+  ],
+  [
+   294.6,
+   238.5,
+   149.4,
+   36
+  ]
+ ]
+}

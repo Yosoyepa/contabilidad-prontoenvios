@@ -1,0 +1,54 @@
+{#- Relación de entregas a la propietaria (F12) para firmar: cada entrega del periodo (las de categoría propietaria y
+    las que salieron al cerrar la caja), el total en números y en letras, y la firma de recibido. Lo arma
+    app/web/informes.py (imprimir_entregas) con services.informes.entregas():
+      e   {desde, hasta, periodo, items[{id, fecha, detalle, cuenta, comprobante, valor, de_cierre}], n, total,
+          por_cuenta[{cuenta, n, valor}]} -#}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+{#- La lista con e['items']: escrito con punto, Jinja daría el método items() del dict -#}
+{%- set lista = e['items'] -%}
+{%- macro miles(n) -%}{{ '{:,}'.format(n)|replace(',', '.') }}{%- endmacro -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/informes.css') }}">{% endblock %}
+{% block nota_barra %}Carta, vertical. {{ miles(e.n) }} {{ 'entrega' if e.n == 1 else 'entregas' }}&nbsp;· {{ e.periodo|lower }}.{% endblock %}
+
+{% block contenido %}
+{%- if lista %}
+<dl class="doc-franja">
+  <div><dt>Entregas</dt><dd>{{ miles(e.n) }}<small>{{ e.periodo|lower }}</small></dd></div>
+  {%- for c in e.por_cuenta[:4] %}
+  <div><dt>{{ c.cuenta }}</dt><dd>{{ dinero(c.valor) }}<small>{{ miles(c.n) }} {{ 'entrega' if c.n == 1 else 'entregas' }}</small></dd></div>
+  {%- endfor %}
+  <div><dt>Total entregado</dt><dd>{{ dinero(e.total) }}<small>a la propietaria</small></dd></div>
+</dl>
+
+<h2 class="doc-h2">Entregas<span>en orden de fecha</span></h2>
+<table class="doc-tabla doc-entregas">
+  <thead><tr><th class="c-n">N.º</th><th class="c-fecha">Fecha</th><th>Detalle</th><th class="c-cuenta">Salió de</th><th class="c-comp">Comprobante</th><th class="cifra c-valor">Valor</th></tr></thead>
+  <tbody>
+    {%- for i in lista %}
+    <tr><td class="gris">{{ loop.index }}</td><td>{{ i.fecha|fecha_corta }}</td><td class="doc-parte">{{ i.detalle }}{% if i.de_cierre %}<span class="gris">&nbsp;· al cerrar la caja</span>{% endif %}</td><td>{{ i.cuenta }}</td><td class="gris">{{ i.comprobante or '—' }}</td><td class="cifra">{{ dinero(i.valor) }}</td></tr>
+    {%- endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="5">Total entregado</td><td class="cifra">{{ dinero(e.total, total=True) }}</td></tr></tfoot>
+</table>
+{%- else %}
+<p class="doc-vacio">No hubo entregas a la propietaria {{ e.periodo|lower }}.</p>
+{%- endif %}
+{% endblock %}
+
+{#- El «Recibí…» y las firmas, juntos: con muchas entregas, la última hoja no queda solo con las firmas -#}
+{% block firmas %}
+{%- if lista %}
+<div class="doc-recibi">
+  <div class="doc-texto">
+    <p>Recibí de {{ negocio }} la suma de {{ e.total|pesos }} ({{ e.total|valor_en_letras }}), que corresponde a
+      {{ 'la entrega relacionada' if e.n == 1 else 'las ' ~ miles(e.n) ~ ' entregas relacionadas' }} {{ e.periodo|lower }}.</p>
+  </div>
+  <div class="doc-firmas doc-firmas-2">
+    <div><strong>Recibí</strong><span>Propietaria&nbsp;· nombre, firma y cédula</span></div>
+    <div><strong>Entregó</strong><span>{{ usuario.nombre if usuario else 'Nombre y firma' }}</span></div>
+  </div>
+</div>
+{%- endif %}
+{% endblock %}

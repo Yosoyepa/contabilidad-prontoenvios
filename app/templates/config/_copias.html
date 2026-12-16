@@ -1,0 +1,448 @@
+{#- Configuración · Copias de seguridad (F02; SER-08, API-10, API-11, CF9).
+    Arriba, cómo están las copias («Última copia: hoy, 8:02 a. m.», «Última copia fuera de este computador: hace 3
+    días, en E:\Copias» y la copia automática con su interruptor) y «Copiar ahora». Debajo: la segunda copia (memoria
+    USB, disco externo o carpeta de la nube) con su advertencia; las copias de este computador con «Descargar» y
+    «Recuperar…» (revisión, comparación con hoy, contraseña; antes se guarda cómo están los datos y se puede deshacer);
+    recuperar desde un archivo y «Descargar todo». Componente copiasConfig (js/config_copias.js); los datos, de
+    GET /api/copias. -#}
+{%- from "_iconos.html" import icono -%}
+
+<div class="config-pila" x-data="copiasConfig">
+
+  {#- ------------------------------------------------------------------------------------ estado de las copias #}
+  <section class="hoja" aria-labelledby="t-copias">
+    <div class="seccion">
+      <div class="seccion-cabeza">
+        <h2 id="t-copias">Copias de seguridad</h2>
+        <div class="fin">
+          <button class="btn btn-primario" type="button" @click="copiarAhora()" :disabled="!e"
+                  :class="ocupado === 'copiar' && 'es-cargando'" :aria-busy="ocupado === 'copiar' ? 'true' : 'false'">
+            <span class="giro" aria-hidden="true" x-show="ocupado === 'copiar'" x-cloak></span>{{ icono('respaldo') }}Copiar ahora</button>
+        </div>
+      </div>
+
+      <template x-if="!e && !carga.error">
+        <p class="cargando" role="status"><span class="giro" aria-hidden="true"></span>Revisando las copias…</p>
+      </template>
+      <template x-if="!e && carga.error">
+        <div class="fallo" role="alert">
+          {{ icono('error') }}
+          <div>
+            <h3>No se pudieron revisar las copias</h3>
+            <p x-text="carga.error"></p>
+            <div class="vacio-acciones">
+              <button class="btn btn-secundario" type="button" @click="cargar()">{{ icono('refrescar') }}Reintentar</button>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="e">
+        <div class="formulario">
+          <template x-if="e.deshacer">
+            <div class="aviso aviso-info" role="status">
+              {{ icono('deshacer') }}
+              <div class="aviso-cuerpo">
+                <p><strong>Se recuperó una copia de seguridad</strong></p>
+                <p class="nota" x-text="'Si no era la que buscaba, hasta las ' + hastaDeshacer() + ' puede volver a como estaban los datos antes.'"></p>
+              </div>
+              <div class="aviso-acciones">
+                <button class="btn btn-secundario btn-s" type="button" @click="deshacer()" :disabled="!!ocupado">
+                  <span class="giro" aria-hidden="true" x-show="ocupado === 'deshacer'" x-cloak></span>Deshacer la recuperación</button>
+              </div>
+            </div>
+          </template>
+          <template x-if="e.fallo">
+            <div class="aviso aviso-error" role="alert">
+              {{ icono('error') }}
+              <div class="aviso-cuerpo">
+                <p><strong x-text="'La última copia no se pudo hacer (' + e.fallo.cuando + ')'"></strong></p>
+                <p class="nota" x-text="e.fallo.detalle + ' Revise que haya espacio en el disco y vuelva a intentarlo.'"></p>
+              </div>
+            </div>
+          </template>
+
+          <ul class="lista-cifras" aria-label="Cómo están las copias">
+            <li>
+              <div>
+                <p><span class="punto" :class="'punto-' + tipoLocal()"></span><span>Última copia: </span><strong x-text="e.ultima ? e.ultima.cuando : 'todavía no hay ninguna'"></strong></p>
+                <small x-text="notaLocal()"></small>
+              </div>
+            </li>
+            <li>
+              <div>
+                <p><span class="punto" :class="'punto-' + tipoExterna()"></span><span>Última copia fuera de este computador: </span><strong x-text="e.externa && e.externa.ultima ? e.externa.cuando : 'nunca'"></strong><span class="ruta" x-show="e.externa" x-text="', en ' + (e.externa ? e.externa.carpeta : '')"></span></p>
+                <small x-text="notaExterna()"></small>
+              </div>
+              <div class="accion" x-show="!e.externa">
+                <a class="btn btn-texto btn-s" href="#segunda-copia">{{ icono('flecha-derecha') }}Elegir dónde guardarla</a>
+              </div>
+            </li>
+            <li>
+              <div>
+                <p><span class="punto" :class="e.automatica ? 'punto-bien' : 'punto-alerta'"></span><span>Copia automática: </span><strong x-text="e.automatica ? 'encendida' : 'apagada'"></strong></p>
+                <small id="copias-automatica-nota" x-text="e.automatica ? 'Se copia sola al abrir el programa y al cerrar la caja. Toma menos de un segundo.' : 'Solo hay copias cuando alguien hace clic en «Copiar ahora».'"></small>
+              </div>
+              <div class="accion">
+                <label class="interruptor">
+                  <input type="checkbox" role="switch" :checked="e.automatica" :disabled="ocupado === 'automatica'"
+                         @change="cambiarAutomatica($event)" aria-describedby="copias-automatica-nota">
+                  <span class="interruptor-pista" aria-hidden="true"></span><span>Copiar sola</span>
+                </label>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  {#- ------------------------------------------------------------------------- segunda copia, fuera del computador #}
+  <section class="hoja" id="segunda-copia" aria-labelledby="t-externa" x-show="e" x-cloak>
+    <div class="seccion">
+      <div class="seccion-cabeza">
+        <h2 id="t-externa">Segunda copia, fuera de este computador</h2>
+      </div>
+
+      <template x-if="e && !e.externa">
+        <div class="formulario formulario-2">
+          <div class="formulario">
+            <p>Si el computador se daña, se pierde o se lo roban, las copias que tiene adentro se pierden con él. Guarde
+              también una copia en una memoria USB, un disco externo o una carpeta de OneDrive o Google Drive.</p>
+            <template x-if="e.desde_este_computador">
+              <div>
+                <button class="btn btn-secundario" type="button" x-ref="elegir" @click="elegirExterna()" :disabled="!!ocupado">
+                  <span class="giro" aria-hidden="true" x-show="ocupado === 'carpeta'" x-cloak></span>{{ icono('carpeta') }}Elegir dónde guardarla…</button>
+              </div>
+            </template>
+            <template x-if="!e.desde_este_computador">
+              <p class="nota">Esto se elige en el computador principal.</p>
+            </template>
+            <p class="campo-error" role="alert" x-show="errorExterna" x-cloak>{{ icono('error') }}<span x-text="errorExterna"></span></p>
+          </div>
+          <div>
+            <div class="aviso aviso-alerta" role="note">
+              {{ icono('candado') }}
+              <div class="aviso-cuerpo">
+                <p><strong>Esa memoria lleva toda la contabilidad</strong></p>
+                <p class="nota">Movimientos, clientes, cartera y las fotos de los soportes. Guárdela en un lugar seguro y no
+                  la preste.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="e && e.externa">
+        <div class="formulario">
+          <div class="formulario formulario-2">
+            <dl class="datos">
+              <dt>Se guarda en</dt><dd class="num ruta" x-text="e.externa.copias"></dd>
+              <dt>Memoria o disco</dt>
+              <dd><span class="estado" :class="e.externa.conectada ? 'estado-bien' : 'estado-alerta'" x-text="e.externa.conectada ? 'Conectado' : 'No se encuentra'"></span></dd>
+              <dt>Última vez</dt>
+              <dd x-text="textoUltimaExterna()"></dd>
+            </dl>
+            <div class="formulario">
+              <template x-if="trabajando()">
+                <div class="aviso aviso-info" role="status">
+                  <span class="giro" aria-hidden="true"></span>
+                  <div class="aviso-cuerpo">
+                    <p><strong>Guardando la segunda copia…</strong></p>
+                    <p class="nota" x-text="textoTrabajo() + ' Puede seguir trabajando.'"></p>
+                  </div>
+                </div>
+              </template>
+              <template x-if="!trabajando() && e.externa.fallo">
+                <div class="aviso aviso-error" role="alert">
+                  {{ icono('error') }}
+                  <div class="aviso-cuerpo">
+                    <p><strong x-text="'La segunda copia no se pudo guardar (' + e.externa.fallo.cuando + ')'"></strong></p>
+                    <p class="nota" x-text="e.externa.fallo.detalle"></p>
+                  </div>
+                </div>
+              </template>
+              <template x-if="!trabajando() && !e.externa.fallo && errorTrabajo()">
+                <div class="aviso aviso-alerta" role="status">
+                  {{ icono('alerta') }}
+                  <div class="aviso-cuerpo"><p x-text="errorTrabajo()"></p></div>
+                </div>
+              </template>
+              <template x-if="!trabajando() && !e.externa.conectada && !errorTrabajo()">
+                <div class="aviso aviso-alerta" role="status">
+                  {{ icono('alerta') }}
+                  <div class="aviso-cuerpo">
+                    <p><strong x-text="'No se encuentra «' + e.externa.carpeta + '»'"></strong></p>
+                    <p class="nota" x-text="'Si es una memoria o un disco, conéctelo' + (e.desde_este_computador
+                      ? ' y haga clic en «' + (e.externa.fallo ? 'Intentar de nuevo' : 'Guardar ahora') + '».'
+                      : ' al computador principal.')"></p>
+                  </div>
+                </div>
+              </template>
+              <template x-if="e.externa.mismo_disco">
+                <div class="aviso aviso-alerta" role="status">
+                  {{ icono('alerta') }}
+                  <div class="aviso-cuerpo">
+                    <p><strong>Esa carpeta está en el mismo disco que los datos</strong></p>
+                    <p class="nota">Si el disco se daña, se pierden las dos. Elija una memoria USB, un disco externo o una
+                      carpeta de OneDrive o Google Drive.</p>
+                  </div>
+                </div>
+              </template>
+              <p class="nota">Se guarda sola con cada copia, si la memoria está conectada. Esa memoria lleva toda la
+                contabilidad: guárdela en un lugar seguro y no la preste.
+                <span x-text="e.aviso_dias > 0 ? 'Pendientes avisa si pasan ' + plural(e.aviso_dias, 'día', 'días') + ' sin guardarla.' : 'Pendientes no avisa si falta.'"></span>
+                <a href="/configuracion/avisos">Cambiar el plazo</a></p>
+            </div>
+          </div>
+          <p class="campo-error" role="alert" x-show="errorExterna" x-cloak>{{ icono('error') }}<span x-text="errorExterna"></span></p>
+          <template x-if="e.desde_este_computador">
+            <div class="cfg-acciones-linea">
+              <button class="btn btn-secundario" type="button" @click="guardarExterna()" :disabled="!!ocupado || trabajando()">
+                <span class="giro" aria-hidden="true" x-show="ocupado === 'externa'" x-cloak></span>{{ icono('respaldo') }}<span x-text="e.externa.fallo ? 'Intentar de nuevo' : 'Guardar ahora'"></span></button>
+              <button class="btn btn-texto" type="button" @click="abrirCarpeta('externa')" x-show="e.externa.conectada">{{ icono('carpeta') }}Abrir la carpeta</button>
+              <button class="btn btn-texto" type="button" @click="elegirExterna()" :disabled="!!ocupado">{{ icono('lapiz') }}Cambiar…</button>
+              <button class="btn btn-texto" type="button" @click="quitarExterna()" :disabled="!!ocupado || trabajando()">{{ icono('cerrar') }}Dejar de guardarla</button>
+            </div>
+          </template>
+          <template x-if="!e.desde_este_computador">
+            <p class="nota">La carpeta se cambia en el computador principal.</p>
+          </template>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  {#- ---------------------------------------------------------------------------- copias de este computador #}
+  <section class="hoja" aria-labelledby="t-lista-copias">
+    <div class="seccion seccion-plana">
+      <div class="seccion-cabeza">
+        <h2 id="t-lista-copias">Copias en este computador</h2>
+        <span class="nota" x-text="resumenLista()"></span>
+      </div>
+      <template x-if="!e && !carga.error">
+        <table class="tabla tabla-cargando" aria-hidden="true">
+          <thead>
+            <tr><th class="angosta">Fecha</th><th>Cómo se hizo</th><th class="cifra">Tamaño</th><th class="angosta">Estado</th><th class="angosta"></th></tr>
+          </thead>
+          <tbody>
+            {%- for i in range(4) %}
+            <tr><td class="angosta"><span class="hueso"></span></td><td><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td><td class="angosta"><span class="hueso"></span></td><td class="angosta"></td></tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+      </template>
+      <template x-if="e && !e.copias.length">
+        <div class="vacio">
+          {{ icono('respaldo') }}
+          <h3>Todavía no hay copias</h3>
+          <p>Haga clic en «Copiar ahora» para hacer la primera.<span x-show="e.automatica"> Después el programa copia solo
+            al abrir y al cerrar la caja.</span></p>
+        </div>
+      </template>
+      <template x-if="e && e.copias.length">
+        <div>
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col" class="angosta">Fecha</th>
+                <th scope="col">Cómo se hizo</th>
+                <th scope="col" class="cifra">Tamaño</th>
+                <th scope="col" class="angosta">Estado</th>
+                <th scope="col" class="angosta"><span class="oculto-visual">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="c in copiasVisibles()" :key="c.nombre">
+                <tr :class="!c.valida && 'fila-anulada'">
+                  <td class="angosta num" x-text="fechaCopia(c)"></td>
+                  <td :class="c.protegida && 'celda-2'">
+                    <span x-text="c.motivo_texto"></span>
+                    <small x-show="c.protegida">Se guarda siempre</small>
+                  </td>
+                  <td class="cifra" x-text="tamano(c.tamano)"></td>
+                  <td class="angosta">
+                    <span class="estado" :class="c.valida ? 'estado-bien' : 'estado-error'" x-text="c.valida ? 'Completa' : 'Dañada'"></span>
+                  </td>
+                  <td class="angosta der">
+                    <span class="fila-acciones">
+                      <button class="btn btn-texto btn-s" type="button" @click="descargarCopia(c)" :aria-label="'Descargar la copia del ' + fechaCopia(c)">{{ icono('descargar') }}Descargar</button>
+                      <button class="btn btn-texto btn-s" type="button" @click="recuperarCopia(c)" :disabled="!c.valida || !!ocupado" :aria-label="'Recuperar la copia del ' + fechaCopia(c)">{{ icono('deshacer') }}Recuperar…</button>
+                    </span>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="paginacion" x-show="sobran() > 0" x-cloak>
+            <span x-text="todas ? 'Se ven todas las copias.' : 'Se ven las ' + copiasVisibles().length + ' más recientes.'"></span>
+            <div class="paginas">
+              <button class="btn btn-texto btn-s" type="button" @click="todas = !todas"
+                      x-text="todas ? 'Ver solo las más recientes' : 'Ver todas (' + e.copias.length + ')'"></button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+    <div class="hoja-pie" x-show="e" x-cloak>
+      <div>
+        <p class="nota">Se van depurando solas: quedan todas las de los últimos 2 días, una por día hasta 14 días, una por
+          semana hasta 6 meses y una por mes después.</p>
+        <p class="nota num ruta" x-text="e ? 'Carpeta: ' + e.carpeta : ''"></p>
+      </div>
+      <div class="fin">
+        <button class="btn btn-texto btn-s" type="button" @click="abrirCarpeta('respaldos')" x-show="e && e.desde_este_computador">{{ icono('carpeta') }}Abrir la carpeta</button>
+      </div>
+    </div>
+  </section>
+
+  {#- -------------------------------------------------------------------- recuperar desde un archivo y paquete #}
+  <section class="hoja" aria-label="Recuperar desde un archivo y descargar todo">
+    <div class="columnas">
+      <div class="seccion">
+        <div class="seccion-cabeza"><h2 id="t-desde-archivo">Recuperar desde un archivo</h2></div>
+        <div class="formulario">
+          <p>Si tiene una copia en una memoria o la descargó antes, elíjala aquí: un archivo que empieza por
+            «contabilidad_» y termina en .db, o el .zip de «Descargar todo».</p>
+          <template x-if="!e || e.desde_este_computador">
+            <div>
+              <button class="btn btn-secundario" type="button" @click="recuperarArchivo()" :disabled="!e || !!ocupado">
+                <span class="giro" aria-hidden="true" x-show="ocupado === 'archivo'" x-cloak></span>{{ icono('documento') }}Elegir el archivo…</button>
+            </div>
+          </template>
+          <template x-if="e && !e.desde_este_computador">
+            <p class="nota">Esto se hace en el computador principal.</p>
+          </template>
+        </div>
+      </div>
+      <div class="seccion">
+        <div class="seccion-cabeza"><h2 id="t-paquete">Descargar todo (datos y soportes)</h2></div>
+        <div class="formulario">
+          <p>Un solo archivo .zip con toda la contabilidad y las fotos y PDF de los soportes. Sirve para llevarla a otro
+            computador o guardarla aparte.</p>
+          <p class="nota" x-show="e" x-cloak x-text="textoPaquete()"></p>
+          <div>
+            <button class="btn btn-secundario" type="button" @click="descargarTodo()" :disabled="!e">{{ icono('descargar') }}Descargar todo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {#- ----------------------------------------------------------------------------- diálogo: recuperar una copia #}
+  <div class="velo" hidden x-dialogo="dlg" x-dialogo:cambios="cambiosDialogo()" x-dialogo:foco="$refs.clave">
+    <div class="dialogo" aria-labelledby="dlg-recuperar-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-recuperar-titulo"><span x-text="r.titulo"></span><small class="num" x-text="r.detalle"></small></h2>
+        <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+      </div>
+      <div class="dialogo-cuerpo">
+        <template x-if="r.cargando">
+          <p class="cargando" role="status"><span class="giro" aria-hidden="true"></span>Revisando la copia…</p>
+        </template>
+        <template x-if="!r.cargando && r.error && !r.resumen">
+          <div class="aviso aviso-error" role="alert">
+            {{ icono('error') }}
+            <div class="aviso-cuerpo">
+              <p><strong>Esta copia no se puede recuperar</strong></p>
+              <p class="nota" x-text="r.error"></p>
+            </div>
+          </div>
+        </template>
+        <template x-if="r.listo">
+          <div class="formulario">
+            <div class="aviso aviso-bien" role="status">
+              {{ icono('bien') }}
+              <div class="aviso-cuerpo">
+                <p><strong x-text="r.listo.titulo"></strong></p>
+                <p class="nota" x-text="r.listo.detalle"></p>
+              </div>
+            </div>
+            <p>Su usuario no está en esa copia. Para seguir, entre con uno de los usuarios de la copia<span x-text="textoUsuarios() ? ': ' + textoUsuarios() : ''"></span>.</p>
+          </div>
+        </template>
+        <template x-if="r.resumen && !r.listo">
+          <div class="formulario">
+            <p class="fuerte" x-text="comparacion().texto"></p>
+            <template x-if="comparacion().perdida">
+              <div class="aviso aviso-alerta" role="status">
+                {{ icono('alerta') }}
+                <div class="aviso-cuerpo"><p x-text="comparacion().perdida"></p></div>
+              </div>
+            </template>
+            <template x-if="(comparacion().ejemplos || []).length">
+              <div class="campo">
+                <p class="rotulo">Lo último que se perdería</p>
+                <ul class="lista-cifras">
+                  <template x-for="x in comparacion().ejemplos.slice(0, 3)" :key="x.fecha_hora + x.frase">
+                    <li><div><span class="ruta" x-text="x.frase"></span><small x-text="x.cuando + ' · ' + x.usuario"></small></div></li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+            <dl class="datos">
+              <template x-if="r.origen === 'archivo'">
+                <dt>Está en</dt>
+              </template>
+              <template x-if="r.origen === 'archivo'">
+                <dd class="num ruta" x-text="carpetaDeRuta(r.ruta)"></dd>
+              </template>
+              <dt>Copia hecha</dt><dd x-text="copiaR().fecha_copia ? marcaTiempo(copiaR().fecha_copia) : ''"></dd>
+              <dt>Movimientos en la copia</dt><dd class="num" x-text="numero(copiaR().movimientos || 0)"></dd>
+              <template x-if="copiaR().soportes">
+                <dt>Soportes que trae</dt>
+              </template>
+              <template x-if="copiaR().soportes">
+                <dd class="num" x-text="numero(copiaR().soportes) + ' (se agregan los que falten)'"></dd>
+              </template>
+              <template x-if="otroNegocio()">
+                <dt>Negocio</dt>
+              </template>
+              <template x-if="otroNegocio()">
+                <dd x-text="otroNegocio()"></dd>
+              </template>
+            </dl>
+            <template x-if="usuarioFuera()">
+              <div class="aviso aviso-alerta" role="status">
+                {{ icono('usuario') }}
+                <div class="aviso-cuerpo">
+                  <p><strong>Su usuario no está en esa copia</strong></p>
+                  <p class="nota" x-text="'Después de recuperarla tendrá que entrar con uno de estos: ' + textoUsuarios() + '.'"></p>
+                </div>
+              </div>
+            </template>
+            <p class="nota"><span x-show="copiaR().anterior">La copia es de una versión anterior del programa: al
+              recuperarla se pone al día sola. </span>Antes de recuperar, el programa guarda una copia de cómo están los
+              datos ahora: si se equivoca, puede deshacerlo. Las demás personas que estén usando el programa tendrán que
+              volver a entrar.</p>
+            <div class="campo">
+              <label for="dlg-recuperar-clave">Su contraseña, para confirmar</label>
+              <input class="entrada" id="dlg-recuperar-clave" type="password" x-ref="clave" x-model="r.clave"
+                     autocomplete="current-password" maxlength="200" @input="r.errorClave = ''"
+                     @keydown.enter.prevent="recuperar()"
+                     :aria-invalid="r.errorClave ? 'true' : null" aria-describedby="dlg-recuperar-clave-error">
+              <p class="campo-error" id="dlg-recuperar-clave-error" role="alert" x-show="r.errorClave" x-cloak>{{ icono('error') }}<span x-text="r.errorClave"></span></p>
+            </div>
+            <p class="campo-error" role="alert" x-show="r.error" x-cloak>{{ icono('error') }}<span x-text="r.error"></span></p>
+          </div>
+        </template>
+      </div>
+      <div class="dialogo-pie">
+        <template x-if="r.origen === 'archivo' && !r.listo">
+          <button class="btn btn-texto izq" type="button" @click="dlg = false; $nextTick(() => recuperarArchivo())" :disabled="r.enviando">Elegir otro archivo…</button>
+        </template>
+        <template x-if="!r.listo">
+          <button class="btn btn-secundario" type="button" data-cerrar :disabled="r.enviando">Cancelar</button>
+        </template>
+        <template x-if="!r.listo">
+          <button class="btn btn-peligro-lleno" type="button" data-principal @click="recuperar()" :disabled="!r.resumen || r.enviando"
+                  :class="r.enviando && 'es-cargando'">
+            <span class="giro" aria-hidden="true" x-show="r.enviando" x-cloak></span>Recuperar esta copia</button>
+        </template>
+        <template x-if="r.listo">
+          <button class="btn btn-primario" type="button" data-principal @click="irAlIngreso()">Entrar</button>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>

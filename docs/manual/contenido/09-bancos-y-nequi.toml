@@ -1,0 +1,296 @@
+# Capítulo 9 (PLAN.md, 5). Bancos y Nequi: el saldo y el extracto de cada cuenta, lo que no pasa por la caja, los
+# saldos iniciales, la verificación con Nequi o el banco y el ajuste del efectivo. Rótulos copiados de la pantalla
+# final (Bancos y Nequi, /cuentas).
+clave = "bancos-y-nequi"
+parte = "administracion"
+titulo = "Bancos y Nequi"
+orden = 9
+quien = "La administradora (el cajero, si tiene permiso)"
+resumen = """Ver cuánto hay en el efectivo, en Nequi y en el banco, registrar lo que no pasa por la caja y comparar \
+los saldos con los de Nequi y el banco."""
+
+# ---------------------------------------------------------------------------------------------------------------- 9.1
+[[tema]]
+id = "ver-una-cuenta"
+titulo = "Ver el saldo y el extracto de una cuenta"
+para_que = """**Bancos y Nequi** dice cuánto hay en cada cuenta y muestra el extracto de cada una, como el que da el \
+banco."""
+donde = "((Bancos y Nequi))"
+tipo = "referencia"
+
+# La lista de cuentas con Nequi 1 elegida (D8): el efectivo con diferencia frente al último cuadre, Nequi 1
+# verificada con $ 14.000 menos, Nequi 2 sin saldo inicial y el total. Sin el pie de la lista (queda un hueco grande).
+[[tema.figura]]
+id = "09-cuenta"
+pantalla = "/cuentas?cuenta={cuenta_nequi1}"
+acciones = [
+  { esperar = ".cu-cuentas .cu-cuenta" },
+  # Una marca no puede llevar llaves: el compositor compara el selector sin llenar con el de la captura, que va lleno, y
+  # no arma la figura (pedido al Taller). Cada cuenta recibe aquí un rótulo propio y las marcas lo usan.
+  { js = "[['{cuenta_efectivo}', 'efectivo'], ['{cuenta_nequi1}', 'nequi1'], ['{cuenta_nequi2}', 'nequi2']].forEach(([id, n]) => { document.getElementById('cu-cuenta-' + id).closest('.cu-cuenta').dataset.manual = n; });" },
+  { pausa = 0.6 },
+]
+contexto = [".cu-lista-cabeza"]
+ocultar = ["aside.lateral"]                # el filo oscuro del menú, que el margen dejaba ver
+margen = [6, 8, 8, 8]
+leyenda = "La lista de cuentas, con el saldo y el estado de cada una."
+
+[[tema.figura.marca]]
+en = ".cu-cuenta[data-manual=efectivo]"
+tipo = "zona"
+numero = 1
+
+# Sin recuadro: los de las cuentas 1, 2 y 3 quedaban pegados; Nequi 1 ya se ve elegida
+[[tema.figura.marca]]
+en = ".cu-cuenta[data-manual=nequi1]"
+tipo = "zona"
+numero = 2
+recuadro = false
+
+[[tema.figura.marca]]
+en = ".cu-cuenta[data-manual=nequi2]"
+tipo = "zona"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".cu-total"
+tipo = "zona"
+numero = 4
+
+[[tema.bloque]]
+zonas = [
+  { numero = 1, nombre = "El efectivo.", texto = """Su saldo y lo que quedó en el último cuadre de la caja. Si no \
+coinciden, dice la diferencia (sección @[ajustar-efectivo]).""" },
+  { numero = 2, nombre = "Una cuenta verificada.", texto = """«Verificado el…» y lo que mostró Nequi o el banco: \
+«coincide» o cuánto tenía de más o de menos. Si nunca se ha verificado, dice «Sin verificar · Verificar».""" },
+  { numero = 3, nombre = "Una cuenta sin saldo inicial.", texto = """No muestra saldo hasta que se le pone el saldo \
+inicial (**Configurar**, sección @[saldos-iniciales]).""" },
+  { numero = 4, nombre = "Total en las cuentas.", texto = """La suma de las cuentas que tienen saldo inicial; debajo \
+dice cuáles no cuenta.""" },
+]
+figura = "09-cuenta"
+
+[[tema.bloque]]
+texto = """Haga clic en una cuenta para ver su extracto a la derecha. Arriba se eligen las fechas: **Este mes**, \
+**Mes anterior**, **Este año** o **Todo**, o un rango en **Del** y **al**. Las columnas son Fecha, Detalle, Entra, \
+Sale y Saldo, con el saldo después de cada movimiento; el primer renglón es el **Saldo al empezar** y el último, el \
+**Saldo al final**. En un rango muy largo se ven solo las últimas filas y la pantalla dice «Use Excel para verlas \
+todas»: haga clic en **Exportar a Excel**.
+
+Los movimientos anteriores a la fecha del saldo inicial no cuentan para el saldo. Abajo de la lista están **Saldos \
+iniciales** y **Configurar las cuentas** (las cuentas se crean, se renombran y se desactivan en \
+((Configuración › Cuentas)), sección @[cuentas]). El cajero con la casilla **Bancos y Nequi** ve esta pantalla y registra movimientos, pero no pone \
+saldos iniciales ni verifica."""
+
+# ---------------------------------------------------------------------------------------------------------------- 9.2
+[[tema]]
+id = "registrar-en-una-cuenta"
+# Título corto: el largo se partía en «o / un traslado» y el marcador del PDF salía «comisión oun traslado»
+titulo = "Registrar un movimiento en una cuenta"
+para_que = """Lo que pasa en Nequi o en el banco sin pasar por la caja (una consignación, el 4 por mil, un pago) se \
+registra en la cuenta."""
+donde = "((Bancos y Nequi))"
+
+# El cuadro con Entrada elegida y un valor de ejemplo escrito. Los pasos 1 y 2 van juntos y el texto es corto para que
+# el tema quepa en una página.
+[[tema.figura]]
+id = "09-registrar"
+pantalla = "/cuentas?cuenta={cuenta_nequi1}"
+acciones = [
+  { esperar = ".cu-cuentas .cu-cuenta" },
+  { tecla = "Ctrl+G" },
+  { esperar = "#cu-reg-valor" },
+  { escribir = "50000", en = "#cu-reg-valor" },
+  { pausa = 0.4 },
+]
+recorte = ".cu-registrar"
+velo_liso = true
+margen = [8, 8, 8, 8]
+leyenda = "El cuadro para registrar una entrada en Nequi."
+
+[[tema.figura.marca]]
+en = ".cu-clases"
+tipo = "zona"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#cu-reg-valor"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".cu-registrar .dialogo-pie .btn-primario"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+pasos = [
+  """En la lista **Cuentas**, haga clic en la cuenta y, arriba a la derecha, en **Registrar movimiento**, o presione \
+[[Ctrl+G]].""",
+  "Haga clic en lo que va a registrar: **Entrada**, **Salida**, **GMF o comisión** o **Traslado**.",
+  "Escriba la **Fecha**, el **Valor** y lo demás que pida el cuadro.",
+  "Haga clic en el botón de abajo, por ejemplo **Registrar entrada**, o presione la tecla [[Enter]].",
+]
+figura = "09-registrar"
+
+[[tema.bloque]]
+texto = """En **GMF o comisión**, elija **GMF 4x1000** o **Comisión bancaria**; con el GMF, el programa calcula el 4 \
+por mil del **Valor de la operación**. En **Traslado**, elija **Hacia otra cuenta** o **Desde otra cuenta**. **GMF o \
+comisión** no sale en el efectivo."""
+
+# ---------------------------------------------------------------------------------------------------------------- 9.3
+[[tema]]
+id = "saldos-iniciales"
+titulo = "Poner los saldos iniciales"
+para_que = """El saldo inicial es con cuánto empezó un día cada cuenta; desde ese día, los saldos de **Bancos y \
+Nequi** y de **Inicio** son los verdaderos."""
+donde = "((Bancos y Nequi))"
+solo_administradora = true
+
+# El cuadro con el día de hoy (el que trae) y el saldo de Nequi 2, que no tiene saldo inicial, escrito.
+[[tema.figura]]
+id = "09-saldos-iniciales"
+pantalla = "/cuentas?saldos=partida"
+acciones = [
+  { esperar = "#cu-par-{cuenta_nequi2}" },
+  { escribir = "80000", en = "#cu-par-{cuenta_nequi2}" },
+  # La marca 3 no puede llevar llaves (ver 09-cuenta): el campo de Nequi 2 recibe un rótulo propio.
+  { js = "document.getElementById('cu-par-{cuenta_nequi2}').dataset.manual = 'nequi2';" },
+  { pausa = 0.4 },
+]
+recorte = ".cu-partida"
+velo_liso = true
+margen = [8, 8, 8, 8]
+leyenda = "El cuadro de los saldos iniciales, con el saldo de una cuenta escrito."
+
+[[tema.figura.marca]]
+en = "#cu-par-fecha"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "[data-manual=nequi2]"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".cu-partida .dialogo-pie .btn-primario"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+pasos = [
+  "Abajo de la lista de cuentas, haga clic en **Saldos iniciales**. Se abre «¿Con cuánto empezó el día cada cuenta?».",
+  "En **Día**, escriba el día desde el que se cuentan los saldos.",
+  """Escriba con cuánto empezó ese día cada cuenta: el efectivo contado y lo que decían Nequi y el banco antes del \
+primer movimiento del día. **Usar** pone lo que propone el programa.""",
+  "Haga clic en **Guardar saldos** o presione la tecla [[Enter]].",
+]
+figura = "09-saldos-iniciales"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Debajo de cada cuenta, el cuadro dice desde cuándo tiene saldo inicial y lo que propone el programa; para \
+el efectivo, lo que quedó en el último cuadre. Las cuentas que deje en blanco no cambian. Lo registrado antes de ese \
+día deja de contar para el saldo, pero sigue completo en los informes. Cambiar un saldo inicial queda en el historial \
+de cambios."""
+
+[[tema.bloque]]
+atencion = """Escriba el saldo con que empezó el día, antes de la primera venta, no el del final: si escribe el de la \
+tarde, lo de ese día se cuenta dos veces."""
+
+# ---------------------------------------------------------------------------------------------------------------- 9.4
+[[tema]]
+id = "verificar-saldo"
+titulo = "Verificar el saldo con Nequi o con el banco"
+para_que = """Comparar el saldo del programa con el que muestra la aplicación de Nequi o del banco encuentra a tiempo \
+lo que falta por registrar."""
+donde = "((Bancos y Nequi))"
+solo_administradora = true
+
+# El cuadro de Banco Caja Social, que nunca se ha verificado (D8), con un saldo de ejemplo escrito. Arreglo de vista:
+# el cuadro, de 880 px, se angosta a 840 px para que la letra de la tecla Enter salga legible.
+[[tema.figura]]
+id = "09-verificar"
+pantalla = "/cuentas?verificar={cuenta_banco}"
+acciones = [
+  { esperar = "#cu-ver-saldo" },
+  { js = "document.querySelector('.cu-verificar').style.maxWidth = '840px';" },
+  { escribir = "1040000", en = "#cu-ver-saldo" },
+  # Arreglo de vista: la lista de la derecha muestra cinco movimientos enteros; los de más abajo, cortados por el borde
+  # de la lista, contaban como texto debajo y no dejaban lugar para el número 5
+  { js = "document.querySelectorAll('.cu-verificar .cu-movs > li:nth-of-type(n+6)').forEach(e => e.style.display = 'none');" },
+  { pausa = 0.6 },
+]
+recorte = ".cu-verificar"
+velo_liso = true
+margen = [4, 4, 4, 4]
+leyenda = "La verificación del banco: el saldo del programa, el del banco y la diferencia."
+
+[[tema.figura.marca]]
+en = "#cu-ver-saldo"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".cu-comparacion"
+tipo = "zona"
+numero = 3
+
+# Al armar la ronda 2: el paso 4 nombra estos botones y la figura no tenía su número
+[[tema.figura.marca]]
+en = ".cu-verificar .cu-atajos-botones"
+tipo = "zona"
+numero = 4
+
+# El número arriba del botón: a la izquierda tapaba «Cancelar»
+[[tema.figura.marca]]
+en = ".cu-verificar .dialogo-pie .btn-primario"
+tipo = "clic"
+numero = 5
+lado = "arriba"
+
+[[tema.bloque]]
+pasos = [
+  "En la lista **Cuentas**, haga clic en la cuenta y, arriba del extracto, en **Verificar saldo**.",
+  """Escriba el saldo que muestra Nequi o el banco (**Saldo según Nequi** o **Saldo según el banco**) y, en **Fecha \
+del saldo**, el día de ese saldo.""",
+  "Lea la comparación: **Según el programa**, lo que dijo Nequi o el banco y la **Diferencia**.",
+  """Si hay diferencia, busque lo que falta en la lista de la derecha y regístrelo con los botones de «¿Falta algo por \
+registrar?»: **Traslado**, **Comisión o 4x1000**, **Gasto** o **Entrada**.""",
+  "Escriba las **Observaciones** y haga clic en **Guardar verificación**, o presione la tecla [[Enter]].",
+]
+figura = "09-verificar"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Con la fecha de hoy se compara el saldo de ahora; con un día anterior, el saldo al terminar ese día. En la \
+lista de cuentas queda, por ejemplo, «Verificado el 5 de diciembre: Nequi tenía $ 14.000 menos», o «coincide».
+
+Si la diferencia no se explica, la casilla **Tomar este saldo como nuevo punto de partida** deja la cuenta con el saldo \
+que escribió; eso queda en el historial de cambios. **Verificaciones anteriores** muestra las de antes. Si una cuenta \
+pasa 15 días sin verificar, aparece en **Pendientes** (el plazo se cambia en **Configuración**, en **Avisos y \
+plazos**)."""
+
+# ---------------------------------------------------------------------------------------------------------------- 9.5
+[[tema]]
+id = "ajustar-efectivo"
+titulo = "Ajustar el saldo del efectivo al último cuadre"
+para_que = """Si el saldo del efectivo no coincide con lo que quedó en el último cuadre de la caja, se ajusta con un \
+clic, sin registrar nada."""
+donde = "((Bancos y Nequi))"
+solo_administradora = true
+
+[[tema.bloque]]
+pasos = [
+  "En la lista **Cuentas**, haga clic en **Efectivo (caja)**.",
+  """Lea el aviso de arriba del extracto, por ejemplo «Según el último cuadre (5 de diciembre) quedaron $ 100.000 en \
+la caja», con lo que calcula el programa para ese día.""",
+  "Haga clic en **Ajustar el saldo al último cuadre**.",
+  "Lea la pregunta «¿Ajustar el saldo de Efectivo (caja) al cuadre del…?» y haga clic en **Ajustar el saldo**.",
+]
+
+[[tema.bloque]]
+texto = """El saldo inicial del efectivo pasa a ser lo que quedó en ese cuadre, desde el día siguiente. No se crea \
+ningún movimiento y el ajuste no explica la diferencia: antes de ajustar, revise si falta registrar algo en la caja de \
+esos días."""

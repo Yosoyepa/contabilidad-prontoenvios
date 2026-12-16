@@ -1,0 +1,201 @@
+/* =====================================================================================================================
+   Movimientos (app/templates/movimientos.html, js/movimientos.js) y su listado impreso (imprimir_movimientos.html).
+   Pantalla fija en una sola hoja: pestañas con su cuenta, una fila de filtros, las fichas de lo que llegó por enlace, la
+   tabla con su propio desplazamiento y el pie fijo con los totales de todo lo filtrado y las páginas.
+   Solo variables de sistema.css.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------------------------------------------------- disposición */
+.movimientos { display: flex; flex-direction: column; min-height: 0; }
+.mv-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* Pestañas y, a su derecha, «Actualizando…» y «Quitar filtros». La raya de abajo es de la barra: la pestaña elegida
+   la pisa con su subrayado (su margen de -1 px). */
+.mv-barra {
+  flex: none; display: flex; align-items: stretch; gap: var(--e-4);
+  padding: 0 var(--hoja-sangria);
+  border-bottom: 1px solid var(--filete);
+}
+.mv-barra > .mv-pestanas { flex: none; border-bottom: 0; }
+.mv-barra-fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-3); min-width: 0; }
+.mv-actualizando { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); white-space: nowrap; }
+
+/* -------------------------------------------------------------------------------------------------------------- filtros
+   Todo en una fila de 32 px: periodo, cuenta, categoría, anulados, texto y «Más filtros». El filtro que no está en su
+   valor de siempre se marca (borde de tinta y fondo de opción elegida). */
+.mv-filtros { flex: none; align-items: center; gap: var(--e-2); }
+.mv-filtros .entrada.mv-cuenta { width: 164px; }
+.mv-filtros .entrada.mv-categoria { width: 196px; }
+.mv-filtros .entrada.mv-estado { width: 140px; }
+.mv-filtros .entrada.mv-activo { border-color: var(--tinta); background-color: var(--activo-fondo); }
+.mv-fechas-error { flex: 1 0 100%; }
+
+/* Texto: ícono de lupa a la izquierda, F3 o «borrar» a la derecha */
+.mv-buscar { flex: 1 1 220px; min-width: 200px; max-width: 380px; }
+.mv-buscar > .ico { width: 16px; height: 16px; left: 9px; }
+.mv-buscar > .ico + .entrada { padding-left: 32px; }
+
+/* Periodo: el botón dice el periodo; el cuadro sale hacia la derecha, alineado con el botón */
+.mv-periodo-boton { min-width: 172px; max-width: 260px; justify-content: flex-start; border-color: var(--filete-campo); }
+.mv-periodo-boton:hover { border-color: var(--tinta); }
+.mv-periodo-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.mv-periodo-boton .mv-flecha { color: var(--tinta-2); }
+.mv-periodo > .mv-periodo-panel { left: 0; right: auto; width: 288px; }
+.mv-rango-marca { margin-left: auto; visibility: hidden; }
+.mv-rango .mv-rango-marca { color: var(--activo); }
+.mv-rango[aria-pressed="true"] { font-weight: 700; }
+.mv-rango[aria-pressed="true"] .mv-rango-marca { visibility: visible; }
+.mv-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); padding: 6px 8px 4px; }
+.mv-fechas .campo { min-width: 0; }   /* la barra de filtros pide 160 px por campo: aquí son dos en 272 */
+.mv-fechas-nota { padding: 2px 8px 6px; }
+
+/* Más filtros: soportes y valor desde */
+.mv-mas > .mv-mas-panel { width: 264px; padding: 4px 12px 12px; }
+.mv-mas-panel .menu-separador { margin: 4px -12px; }
+.mv-mas-boton .contador { margin-left: -2px; }
+.mv-grupo { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0 0 4px; border: 0; }
+.mv-grupo legend { padding: 8px 0 6px; }
+.mv-valor-min { padding-top: 4px; }
+
+/* ----------------------------------------------------------------------------------------------------------- fichas
+   Lo que llegó por un enlace (el cliente, sin soporte, desde un valor): se ve y se quita con su equis. */
+.mv-fichas {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2);
+  padding: var(--e-2) var(--hoja-sangria);
+  border-bottom: 1px solid var(--filete);
+  background: var(--hoja-calida);
+}
+.mv-ficha {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 440px;
+  height: 28px; padding: 0 2px 0 10px;
+  border: 1px solid var(--filete-campo); border-radius: var(--r-2);
+  background: var(--hoja);
+  font-size: var(--t-13); line-height: var(--l-13); white-space: nowrap;
+}
+.mv-ficha-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mv-ficha strong { font-weight: 700; }
+.mv-ficha-quitar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: var(--r-1); background: none; color: var(--tinta-2); cursor: pointer;
+}
+.mv-ficha-quitar .ico { width: 14px; height: 14px; }
+.mv-ficha-quitar:hover { background: var(--encima); color: var(--tinta); }
+.mv-ficha-quitar:focus-visible { outline: 2px solid var(--activo); outline-offset: 1px; }
+
+/* ---------------------------------------------------------------------------------------------------------------- tabla */
+.mv-zona { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mv-tabla { flex: 1; min-height: 0; }
+.mv-tabla.es-cargando table { opacity: .55; transition: opacity .12s .25s; }
+.mv-tabla .tabla { table-layout: fixed; }
+.mv-tabla tbody tr { cursor: pointer; }
+.mv-vacio p { max-width: 540px; }
+.mv-huesos td:nth-child(1) .hueso { width: 70%; }
+.mv-huesos td:nth-child(2) .hueso { width: 50%; }
+.mv-huesos td:nth-child(4) .hueso { width: 60%; }
+
+/* Columnas: la fecha, el tipo, la cuenta, el valor y las acciones con su ancho; la guía y el detalle toman lo que
+   queda. A 1366 el cliente o tercero va dentro del detalle; desde 1600 px tiene su columna. */
+.mv-c-fecha { width: 116px; }
+.mv-c-tipo { width: 136px; }
+.mv-c-detalle { width: auto; }
+.mv-c-categoria { width: 16%; }
+.mv-c-tercero { width: 14%; display: none; }
+.mv-c-cuenta { width: 148px; }
+.mv-c-valor { width: 128px; }
+.mv-c-acciones { width: 80px; }
+.mv-detalle-tercero { display: none; }
+@media (min-width: 1600px) {
+  .mv-c-tercero { display: table-cell; }
+  .mv-c-categoria { width: 14%; }
+}
+@media (max-width: 1599.98px) {
+  .mv-detalle-tercero { display: inline; }
+}
+.mv-tabla th.mv-c-acciones, .mv-tabla td.mv-c-acciones { padding: 0 var(--e-3) 0 var(--e-1); }
+
+/* Encabezados que ordenan (fecha y valor): la flecha dice el orden; sin orden, no hay flecha */
+.mv-orden {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 24px; margin: 0 -4px; padding: 0 4px;
+  border: 0; border-radius: var(--r-1); background: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer;
+}
+.mv-orden:hover { color: var(--tinta); background: var(--encima); }
+.mv-orden:focus-visible { outline: 2px solid var(--activo); outline-offset: 0; }
+.mv-orden .ico { width: 14px; height: 14px; }
+.mv-tabla th[aria-sort="none"] .mv-orden .ico,
+.mv-tabla th[aria-sort="ascending"] .mv-baja,
+.mv-tabla th[aria-sort="descending"] .mv-sube { display: none; }
+.mv-tabla th[aria-sort="ascending"] .mv-orden, .mv-tabla th[aria-sort="descending"] .mv-orden { color: var(--tinta); }
+
+/* La fecha lleva a la caja de ese día: enlace discreto, subrayado solo bajo el cursor */
+.mv-tabla td.mv-c-fecha a { text-decoration: none; }
+.mv-tabla td.mv-c-fecha a:hover { text-decoration: underline; text-decoration-color: var(--tinta); }
+
+/* Tipo: punto de color y una palabra (la entrega a la propietaria, en tinta: no es un gasto) */
+.mv-entrega::before { background: var(--tinta); }
+.mv-tabla tbody tr.fila-anulada .estado { color: inherit; }
+.mv-tabla tbody tr.fila-anulada .estado::before { background: var(--tinta-inactiva); box-shadow: none; }
+
+/* Guía y detalle */
+.mv-guia { font-variant-numeric: tabular-nums; }
+.mv-marca-anulado {
+  font-size: var(--t-12); line-height: var(--l-12); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--error);
+}
+.mv-por-cobrar { color: var(--alerta); }
+.mv-neutro .din, .mv-neutro .din i { color: var(--tinta-2); }
+
+/* Soportes: si el movimiento tiene, el clip y su número se ven siempre; si no, solo con el cursor o el foco */
+.mv-tabla .fila-acciones .mv-con-soportes { visibility: visible; }
+.mv-soportes.mv-con-soportes { width: auto; padding: 0 6px; gap: 4px; }
+.mv-soportes .contador { margin-left: -2px; }
+
+/* ------------------------------------------------------------------------------------------------- pie: totales y páginas
+   Los totales son de todo lo filtrado (no solo de esta página); las páginas a la derecha. */
+.mv-pie { flex: none; flex-wrap: wrap; row-gap: var(--e-2); column-gap: var(--e-5); min-height: 60px; padding-top: var(--e-2); padding-bottom: var(--e-2); }
+.mv-totales { flex: none; }
+.mv-totales > div:first-of-type { padding-left: 0; border-left: 0; }
+.mv-nota-anulados { white-space: nowrap; }
+.mv-paginacion { margin-left: auto; min-height: 0; padding: 0; border-top: 0; }
+.mv-rango-filas { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mv-pag { display: contents; }
+
+/* ----------------------------------------------------------------------------------------------- Nuevo movimiento (MV4) */
+.mv-nuevo { max-width: 600px; }
+/* Gasto, Ingreso y Traslado: tres segmentos del mismo ancho */
+.mv-n-tipos .segmento > span { min-width: 104px; justify-items: center; }
+/* En la venta a crédito, el lugar de la cuenta dice que queda por cobrar (como un campo que no se cambia) */
+.mv-n-por-cobrar { display: flex; align-items: center; cursor: default; }
+.mv-recibo-elegir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); }
+.mv-recibo-elegido {
+  display: flex; align-items: center; gap: var(--e-3);
+  padding: 6px 6px 6px 6px;
+  border: 1px solid var(--filete); border-radius: var(--r-2);
+}
+.mv-recibo-vista { width: 48px; height: 48px; object-fit: cover; border: 1px solid var(--filete-suave); border-radius: var(--r-1); flex: none; }
+.mv-recibo-doc {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 48px; height: 48px; border-radius: var(--r-1);
+  background: var(--lienzo); color: var(--tinta-2);
+}
+.mv-recibo-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--t-13); line-height: var(--l-13); }
+.mv-recibo-nombre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-recibo-nombre small { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+
+/* ------------------------------------------------------------------------------------- listado impreso (F12, carta)
+   imprimir_movimientos.html sobre _documento.html: los anulados van tachados y no suman. */
+.doc-movimientos { table-layout: fixed; }
+.doc-movimientos .c-fecha { width: 76px; }    /* «06/12/2026» y su aire, sin pegarse al tipo */
+.doc-movimientos .c-tipo { width: 100px; }    /* «Pago de crédito», «Crédito pagado» */
+.doc-movimientos .c-categoria { width: 17%; }
+.doc-movimientos .c-cuenta { width: 14%; }
+.doc-movimientos .c-valor { width: 86px; }
+.doc-movimientos tr.anulado td { color: var(--tinta-2); }
+.doc-movimientos tr.anulado td .din { text-decoration: line-through; }
+.doc-movimientos-totales { table-layout: fixed; }
+.doc-movimientos-totales .c-conteo { width: 96px; }
+.doc-movimientos-totales .c-valor { width: 110px; }
+.doc-nota-final { padding: 6px 0 0; font-size: var(--t-11); line-height: var(--l-11); color: var(--tinta-2); }
+.doc-vacio { padding: 24px 0; font-size: 12px; line-height: 16px; color: var(--tinta-2); }

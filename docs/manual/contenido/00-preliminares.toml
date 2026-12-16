@@ -1,0 +1,95 @@
+# Preliminares: «Cómo usar este manual». Va antes del contenido, sin número de capítulo.
+clave = "preliminares"
+parte = "inicio"
+titulo = "Antes de empezar"
+orden = 0
+
+[[tema]]
+id = "como-usar"
+tipo = "convenciones"
+titulo = "Cómo usar este manual"
+para_que = """Cada sección explica una tarea: para qué sirve, dónde se hace y los pasos, con figuras de la pantalla que \
+señalan dónde hacer clic y dónde escribir."""
+
+[[tema.bloque]]
+texto = """Busque la tarea en el contenido y siga los pasos con el programa abierto. En el PDF, cada renglón del \
+contenido y cada referencia a otra sección llevan a su página. Lo que registra queda guardado en el momento: no hay que \
+guardar al terminar.
+
+Las tareas de todos los días están en la parte 1; las de la administradora, en la parte 2; y en la parte 3, las teclas \
+y los problemas frecuentes. Si el programa todavía no está instalado, empiece por el capítulo \
+@[primera-vez-y-puesta-en-marcha]: dice cómo instalarlo en el computador principal y en cada caja, y cómo prepararlo \
+la primera vez.
+
+En una caja, el programa se usa igual que en el computador principal. Lo poco que se hace solo en el principal está \
+en la sección @[instalar-caja].
+
+Cada pantalla tiene también su ayuda, junto al título: dice en corto lo mismo que este manual (sección \
+@[ayuda-de-la-pantalla])."""
+
+[[tema.bloque]]
+subtitulo = "Así se lee una figura"
+
+# El cuadro «Cambiar de persona» del programa, capturado, con una marca de cada clase.
+# A la izquierda, lugar para los números; a la derecha, para la tecla Enter junto a «Entrar».
+[[tema.figura]]
+id = "ejemplo-marcas"
+pantalla = "/ayuda"
+acciones = [
+  { clic = ".superior-usuario" },
+  { clic = "#menu-usuario .menu-opcion >> Cambiar de persona" },
+  { esperar = "#dlg-persona-usuario" },
+  { escribir = "{usuario_cajero}", en = "#dlg-persona-usuario" },
+  { escribir = "{clave_cajero}", en = "#dlg-persona-clave" },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=dlg-persona-titulo]"
+margen = [14, 52, 20, 24]
+leyenda = "Ejemplo: el cuadro **Cambiar de persona** con sus marcas."
+
+[[tema.figura.marca]]
+en = "#dlg-persona-usuario"
+tipo = "escribir"
+
+[[tema.figura.marca]]
+en = "#dlg-persona-clave"
+tipo = "escribir"
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]"
+tipo = "clic"
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+[[tema.bloque]]
+figura = "ejemplo-marcas"
+muestras = [
+  { simbolo = "numero", texto = "El número del paso." },
+  { simbolo = "recuadro", texto = "Lo que nombra el paso." },
+  { simbolo = "cursor", texto = "Escriba ahí." },
+  { simbolo = "puntero", texto = "Haga clic ahí." },
+  { simbolo = "doble-clic", texto = "Haga doble clic ahí." },
+  { simbolo = "tecla", texto = "La tecla que hace lo mismo que el clic.", ejemplo = "[[Enter]]" },
+]
+
+[[tema.bloque]]
+texto = """Si un paso nombra dos cosas, como un campo y su repetición, las dos llevan su número."""
+
+[[tema.bloque]]
+subtitulo = "En el texto"
+
+# Dos pares por renglón; los ejemplos anchos (nombre, ruta, «Solo la administradora») van a la izquierda.
+[[tema.bloque]]
+columnas = 2
+muestras = [
+  { simbolo = "negrita", texto = "Un nombre tal como se ve en la pantalla.", ejemplo = "**Cambiar de persona**" },
+  { simbolo = "tecla", texto = "Mantenga presionada la primera tecla y presione la segunda.", ejemplo = "[[Ctrl+B]]" },
+  { simbolo = "ruta", texto = "El camino por el menú: primero una opción y luego la otra.", ejemplo = "((Configuración › Cuentas))" },
+  { simbolo = "consejo", texto = "Una forma más rápida de hacer lo mismo." },
+  { simbolo = "solo", texto = "Esa tarea la hace solo la administradora." },
+  { simbolo = "atencion", texto = "Lo que no se puede deshacer o cambia las cuentas." },
+]

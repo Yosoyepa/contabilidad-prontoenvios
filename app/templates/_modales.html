@@ -1,0 +1,304 @@
+{#- ======================================================================================================
+    Dos diálogos que varias pantallas abren desde JavaScript (su comportamiento está en static/js/modales.js):
+
+      soportes          fotos, escaneos y PDF de un movimiento, un día o un cliente
+                        abrirSoportes({movimiento_id | fecha | tercero_id, titulo}) · avisa «soportes-cambiados»
+      editorMovimiento  ver, cambiar, anular o restaurar un movimiento que ya existe
+                        editarMovimiento({id, …}) · avisa «movimiento-guardado»
+
+    Mismo sistema que _dialogos.html: .velo > .dialogo (cabeza, cuerpo, pie) con x-dialogo de app.js (pila de
+    diálogos, Escape, Tab atrapado, el foco vuelve a donde estaba). Nada abre pestañas: los archivos se ven en el
+    visor (abrirVisor). Lo incluye base.html antes de _dialogos.html; los dos quedan como hijos directos de <body>.
+    Solo clases de sistema.css (test_dialogos_base.py): las partes del editor que no tienen regla propia reusan las
+    del diálogo de soportes (.soportes-carpeta es «una sección con su título dentro de un diálogo»).
+    ====================================================================================================== -#}
+{%- from "_iconos.html" import icono -%}
+
+{#- --------------------------------------------------------------------------------------------- soportes #}
+{#- data-escaner-aqui: «no» en una caja o un celular (comun.en_el_principal): «Escanear» dice de una vez que el escáner
+    de documentos se usa en el computador principal, sin intentarlo #}
+<div class="velo" hidden x-data="soportes()" x-dialogo="abierto" @abrir-soportes.window="abrir($event.detail)"
+     @dialogo-cerrado="alCerrar()" @paste="pegar($event)"
+     data-escaner-aqui="{{ 'si' if en_el_principal(request if request is defined else None) else 'no' }}">
+  <div class="dialogo dialogo-ancho soportes" aria-labelledby="dlg-soportes-titulo"
+       @dragover.prevent="arrastrando = true" @dragleave="dejar($event)" @drop.prevent="soltar($event)">
+    <div class="dialogo-cabeza">
+      <h2 id="dlg-soportes-titulo"><span x-text="titulo">Soportes</span><small x-text="cuenta()"></small></h2>
+      <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+    </div>
+    <div class="dialogo-cuerpo">
+      <div class="soportes-zona" :class="arrastrando && 'es-encima'">
+        <p class="nota" x-show="!subiendo" x-text="textoZona()">Arrastre aquí fotos o PDF, o elija cómo agregarlos.</p>
+        <p class="nota soportes-guardando" role="status" x-show="subiendo"><span class="giro" aria-hidden="true"></span>Guardando el soporte…</p>
+        <div class="soportes-acciones">
+          <button class="btn btn-secundario" type="button" @click="$refs.archivos.click()" :disabled="ocupado()">{{ icono('subir') }}Subir archivo o foto</button>
+          <button class="btn btn-secundario" type="button" x-show="tactil" @click="$refs.camara.click()" :disabled="ocupado()">{{ icono('camara') }}Tomar foto</button>
+          <button class="btn btn-secundario" type="button" @click="escanear()" :disabled="ocupado()">
+            <span class="giro" aria-hidden="true" x-show="escaneando"></span>{{ icono('escaner') }}<span x-text="escaneando ? 'Escaneando…' : 'Escanear'">Escanear</span></button>
+          <button class="btn btn-texto" type="button" @click="abrirCarpeta()" :aria-expanded="verCarpeta ? 'true' : 'false'"
+                  aria-controls="dlg-soportes-carpeta">{{ icono('carpeta') }}Traer de la carpeta de escaneos</button>
+        </div>
+        <input type="file" x-ref="archivos" multiple accept="image/*,application/pdf,.heic,.heif" hidden tabindex="-1"
+               @change="subir($event.target.files); $event.target.value = ''">
+        <input type="file" x-ref="camara" accept="image/*" capture="environment" hidden tabindex="-1"
+               @change="subir($event.target.files); $event.target.value = ''">
+      </div>
+
+      <section class="soportes-carpeta" id="dlg-soportes-carpeta" x-show="verCarpeta" aria-labelledby="dlg-soportes-carpeta-titulo">
+        <div class="seccion-cabeza">
+          <h3 id="dlg-soportes-carpeta-titulo">Archivos recientes de la carpeta de escaneos</h3>
+          <span class="nota soportes-ruta" x-text="carpeta" :title="carpeta"></span>
+          <div class="fin"><button class="btn btn-texto btn-s" type="button" @click="verCarpeta = false">Ocultar</button></div>
+        </div>
+        <p class="cargando" role="status" x-show="cargandoCarpeta"><span class="giro" aria-hidden="true"></span>Buscando archivos…</p>
+        <div class="desplaza soportes-carpeta-lista" x-show="!cargandoCarpeta && archivosCarpeta.length">
+          <table class="tabla tabla-compacta tabla-fija">
+            <thead><tr><th scope="col">Archivo</th><th scope="col" class="der">Guardado</th><th scope="col"><span class="oculto-visual">Acción</span></th></tr></thead>
+            <tbody>
+              <template x-for="a in archivosCarpeta" :key="a.nombre">
+                <tr>
+                  <td class="corta"><a :href="'/escaner/carpeta/' + encodeURIComponent(a.nombre)" :title="a.nombre"
+                         @click.prevent="verDeCarpeta(a)" x-text="a.nombre"></a></td>
+                  <td class="cifra gris angosta" x-text="marcaTiempo(a.modificado)"></td>
+                  <td class="angosta"><button class="btn btn-secundario btn-s" type="button" @click="adjuntarDeCarpeta(a.nombre)"
+                          :disabled="ocupado()">{{ icono('clip') }}Agregar</button></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <p class="nota soportes-sin" x-show="!cargandoCarpeta && !archivosCarpeta.length">No hay fotos ni PDF en esa carpeta.</p>
+      </section>
+
+      <p class="cargando" role="status" x-show="cargando && !lista.length && !error"><span class="giro" aria-hidden="true"></span>Cargando los soportes…</p>
+      <div class="fallo" role="alert" x-show="!!error && !cargando">{{ icono('error') }}
+        <div>
+          <h3>No se pudieron cargar los soportes</h3>
+          <p x-text="error"></p>
+          <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargar()">{{ icono('refrescar') }}Reintentar</button></div>
+        </div>
+      </div>
+      <ul class="soportes-lista" x-show="lista.length" aria-label="Soportes guardados">
+        <template x-for="(a, i) in lista" :key="a.id">
+          <li class="soporte">
+            <a class="soporte-vista" :href="a.url" :title="'Ver ' + a.nombre" @click.prevent="ver(i)">
+              <template x-if="a.es_imagen"><img :src="a.url" loading="lazy" alt=""></template>
+              <template x-if="!a.es_imagen"><span class="soporte-doc">{{ icono('documento') }}<span x-text="tipoArchivo(a)">PDF</span></span></template>
+              <span class="oculto-visual" x-text="'Ver ' + a.nombre"></span>
+            </a>
+            <div class="soporte-pie">
+              <span class="soporte-nombre" x-text="a.nombre" :title="a.nombre"></span>
+              <button class="btn btn-texto btn-icono btn-s" type="button" @click="borrar(a)" :aria-label="'Quitar ' + a.nombre"
+                      :title="'Quitar ' + a.nombre">{{ icono('papelera') }}</button>
+            </div>
+          </li>
+        </template>
+      </ul>
+      <div class="vacio soportes-vacio" x-show="!cargando && !error && !lista.length">
+        {{- icono('clip') }}
+        <h3>Todavía no hay soportes</h3>
+        <p x-text="textoSinSoportes()">Agregue la foto del recibo, la factura o el comprobante para tenerlo a la mano.</p>
+      </div>
+    </div>
+    <div class="dialogo-pie">
+      <span class="nota izq">Cada soporte queda guardado apenas lo agrega.</span>
+      <button class="btn btn-secundario" type="button" data-cerrar>Cerrar</button>
+    </div>
+  </div>
+</div>
+
+{#- ------------------------------------------------------------------------------------ editor de movimiento #}
+<div class="velo" hidden x-data="editorMovimiento()" x-dialogo="abierto" x-dialogo:cambios="hayCambios()"
+     x-dialogo:opciones="opciones()" @editar-movimiento.window="abrir($event.detail)"
+     @soportes-cambiados.window="alCambiarSoportes($event.detail)" @dialogo-cerrado="alCerrar()">
+  <div class="dialogo dialogo-ancho editor-movimiento" aria-labelledby="dlg-mov-titulo">
+    <div class="dialogo-cabeza">
+      <h2 id="dlg-mov-titulo"><span x-text="titulo()">Editar movimiento</span><small x-text="subtitulo()"></small></h2>
+      <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+    </div>
+    <div class="dialogo-cuerpo">
+      <p class="cargando" role="status" x-show="carga.lento && !listo"><span class="giro" aria-hidden="true"></span>Cargando el movimiento…</p>
+      <div class="fallo" role="alert" x-show="!!carga.error && !listo">{{ icono('error') }}
+        <div>
+          <h3>No se pudo abrir el movimiento</h3>
+          <p x-text="carga.error"></p>
+          <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargar()">{{ icono('refrescar') }}Reintentar</button></div>
+        </div>
+      </div>
+
+      {#- Anular: la pregunta, la consecuencia y el motivo aquí mismo; «Sí, anular» y «No, volver» van en el pie #}
+      <div x-show="listo && anulando">
+        <div class="aviso aviso-alerta editor-aviso" role="group" aria-labelledby="dlg-mov-anular">{{ icono('anular') }}
+          <div class="aviso-cuerpo">
+            <p><strong id="dlg-mov-anular" x-text="preguntaAnular()"></strong></p>
+            <p x-text="consecuenciaAnular()"></p>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="dlg-mov-motivo">Motivo de la anulación <span class="opcional">opcional</span></label>
+          <input class="entrada" id="dlg-mov-motivo" type="text" x-model="motivo" maxlength="300" autocomplete="off"
+                 placeholder="Por ejemplo: se registró dos veces" :aria-invalid="errorEn('motivo')">
+          <span class="campo-ayuda">Queda en la historia del movimiento, con su nombre, el día y la hora.</span>
+          <p class="campo-error" role="alert" x-show="!!error.texto">{{ icono('error') }}<span x-text="error.texto"></span></p>
+        </div>
+      </div>
+
+      <div x-show="listo && !anulando">
+        <div class="aviso aviso-alerta editor-aviso" role="status" x-show="!!base.anulado">{{ icono('anular') }}
+          <div class="aviso-cuerpo">
+            <p><strong>Este movimiento está anulado.</strong>
+              <span x-show="!!base.motivo_anulacion" x-text="'Motivo: ' + base.motivo_anulacion"></span></p>
+            <p class="nota" x-text="notaAnulado()"></p>
+          </div>
+        </div>
+        <div class="aviso editor-aviso" role="status" x-show="razones().length > 0">{{ icono('candado') }}
+          <div class="aviso-cuerpo"><template x-for="r in razones()" :key="r"><p x-text="r"></p></template></div>
+        </div>
+        <div class="aviso aviso-bien editor-aviso" role="status" x-show="!!lim.pagado_con">{{ icono('bien') }}
+          <div class="aviso-cuerpo"><p x-text="textoPagado()"></p></div>
+          <div class="aviso-acciones"><button class="btn btn-secundario btn-s" type="button" @click="verPago()">Ver el pago</button></div>
+        </div>
+
+        <fieldset class="formulario formulario-3" :disabled="!editable()">
+          <legend class="oculto-visual">Datos del movimiento</legend>
+          <div class="campo">
+            <label for="dlg-mov-fecha">Fecha</label>
+            <input class="entrada num" id="dlg-mov-fecha" type="date" x-fecha="m.fecha" :disabled="bloqueado('fecha')"
+                   :title="fijo('fecha')" :aria-invalid="errorEn('fecha')">
+          </div>
+          <div class="campo">
+            <label for="dlg-mov-tipo">Tipo</label>
+            <select class="entrada" id="dlg-mov-tipo" :value="m.tipo" @change="cambiarTipo($event.target.value)"
+                    :disabled="bloqueado('tipo')" :title="fijo('tipo')">
+              <option value="ingreso">Ingreso o venta</option>
+              <option value="egreso">Gasto o entrega</option>
+              <option value="transferencia">Traslado entre cuentas</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="dlg-mov-valor">Valor</label>
+            <span class="entrada-grupo campo-dinero"><input class="entrada num" id="dlg-mov-valor" type="text" x-dinero="m.valor"
+                  autocomplete="off" :disabled="bloqueado('valor')" :title="fijo('valor')" :aria-invalid="errorEn('valor')"><span class="prefijo">$</span></span>
+          </div>
+
+          <div class="campo editor-credito" x-show="m.tipo === 'ingreso'">
+            <label class="casilla"><input type="checkbox" x-model="m.es_credito" :disabled="bloqueado('es_credito')"
+                   :title="fijo('es_credito')"><span>Venta a crédito (queda por cobrar)</span></label>
+          </div>
+          <div class="campo" x-show="!(m.tipo === 'ingreso' && m.es_credito)">
+            <label for="dlg-mov-cuenta" x-text="etiquetaCuenta()">Cuenta</label>
+            <select class="entrada" id="dlg-mov-cuenta" x-model.number="m.cuenta_id" :disabled="bloqueado('cuenta_id')"
+                    :title="fijo('cuenta_id')" :aria-invalid="errorEn('cuenta_id')">
+              <option value="">Elija la cuenta</option>
+              <template x-for="c in opcionesCuenta('cuenta_id')" :key="c.id"><option :value="c.id" x-text="c.nombre" :selected="c.id == m.cuenta_id"></option></template>
+            </select>
+          </div>
+          <div class="campo" x-show="m.tipo === 'transferencia'">
+            <label for="dlg-mov-destino-cuenta">Entra a</label>
+            <select class="entrada" id="dlg-mov-destino-cuenta" x-model.number="m.cuenta_destino_id"
+                    :disabled="bloqueado('cuenta_destino_id')" :title="fijo('cuenta_destino_id')" :aria-invalid="errorEn('cuenta_destino_id')">
+              <option value="">Elija la cuenta</option>
+              <template x-for="c in opcionesCuenta('cuenta_destino_id')" :key="c.id"><option :value="c.id" x-text="c.nombre" :selected="c.id == m.cuenta_destino_id"></option></template>
+            </select>
+          </div>
+          <div class="campo" :class="categoriaDoble() ? 'doble' : ''" x-show="m.tipo !== 'transferencia'">
+            <label for="dlg-mov-categoria">Categoría</label>
+            <select class="entrada" id="dlg-mov-categoria" x-model.number="m.categoria_id" :disabled="bloqueado('categoria_id')"
+                    :title="fijo('categoria_id')" :aria-invalid="errorEn('categoria_id')">
+              <option value="">La pone el programa</option>
+              <template x-for="c in opcionesCategoria()" :key="c.id"><option :value="c.id" x-text="c.nombre" :selected="c.id == m.categoria_id"></option></template>
+            </select>
+          </div>
+
+          <div class="campo editor-fila" :class="terceroDoble() ? 'doble' : ''">
+            <label for="dlg-mov-tercero"><span x-text="etiquetaTercero()">Cliente</span><span class="opcional" x-show="!terceroObligatorio()">opcional</span></label>
+            <input class="entrada" id="dlg-mov-tercero" type="text" x-model="m.tercero_nombre" list="dlg-mov-terceros" maxlength="120"
+                   autocomplete="off" @input="buscarTerceros()" :disabled="bloqueado('tercero_id')" :title="fijo('tercero_id')"
+                   :aria-invalid="errorEn('tercero')">
+            <datalist id="dlg-mov-terceros"><template x-for="t in terceros" :key="t.id"><option :value="t.nombre"></option></template></datalist>
+          </div>
+          <div class="campo" x-show="verCampo('guia')">
+            <label for="dlg-mov-guia">Guía <span class="opcional">opcional</span></label>
+            <input class="entrada num" id="dlg-mov-guia" type="text" x-model="m.guia" maxlength="40" autocomplete="off" spellcheck="false"
+                   data-acepta-lectura :disabled="bloqueado('guia')" :title="fijo('guia')" :aria-invalid="errorEn('guia')">
+          </div>
+          <div class="campo" x-show="verCampo('orden')">
+            <label for="dlg-mov-orden">Orden <span class="opcional">opcional</span></label>
+            <input class="entrada" id="dlg-mov-orden" type="text" x-model="m.orden" maxlength="60" autocomplete="off"
+                   :disabled="bloqueado('orden')" :title="fijo('orden')">
+          </div>
+          <div class="campo">
+            <label for="dlg-mov-comprobante">Comprobante o recibo <span class="opcional">opcional</span></label>
+            <input class="entrada" id="dlg-mov-comprobante" type="text" x-model="m.comprobante" maxlength="60" autocomplete="off"
+                   :disabled="bloqueado('comprobante')" :title="fijo('comprobante')">
+          </div>
+          <div class="campo" x-show="verCampo('destino')">
+            <label for="dlg-mov-destino">Destino <span class="opcional">opcional</span></label>
+            <input class="entrada" id="dlg-mov-destino" type="text" x-model="m.destino" maxlength="120" autocomplete="off"
+                   :disabled="bloqueado('destino')" :title="fijo('destino')">
+          </div>
+          <div class="campo" x-show="verCampo('destinatario')">
+            <label for="dlg-mov-destinatario">Destinatario <span class="opcional">opcional</span></label>
+            <input class="entrada" id="dlg-mov-destinatario" type="text" x-model="m.destinatario" maxlength="120" autocomplete="off"
+                   :disabled="bloqueado('destinatario')" :title="fijo('destinatario')">
+          </div>
+
+          <div class="campo todo">
+            <label for="dlg-mov-descripcion">Descripción <span class="opcional">opcional</span></label>
+            <input class="entrada" id="dlg-mov-descripcion" type="text" x-model="m.descripcion" maxlength="300" autocomplete="off"
+                   :disabled="bloqueado('descripcion')" :title="fijo('descripcion')">
+          </div>
+          <p class="campo-error todo" role="alert" x-show="!!error.texto">{{ icono('error') }}<span x-text="error.texto"></span></p>
+          <p class="nota todo" x-show="!!origen()" x-text="origen()"></p>
+        </fieldset>
+
+        {#- El pago de créditos (SER-13): cuáles paga #}
+        <section class="soportes-carpeta" x-show="(lim.creditos || []).length > 0" aria-labelledby="dlg-mov-creditos">
+          <div class="seccion-cabeza">
+            <h3 id="dlg-mov-creditos" x-text="tituloCreditos()">Créditos que paga</h3>
+            <div class="fin"><a class="btn btn-texto btn-s" :href="urlCartera()">{{ icono('cartera') }}Ver en Cartera</a></div>
+          </div>
+          <ul class="lista-cifras">
+            <template x-for="c in (lim.creditos || [])" :key="c.id">
+              <li>
+                <span><button class="btn btn-texto btn-s" type="button" @click="verCredito(c)" x-text="textoCredito(c)"></button>
+                  <small x-text="'Venta a crédito del ' + fechaCorta(c.fecha)"></small></span>
+                <span x-pesos="c.valor"></span>
+              </li>
+            </template>
+          </ul>
+        </section>
+
+        {#- Historia (bitácora contada en frases); si no se puede leer, la sección no aparece #}
+        <section class="soportes-carpeta" x-show="historia.length > 0" aria-labelledby="dlg-mov-historia">
+          <div class="seccion-cabeza">
+            <h3 id="dlg-mov-historia">Historia de este movimiento</h3>
+            <span class="nota soportes-ruta" x-text="ultimoCambio()"></span>
+            <div class="fin"><button class="btn btn-texto btn-s" type="button" @click="verHistoria = !verHistoria"
+                    :aria-expanded="verHistoria ? 'true' : 'false'" aria-controls="dlg-mov-historia-lista"
+                    x-text="verHistoria ? 'Ocultar' : 'Ver todo'">Ver todo</button></div>
+          </div>
+          <ul class="lista-cifras" id="dlg-mov-historia-lista" x-show="verHistoria">
+            <template x-for="(h, i) in historia" :key="i">
+              <li><span><span x-text="h.frase"></span><small x-text="quienCuando(h)"></small></span></li>
+            </template>
+          </ul>
+        </section>
+      </div>
+    </div>
+    <div class="dialogo-pie">
+      <button class="btn btn-peligro izq" type="button" x-ref="anular" x-show="listo && !anulando && !base.anulado"
+              @click="pedirAnular()" :disabled="!lim.anulable || guardando">{{ icono('anular') }}Anular</button>
+      <button class="btn btn-secundario izq" type="button" x-show="listo && !!base.anulado" @click="restaurar()"
+              :disabled="!lim.restaurable || guardando">{{ icono('deshacer') }}Restaurar</button>
+      <button class="btn btn-texto" type="button" x-show="listo && !anulando" @click="verSoportes()">{{ icono('clip') }}Soportes<span
+              class="contador" x-show="base.n_adjuntos > 0" x-text="base.n_adjuntos"></span></button>
+      <button class="btn btn-secundario" type="button" data-cerrar x-show="!anulando" x-text="editable() ? 'Cancelar' : 'Cerrar'">Cancelar</button>
+      <button class="btn btn-primario" type="button" data-principal x-show="editable() && !anulando" @click="guardar()" :disabled="guardando">
+        <span class="giro" aria-hidden="true" x-show="guardando"></span>Guardar cambios</button>
+      <button class="btn btn-secundario" type="button" x-show="anulando" @click="cancelarAnular()">No, volver</button>
+      <button class="btn btn-peligro-lleno" type="button" data-principal x-show="anulando" @click="anular()" :disabled="guardando">
+        <span class="giro" aria-hidden="true" x-show="guardando"></span><span x-text="botonAnular()">Sí, anular</span></button>
+    </div>
+  </div>
+</div>

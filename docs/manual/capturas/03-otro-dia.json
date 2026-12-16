@@ -1,0 +1,193 @@
+{
+ "id": "03-otro-dia",
+ "pantalla": "/caja/{dia_sin_cerrar}",
+ "url_final": "/caja/2026-12-05",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:42:51",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 192,
+  "y": 44,
+  "w": 995,
+  "h": 97
+ },
+ "png": "03-otro-dia.png",
+ "png_px": [
+  1990,
+  194
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".caja-pasos, .caja-calendario",
+   "en_plantilla": ".caja-pasos, .caja-calendario",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 1,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 53,
+    "w": 336.39,
+    "h": 36
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".banda button >> Ir a hoy",
+   "en_plantilla": ".banda button >> Ir a hoy",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 914.72,
+    "y": 6,
+    "w": 64.28,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    954.57,
+    29
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   249,
+   13,
+   114.3,
+   18,
+   14
+  ],
+  [
+   363.3,
+   13,
+   149.6,
+   18,
+   14
+  ],
+  [
+   513.0,
+   13,
+   76,
+   18,
+   14
+  ],
+  [
+   925.7,
+   14,
+   42.3,
+   16,
+   13
+  ],
+  [
+   124,
+   59,
+   212.4,
+   24,
+   20
+  ],
+  [
+   402.4,
+   63,
+   57,
+   16,
+   13
+  ],
+  [
+   478.5,
+   62,
+   22.5,
+   18,
+   14
+  ],
+  [
+   521.9,
+   62,
+   27.2,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   219,
+   12,
+   20,
+   20
+  ],
+  [
+   914.7,
+   6,
+   64.3,
+   32
+  ],
+  [
+   44,
+   53,
+   36,
+   36
+  ],
+  [
+   52,
+   61,
+   20,
+   20
+  ],
+  [
+   80,
+   53,
+   36,
+   36
+  ],
+  [
+   87.5,
+   61,
+   20,
+   20
+  ],
+  [
+   344.4,
+   53,
+   36,
+   36
+  ],
+  [
+   352.4,
+   61,
+   20,
+   20
+  ],
+  [
+   568.6,
+   53,
+   36,
+   36
+  ],
+  [
+   576.6,
+   61,
+   20,
+   20
+  ]
+ ]
+}

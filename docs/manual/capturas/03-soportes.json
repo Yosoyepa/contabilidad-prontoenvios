@@ -1,0 +1,167 @@
+{
+ "id": "03-soportes",
+ "pantalla": "/caja",
+ "url_final": "/caja",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:42:16",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 217,
+  "y": 211,
+  "w": 886,
+  "h": 283
+ },
+ "png": "03-soportes.png",
+ "png_px": [
+  1772,
+  566
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".soportes .soportes-acciones",
+   "en_plantilla": ".soportes .soportes-acciones",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 63,
+    "y": 47.3,
+    "w": 806,
+    "h": 36
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".soportes .soporte-vista",
+   "en_plantilla": ".soportes .soporte-vista",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 46,
+    "y": 120.3,
+    "w": 155.19,
+    "h": 116.39
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    142.22,
+    187.8
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   63,
+   18.3,
+   614.7,
+   16,
+   13
+  ],
+  [
+   104,
+   56.3,
+   123.3,
+   18,
+   14
+  ],
+  [
+   293.3,
+   56.3,
+   59.2,
+   18,
+   14
+  ],
+  [
+   412.5,
+   56.3,
+   200.6,
+   18,
+   14
+  ],
+  [
+   46,
+   248.7,
+   119,
+   16,
+   13
+  ],
+  [
+   46,
+   248.7,
+   108.8,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   63,
+   47.3,
+   179.3,
+   36
+  ],
+  [
+   76,
+   55.3,
+   20,
+   20
+  ],
+  [
+   250.3,
+   47.3,
+   117.2,
+   36
+  ],
+  [
+   265.3,
+   55.3,
+   20,
+   20
+  ],
+  [
+   375.5,
+   47.3,
+   248.6,
+   36
+  ],
+  [
+   384.5,
+   55.3,
+   20,
+   20
+  ],
+  [
+   169.2,
+   240.7,
+   32,
+   32
+  ],
+  [
+   177.2,
+   248.7,
+   16,
+   16
+  ]
+ ]
+}

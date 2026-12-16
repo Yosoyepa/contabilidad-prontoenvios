@@ -1,0 +1,5 @@
+# Rutas de app/web/adjuntos.py (soportes). Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /adjuntos/{adjunto_id}/{nombre}     ver_adjunto
+GET     /api/adjuntos                       listar_adjuntos
+POST    /api/adjuntos                       subir_adjuntos
+DELETE  /api/adjuntos/{adjunto_id}          borrar_adjunto

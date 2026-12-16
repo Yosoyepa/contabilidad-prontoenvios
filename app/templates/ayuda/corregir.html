@@ -1,0 +1,28 @@
+{#- Ayuda · Corregir o anular un registro. Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Lo que quedó mal se corrige; lo que no debía estar se anula, sin borrarlo. Cada cambio queda en la historia del
+  registro, con quién lo hizo y cuándo.</p>
+<ol>
+  <li>Abra el registro: en la caja, haga clic en el renglón, o márquelo con las flechas y presione
+    {{ tecla('Enter') }}. También se abre desde {{ ir('/guias', 'Buscar guía') }}
+    {%- if permisos and permisos.movimientos %}, {{ ir('/movimientos', 'Movimientos') }}{% endif %} y el buscador de
+    arriba.</li>
+  <li>Corrija lo que esté mal (valor, forma de pago, guía, cliente o concepto) y haga clic en «Guardar cambios».</li>
+  <li>Para anularlo, haga clic en «Anular», escriba el motivo y confirme con el botón que dice qué anula: «Sí, anular
+    la guía», «Sí, anular el gasto»… Queda tachado y ya no cuenta en la caja ni en los informes.</li>
+  <li>Si lo anuló por error, ábralo y haga clic en «Restaurar». Un pago de créditos anulado, completo o abono, no se
+    restaura: sus guías ya volvieron a deber lo que ese pago les dio. Regístrelo de nuevo desde
+    {{ ir('/cartera', 'Cartera') }}. La entrega del cierre tampoco: se registra de nuevo al cerrar la caja de ese
+    día.</li>
+</ol>
+<p class="nota">La venta que acaba de registrar se deshace con {{ tecla('Ctrl+Z') }} o con «Deshacer», en la línea bajo
+  los campos: queda anulada con el motivo «Deshecho al registrar» y vuelve a los campos para corregirla. Si era un pago
+  de crédito, el pago se anula y el crédito vuelve a quedar sin pagar. En la lista de ventas de la caja,
+  {{ tecla('Supr') }} anula la venta marcada.
+  {%- if es_admin %} En una caja cerrada solo la administradora corrige; en un mes cerrado no se cambia nada hasta
+  reabrirlo en {{ ir('/informes', 'Informes') }}. Todos los cambios quedan en
+  {{ ir('/configuracion/historial', 'Historial de cambios') }}.
+  {%- else %} Si la caja de ese día ya se cerró, pídale a la administradora que lo corrija.{% endif %}</p>
+{%- endblock -%}

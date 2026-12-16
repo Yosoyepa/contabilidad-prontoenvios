@@ -1,0 +1,357 @@
+{
+ "id": "03-credito",
+ "pantalla": "/caja",
+ "url_final": "/caja",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:41:38",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 216,
+  "y": 83,
+  "w": 839,
+  "h": 273
+ },
+ "png": "03-credito.png",
+ "png_px": [
+  1678,
+  546
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#caja-guia",
+   "en_plantilla": "#caja-guia",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 1,
+   "lado": null,
+   "caja": {
+    "x": 41,
+    "y": 46,
+    "w": 273.48,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 13,
+   "verificado": null
+  },
+  {
+   "en": "button.pago >> Crédito",
+   "en_plantilla": "button.pago >> Crédito",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 388.41,
+    "y": 100,
+    "w": 104.11,
+    "h": 36
+   },
+   "radio": 0,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    452.95,
+    126
+   ]
+  },
+  {
+   "en": "#caja-cliente",
+   "en_plantilla": "#caja-cliente",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 41,
+    "y": 166,
+    "w": 362.59,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    187.75,
+    184
+   ]
+  },
+  {
+   "en": "form.registro button[type=submit]",
+   "en_plantilla": "form.registro button[type=submit]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 594.48,
+    "y": 46,
+    "w": 154.52,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    690.28,
+    77
+   ]
+  },
+  {
+   "en": "form.registro button[type=submit]",
+   "en_plantilla": "form.registro button[type=submit]",
+   "tipo": "tecla",
+   "tecla": "Enter",
+   "numero": 0,
+   "lado": null,
+   "caja": {
+    "x": 594.48,
+    "y": 46,
+    "w": 154.52,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   41,
+   26,
+   27.6,
+   16,
+   13
+  ],
+  [
+   326.5,
+   26,
+   31.0,
+   16,
+   13
+  ],
+  [
+   486.5,
+   26,
+   37.9,
+   16,
+   13
+  ],
+  [
+   658.4,
+   26,
+   90.6,
+   16,
+   13
+  ],
+  [
+   613.5,
+   58,
+   70.2,
+   20,
+   16
+  ],
+  [
+   697.7,
+   59.5,
+   30.3,
+   15,
+   12
+  ],
+  [
+   54,
+   109.5,
+   14.4,
+   15,
+   12
+  ],
+  [
+   83.6,
+   109,
+   90.1,
+   18,
+   14
+  ],
+  [
+   200.9,
+   109.5,
+   14.4,
+   15,
+   12
+  ],
+  [
+   228.6,
+   109,
+   46.5,
+   18,
+   14
+  ],
+  [
+   300.4,
+   109.5,
+   14.4,
+   15,
+   12
+  ],
+  [
+   328.3,
+   109,
+   48.7,
+   18,
+   14
+  ],
+  [
+   402.4,
+   109.5,
+   14.4,
+   15,
+   12
+  ],
+  [
+   429.8,
+   109,
+   50.7,
+   18,
+   14
+  ],
+  [
+   505.5,
+   109.5,
+   14.4,
+   15,
+   12
+  ],
+  [
+   535.3,
+   109,
+   112.6,
+   18,
+   14
+  ],
+  [
+   681.2,
+   109,
+   65.2,
+   18,
+   14
+  ],
+  [
+   41,
+   146,
+   108.6,
+   16,
+   13
+  ],
+  [
+   41,
+   206,
+   331.2,
+   15,
+   12
+  ],
+  [
+   65,
+   232,
+   469,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   41,
+   46,
+   273.5,
+   44
+  ],
+  [
+   326.5,
+   46,
+   148,
+   44
+  ],
+  [
+   486.5,
+   46,
+   96,
+   44
+  ],
+  [
+   594.5,
+   46,
+   154.5,
+   44
+  ],
+  [
+   40,
+   100,
+   147.9,
+   36
+  ],
+  [
+   186.9,
+   100,
+   100.5,
+   36
+  ],
+  [
+   286.4,
+   100,
+   103.0,
+   36
+  ],
+  [
+   388.4,
+   100,
+   104.1,
+   36
+  ],
+  [
+   491.5,
+   100,
+   170.7,
+   36
+  ],
+  [
+   670.2,
+   100,
+   113.2,
+   36
+  ],
+  [
+   752.4,
+   108,
+   20,
+   20
+  ],
+  [
+   41,
+   166,
+   362.6,
+   36
+  ],
+  [
+   41,
+   232,
+   16,
+   16
+  ]
+ ]
+}

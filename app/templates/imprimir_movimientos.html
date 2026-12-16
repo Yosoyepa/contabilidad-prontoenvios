@@ -1,0 +1,92 @@
+{#- Listado de movimientos (F12): lo mismo que muestra la pantalla Movimientos con sus filtros, en orden de fecha y
+    con los totales al final. Lo arma app/web/movimientos.py (imprimir_movimientos):
+      subtitulo  periodo y alcance de los filtros («Marzo de 2026 · Gastos · Efectivo»)
+      periodo    solo el periodo
+      filas      movimientos (SQL_MOVS) en orden de fecha, hasta `maximo`; `recortado` si había más
+      tipo       el tipo elegido en la pantalla (None: todos)
+      totales    {ingresos, gastos, entregas, creditos, transferencias, egresos, n, anulados}: sin los anulados
+      conteos    {todos, ingreso, gasto, entrega, credito, transferencia} -#}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+
+{%- macro tipo_de(m) -%}
+{%- if m.es_credito -%}{{ 'Crédito pagado' if m.cobrado_en else 'Crédito' }}
+{%- elif m.tipo == 'ingreso' -%}{{ 'Pago de crédito' if m.categoria_clave == 'recaudo' else ('Ingreso' if m.categoria_clave == 'otros_ingresos' else 'Venta') }}
+{%- elif m.tipo == 'egreso' -%}{{ 'Entrega' if (m.categoria_clave == 'propietaria' or m.origen == 'cierre') else 'Gasto' }}
+{%- elif m.tipo == 'transferencia' -%}Traslado
+{%- else -%}{{ m.tipo }}{%- endif -%}
+{%- endmacro -%}
+
+{%- set n = totales.n -%}
+{%- set lineas = [
+  ('ingresos', 'Ingresos', 'ingreso', 'ventas, otros ingresos y pagos de crédito'),
+  ('gastos', 'Gastos', 'gasto', 'del negocio'),
+  ('entregas', 'Entregas', 'entrega', 'a la propietaria, aparte de los gastos'),
+  ('creditos', 'Créditos', 'credito', 'no entran a la caja hasta que se pagan'),
+  ('transferencias', 'Traslados', 'transferencia', 'entre cuentas, no cambian el total'),
+] -%}
+{%- set del_tipo = {'ingreso': ['ingreso'], 'gasto': ['gasto'], 'entrega': ['entrega'], 'egreso': ['gasto', 'entrega'],
+                    'credito': ['credito'], 'transferencia': ['transferencia']} -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/movimientos.css') }}">{% endblock %}
+{% block nota_barra %}Carta, vertical. {{ '{:,}'.format(n)|replace(',', '.') }} {{ 'movimiento' if n == 1 else 'movimientos' }}{% if totales.anulados %}, {{ totales.anulados }} {{ 'anulado' if totales.anulados == 1 else 'anulados' }}{% endif %}.{% endblock %}
+
+{% block contenido %}
+{%- if filas %}
+<h2 class="doc-h2">Movimientos<span>en orden de fecha{% if totales.anulados %}; los anulados van tachados y no suman{% endif %}</span></h2>
+<table class="doc-tabla doc-movimientos">
+  <thead><tr><th class="c-fecha">Fecha</th><th class="c-tipo">Tipo</th><th>Detalle</th><th class="c-categoria">Categoría</th><th class="c-cuenta">Cuenta</th><th class="c-valor cifra">Valor</th></tr></thead>
+  <tbody>
+    {%- for m in filas %}
+    <tr{% if m.anulado %} class="anulado"{% endif %}>
+      <td>{{ m.fecha|fecha_corta }}</td>
+      <td>{{ tipo_de(m) }}</td>
+      <td class="corta">
+        {%- if m.tipo == 'transferencia' %}{{ m.descripcion or 'Traslado entre cuentas' }}
+        {%- elif m.descripcion %}{{ m.descripcion }}
+        {%- elif m.guia %}Guía {{ m.guia }}
+        {%- else %}{{ m.categoria or '' }}{% endif %}
+        {%- if m.guia and m.descripcion %} <span class="gris">· guía {{ m.guia }}</span>{% endif %}
+        {%- if m.tercero %} <span class="gris">· {{ m.tercero }}</span>{% endif %}
+        {%- if m.comprobante %} <span class="gris">· comprobante {{ m.comprobante }}</span>{% endif %}
+        {%- if m.anulado %} <span class="gris">· anulado</span>{% endif %}</td>
+      <td class="corta gris">{{ m.categoria or '' }}</td>
+      <td class="corta">{% if m.tipo == 'transferencia' %}{{ m.cuenta or '' }} a {{ m.cuenta_destino or '' }}{% else %}{{ m.cuenta or '' }}{% endif %}</td>
+      <td class="cifra">{{ dinero(m.valor) }}</td>
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- if recortado %}
+<p class="doc-nota-final">Se muestran los primeros {{ '{:,}'.format(maximo)|replace(',', '.') }} movimientos de {{ '{:,}'.format(n)|replace(',', '.') }}. Los totales sí cuentan todos. Para la lista completa use «Exportar» en la pantalla Movimientos.</p>
+{%- endif %}
+
+<h2 class="doc-h2">Totales<span>sin los anulados</span></h2>
+<table class="doc-tabla doc-movimientos-totales">
+  <thead><tr><th>Concepto</th><th class="c-conteo cifra">Movimientos</th><th class="c-valor cifra">Valor</th></tr></thead>
+  <tbody>
+    {%- for clave, rotulo, conteo, nota in lineas %}
+    {%- if (not tipo or conteo in del_tipo[tipo]) and conteos[conteo] %}
+    <tr><td>{{ rotulo }} <span class="gris">· {{ nota }}</span></td><td class="cifra gris">{{ conteos[conteo] }}</td><td class="cifra">{{ dinero(totales[clave]) }}</td></tr>
+    {%- endif %}
+    {%- endfor %}
+  </tbody>
+  {%- if not tipo and (totales.ingresos or totales.egresos) %}
+  <tfoot><tr><td colspan="2">Ingresos menos gastos y entregas</td><td class="cifra">{{ dinero(totales.ingresos - totales.egresos, total=True) }}</td></tr></tfoot>
+  {%- elif tipo == 'egreso' %}
+  <tfoot><tr><td colspan="2">Gastos y entregas</td><td class="cifra">{{ dinero(totales.egresos, total=True) }}</td></tr></tfoot>
+  {%- endif %}
+</table>
+{%- else %}
+<p class="doc-vacio">No hay movimientos con estos filtros.</p>
+{%- endif %}
+{% endblock %}
+
+{% block firmas %}
+{%- if filas %}
+<div class="doc-firmas doc-firmas-2">
+  <div><strong>Elaboró</strong><span>{{ usuario.nombre if usuario else 'Nombre y firma' }}</span></div>
+  <div><strong>Revisó</strong><span>Nombre y firma</span></div>
+</div>
+{%- endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{#- Comprobante de egreso (F19, /imprimir/comprobante/{numero}?fecha=), media carta, sobre _documento.html.
+    Variables: c (services/comprobantes.para_imprimir: numero, fecha, fecha_corta, movimientos, total, en_letras,
+    pagado_a, cuentas, elaboro), fecha_larga.
+    Los gastos del mismo número y día salen juntos en un solo comprobante. «Elaboró» es quien registró el gasto;
+    «Recibí conforme» lo firma quien recibe el dinero, con su cédula. -#}
+{%- set tamano = 'media-carta' -%}
+{#- El número va en la franja (primer dato) y la fecha larga sola en el título: en media carta, «número · fecha»
+    partía la fecha en dos renglones -#}
+{%- set subtitulo = fecha_larga|capitalize -%}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+
+{% block titulo %}Comprobante de egreso {{ c.numero }}{% endblock %}
+{% block doc_titulo %}Comprobante de egreso{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/caja.css') }}">{% endblock %}
+{% block nota_barra %}Media carta, vertical. Revise el comprobante antes de imprimirlo.{% endblock %}
+
+{% block contenido %}
+<dl class="doc-franja">
+  <div><dt>Comprobante</dt><dd>N.º {{ c.numero }}</dd></div>
+  <div><dt>Fecha</dt><dd>{{ c.fecha_corta }}</dd></div>
+  <div><dt>Valor</dt><dd>{{ dinero(c.total) }}</dd></div>
+</dl>
+
+<table class="doc-tabla doc-comprobante">
+  <tbody>
+    <tr><td class="gris">Pagado a</td><td>{{ c.pagado_a|join(', ') }}</td></tr>
+    <tr><td class="gris">La suma de</td><td><b>{{ c.en_letras }}</b></td></tr>
+    <tr><td class="gris">Pagado con</td><td>{{ c.cuentas|join(', ') }}</td></tr>
+  </tbody>
+</table>
+
+<h2 class="doc-h2">Concepto{% if c.movimientos|length > 1 %} <span>{{ c.movimientos|length }} gastos con este número</span>{% endif %}</h2>
+<table class="doc-tabla">
+  <thead><tr><th>Concepto</th><th>Pagado con</th><th class="cifra">Valor</th></tr></thead>
+  <tbody>
+    {%- for m in c.movimientos %}
+    {#- en papel el concepto se lee completo: sin puntos suspensivos -#}
+    <tr><td class="doc-concepto">{{ m.descripcion or m.categoria or 'Gasto' }}</td><td class="gris">{{ m.cuenta or '' }}</td><td class="cifra">{{ dinero(m.valor) }}</td></tr>
+    {%- endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="2">Total</td><td class="cifra">{{ dinero(c.total, total=True) }}</td></tr></tfoot>
+</table>
+{% endblock %}
+
+{% block firmas %}
+<div class="doc-firmas doc-firmas-2">
+  <div><strong>Elaboró</strong><span>{{ c.elaboro or 'Nombre y firma' }}</span></div>
+  <div><strong>Recibí conforme</strong><span>Nombre, firma y C.C.</span></div>
+</div>
+{% endblock %}

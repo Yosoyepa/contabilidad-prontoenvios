@@ -1,0 +1,17 @@
+# Rutas de app/web/sesion.py (ingreso, primer uso, salir, salud, favicon y la API de sesion).
+# Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /salud                              salud
+GET     /favicon.ico                        favicon
+GET     /login                              login
+POST    /login                              login_post
+GET     /primer-uso                         primer_uso
+POST    /primer-uso                         primer_uso_post
+GET     /primer-uso/copia                   primer_uso_copia
+POST    /primer-uso/copia                   primer_uso_buscar_copia
+POST    /primer-uso/recuperar               primer_uso_recuperar
+GET     /salir                              salir
+POST    /salir                              salir_post
+POST    /api/mi-clave                       cambiar_mi_clave
+POST    /api/sesion/ingresar                api_ingresar
+POST    /api/sesion/restablecer/iniciar     restablecer_iniciar
+POST    /api/sesion/restablecer/confirmar   restablecer_confirmar

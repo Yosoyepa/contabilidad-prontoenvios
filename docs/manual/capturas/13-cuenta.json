@@ -1,0 +1,263 @@
+{
+ "id": "13-cuenta",
+ "pantalla": "/configuracion/cuentas",
+ "url_final": "/configuracion/cuentas",
+ "titulo_pagina": "Cuentas · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:03",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 417,
+  "y": 106,
+  "w": 532,
+  "h": 503
+ },
+ "png": "13-cuenta.png",
+ "png_px": [
+  1064,
+  1006
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#dlg-cuenta-nombre",
+   "en_plantilla": "#dlg-cuenta-nombre",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 66,
+    "y": 99.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    128.69,
+    117.5
+   ]
+  },
+  {
+   "en": "#dlg-cuenta-tipo",
+   "en_plantilla": "#dlg-cuenta-tipo",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 66,
+    "y": 171.5,
+    "w": 192,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 13,
+   "verificado": null
+  },
+  {
+   "en": "#dlg-cuenta-tecla",
+   "en_plantilla": "#dlg-cuenta-tecla",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 274,
+    "y": 171.5,
+    "w": 192,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 13,
+   "verificado": null
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-cuenta-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-cuenta-titulo] [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 317.81,
+    "y": 436.5,
+    "w": 148.19,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    409.69,
+    462.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   66,
+   12.5,
+   118.5,
+   20,
+   16
+  ],
+  [
+   66,
+   35.5,
+   45.2,
+   16,
+   13
+  ],
+  [
+   66,
+   79.5,
+   49,
+   16,
+   13
+  ],
+  [
+   66,
+   151.5,
+   26.9,
+   16,
+   13
+  ],
+  [
+   274,
+   151.5,
+   88.2,
+   16,
+   13
+  ],
+  [
+   66,
+   223.5,
+   325.5,
+   15,
+   12
+  ],
+  [
+   66,
+   255.5,
+   107.3,
+   16,
+   13
+  ],
+  [
+   211.1,
+   256.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   66,
+   315.5,
+   347.6,
+   15,
+   12
+  ],
+  [
+   66,
+   331.5,
+   307.6,
+   15,
+   12
+  ],
+  [
+   102,
+   364.5,
+   40.4,
+   18,
+   14
+  ],
+  [
+   66,
+   387.5,
+   159,
+   15,
+   12
+  ],
+  [
+   237.4,
+   445.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   332.8,
+   445.5,
+   118.2,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   440,
+   13.5,
+   36,
+   36
+  ],
+  [
+   448,
+   21.5,
+   20,
+   20
+  ],
+  [
+   66,
+   99.5,
+   400,
+   36
+  ],
+  [
+   66,
+   171.5,
+   192,
+   36
+  ],
+  [
+   274,
+   171.5,
+   192,
+   36
+  ],
+  [
+   66,
+   275.5,
+   192,
+   36
+  ],
+  [
+   222.4,
+   436.5,
+   87.4,
+   36
+  ],
+  [
+   317.8,
+   436.5,
+   148.2,
+   36
+  ]
+ ]
+}

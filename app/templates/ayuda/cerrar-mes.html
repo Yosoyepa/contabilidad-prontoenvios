@@ -1,0 +1,18 @@
+{#- Ayuda · Cerrar el mes (solo la administradora). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Un mes cerrado queda con sus cifras guardadas: nadie puede registrar, cambiar ni anular movimientos de ese mes.
+  Ciérrelo cuando esté revisado, por ejemplo antes de entregarle la información al contador.</p>
+<ol>
+  <li>Entre a {{ ir('/informes', 'Informes') }}, vista «Mes», y elija el mes. Se puede cerrar desde el primer día del
+    mes siguiente.</li>
+  <li>Haga clic en «Cerrar el mes». El programa revisa las cajas sin cerrar, los gastos sin clasificar, los gastos altos sin
+    soporte y los saldos de Nequi y bancos.</li>
+  <li>Lo que esté pendiente trae su botón para ir a arreglarlo. Nada de eso impide cerrar: usted decide.</li>
+  <li>Si quiere, escriba una observación (por ejemplo, «revisado con el contador») y haga clic en «Cerrar el mes».</li>
+  <li>Con «Guardar la carpeta del mes» descarga en un solo archivo lo del mes, para el contador.</li>
+</ol>
+<p class="nota">Si hace falta corregir algo de un mes cerrado, use «Reabrir el mes» en la banda de ese mes y escriba el
+  motivo. Cuando termine, ciérrelo otra vez.</p>
+{%- endblock -%}

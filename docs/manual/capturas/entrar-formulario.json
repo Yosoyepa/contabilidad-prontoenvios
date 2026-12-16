@@ -1,0 +1,186 @@
+{
+ "id": "entrar-formulario",
+ "pantalla": "/login",
+ "url_final": "/login",
+ "titulo_pagina": "Entrar · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:12",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 720,
+  "y": 134,
+  "w": 523,
+  "h": 348
+ },
+ "png": "entrar-formulario.png",
+ "png_px": [
+  1046,
+  696
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#usuario",
+   "en_plantilla": "#usuario",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 46.19,
+    "y": 128,
+    "w": 380,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 16,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    89.75,
+    150
+   ]
+  },
+  {
+   "en": "#clave",
+   "en_plantilla": "#clave",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 46.19,
+    "y": 208,
+    "w": 380,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 16,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    140.53,
+    230
+   ]
+  },
+  {
+   "en": "#form-ingreso button[type=submit]",
+   "en_plantilla": "#form-ingreso button[type=submit]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 46.19,
+    "y": 280,
+    "w": 380,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 16,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    265.12,
+    303
+   ]
+  },
+  {
+   "en": "#form-ingreso button[type=submit]",
+   "en_plantilla": "#form-ingreso button[type=submit]",
+   "tipo": "tecla",
+   "tecla": "Enter",
+   "numero": 0,
+   "lado": null,
+   "caja": {
+    "x": 46.19,
+    "y": 280,
+    "w": 380,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 16,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   46.2,
+   23,
+   81.3,
+   34,
+   28
+  ],
+  [
+   46.2,
+   65,
+   220.9,
+   18,
+   14
+  ],
+  [
+   46.2,
+   108,
+   45.3,
+   16,
+   13
+  ],
+  [
+   46.2,
+   188,
+   69.7,
+   16,
+   13
+  ],
+  [
+   212.2,
+   292,
+   47.9,
+   20,
+   16
+  ]
+ ],
+ "controles": [
+  [
+   46.2,
+   128,
+   380,
+   44
+  ],
+  [
+   46.2,
+   208,
+   380,
+   44
+  ],
+  [
+   390.2,
+   214,
+   32,
+   32
+  ],
+  [
+   398.2,
+   222,
+   16,
+   16
+  ],
+  [
+   46.2,
+   280,
+   380,
+   44
+  ]
+ ]
+}

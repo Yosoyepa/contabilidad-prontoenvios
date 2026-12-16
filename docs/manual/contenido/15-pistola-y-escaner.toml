@@ -1,0 +1,197 @@
+# Capítulo 15 (PLAN.md, 5): la pistola lectora y el escáner de documentos.
+# Rótulos copiados de app\templates\config\_escaner.html, js\configuracion.js (pistolaConfig), _modales.html (cuadro
+# Soportes) y app\services\escaner.py (9 de diciembre de 2026).
+# Ronda 2: la ayuda «Registrar ventas con la pistola» como está hoy (ayuda\pistola.html), el menú «Más» de la caja
+# (R2-10) y la caja: la pistola y la impresora son las de cada computador; el escáner, solo en el principal
+# (app\web\admin.py, MENSAJE_ESCANER_OTRO_EQUIPO).
+clave = "pistola-y-escaner"
+parte = "consulta"
+titulo = "Pistola y escáner"
+orden = 15
+quien = "El cajero y la administradora"
+resumen = "Leer las guías con la pistola, probarla y escanear los soportes de los gastos."
+
+# ------------------------------------------------------------------------------------------------ 15.1 La pistola
+[[tema]]
+id = "usar-la-pistola"
+titulo = "Usar la pistola"
+para_que = """La pistola lee el código de barras de la guía y escribe el número por usted, sin errores de \
+digitación."""
+donde = "((Caja del día)) y las demás pantallas; la prueba, en ((Configuración › Escáner, pistola y conteo))"
+
+# La lectura se simula: en #cfg-pistola se pone cada carácter con su keydown (18 ms entre uno y otro) y al final un
+# keydown de Enter, como lo hace la pistola (receta de LEEME 4.6). Sale «La pistola funciona». Guarda «pistola
+# probada»: va después de las figuras de la puesta en marcha (capítulos 7 y 11).
+[[tema.figura]]
+id = "15-probar-pistola"
+pantalla = "/configuracion/escaner"
+acciones = [
+  { js = """const e = document.getElementById('cfg-pistola'); e.focus(); e.value = ''; const g = '{guia_hoy}'; \
+let i = 0; const paso = () => { if (i < g.length) { const c = g[i++]; e.value += c; \
+e.dispatchEvent(new KeyboardEvent('keydown', {key: c, bubbles: true})); setTimeout(paso, 18); } \
+else { e.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); } }; paso();""" },
+  { esperar = "#cfg-pistola-resultado .aviso", segundos = 5 },
+  { pausa = 0.5 },
+  { desplazar = "section[aria-labelledby=t-pistola]" },   # que la sección quepa entera en la ventana
+  { pausa = 0.5 },
+]
+# Recorte automático: del rótulo del campo a los datos de la lectura (sin el título ni el párrafo de la sección)
+contexto = ["label[for=cfg-pistola]", "#cfg-pistola-resultado"]
+# Los números 2 y 3 van a la izquierda y el recorte alcanza el borde de la lista de partes de Configuración: se oculta
+ocultar = [".config-nav"]
+leyenda = "La prueba de la pistola después de pasarla por una guía."
+
+[[tema.figura.marca]]
+en = "#cfg-pistola"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".cfg-lectura"
+tipo = "zona"
+numero = 3
+
+[[tema.bloque]]
+texto = """La pistola se conecta por USB y funciona como un teclado: no hay que instalar nada. Al final de cada lectura \
+manda [[Enter]], como casi todas de fábrica. El programa la reconoce porque escribe más rápido que una persona."""
+
+[[tema.bloque]]
+lista = [
+  """En **Caja del día**, pase la pistola por la guía: el número llega a **Guía**, aunque el cursor esté en otro \
+campo, y ese campo queda como estaba (sección @[registrar-venta-pistola]). En la búsqueda del día ([[Ctrl+F]]), la \
+busca en vez de registrarla.""",
+  """Si la guía ya estaba registrada, suena un error y la línea de abajo del registro dice cuándo y por cuánto se \
+registró (sección @[guia-ya-registrada]).""",
+  """En las demás pantallas, si no está escribiendo en un campo, pase la pistola por la guía: el programa la busca \
+(sección @[buscar]). En **Cartera** y en **Clientes**, abre al cliente de esa guía, aunque esté en un campo.""",
+  """Con un cuadro abierto, la lectura no se registra: sale «Se leyó un código con un cuadro abierto». Cierre el \
+cuadro y pásela otra vez.""",
+]
+
+[[tema.bloque]]
+subtitulo = "Probar la pistola"
+
+[[tema.bloque]]
+texto = """La administradora la prueba al conectarla o si la caja no la registra sola."""
+
+[[tema.bloque]]
+pasos = [
+  """En el menú, haga clic en **Configuración** y luego en **Escáner, pistola y conteo**.""",
+  """En **Pistola lectora**, haga clic en el campo **Pase aquí la pistola por una guía**.""",
+  """Pase la pistola por cualquier guía. Debajo salen el resultado, el **Código leído**, los **Caracteres**, la \
+**Rapidez** y lo que **Al final manda**.""",
+]
+figura = "15-probar-pistola"
+
+[[tema.bloque]]
+tabla = { columnas = ["Resultado", "Qué hacer"], anchos = [40, 60], filas = [
+  ["«La pistola funciona»", """Nada: está lista. Junto al título dice **Probada** y queda hecho el paso **Probar la \
+pistola y el escáner** de la puesta en marcha."""],
+  ["«Eso parece escrito a mano»", """El número llegó tan despacio como si se escribiera con el teclado. Revise que \
+la pistola esté conectada y pásela otra vez."""],
+  ["«La pistola leyó, pero no terminó con Enter»", """La caja no registraría la guía sola. Configure la pistola para \
+que mande Enter al final, con el código que trae su manual."""],
+  ["«Todavía no se leyó nada»", """Con el cursor en el campo, apunte la pistola al código de barras de una guía."""],
+] }
+
+[[tema.bloque]]
+subtitulo = "En una caja"
+
+[[tema.bloque]]
+texto = """La pistola va conectada al computador de la caja, y lo que se imprime sale por la impresora de ese \
+computador. Los datos quedan en el computador principal."""
+
+# ------------------------------------------------------------------------------------------------ 15.2 El escáner
+[[tema]]
+id = "usar-el-escaner"
+titulo = "Escanear un soporte"
+para_que = """Con el escáner, la factura o el recibo de un gasto queda guardado en el programa como su soporte, sin \
+tomarle una foto."""
+donde = "El cuadro **Soportes** de un gasto o del día, en ((Caja del día))"
+
+[[tema.figura]]
+id = "15-carpeta-escaneos"
+pantalla = "/caja"
+acciones = [
+  { clic = "#caja-acciones-boton" },
+  { esperar = "#caja-acciones-menu button >> Soportes" },
+  { clic = "#caja-acciones-menu button >> Soportes" },
+  { esperar = ".soportes", segundos = 10 },
+  { clic = "button >> Traer de la carpeta de escaneos" },
+  { esperar = "#dlg-soportes-carpeta td", segundos = 10 },
+  { pausa = 0.5 },
+]
+# Recorte automático: los botones del cuadro y la lista de la carpeta (sin la cabeza ni el pie del cuadro)
+contexto = [".soportes .soportes-zona", "#dlg-soportes-carpeta"]
+margen = [8, 8, 36, 8]                     # abajo, lugar para el número 6 y el puntero, debajo de la lista
+velo_liso = true
+# La ruta de la carpeta es la de la corrida; «Todavía no hay soportes» o el soporte que ya tiene el día (la planilla
+# de despacho), debajo de la lista, no vienen al caso: asomaban cortados al pie del recorte
+ocultar = [".soportes-ruta", ".soportes .soportes-vacio", ".soportes .soportes-lista"]
+leyenda = "El cuadro **Soportes** con los archivos recientes de la carpeta de escaneos."
+
+[[tema.figura.marca]]
+en = "button >> Traer de la carpeta de escaneos"
+tipo = "clic"
+numero = 5
+
+# El último archivo de la lista: debajo no hay texto que el puntero tape. El número va abajo (a la izquierda está la
+# hora en que se guardó el archivo)
+[[tema.figura.marca]]
+en = "#dlg-soportes-carpeta tbody tr:last-of-type button"
+tipo = "clic"
+numero = 6
+lado = "abajo"
+
+[[tema.bloque]]
+texto = """**Escanear** usa el escáner de Windows, que sirve con casi todos los escáneres y las impresoras \
+multifuncionales conectados al computador principal."""
+
+[[tema.bloque]]
+pasos = [
+  "Ponga el documento en el escáner.",
+  """Abra el cuadro **Soportes** donde va el documento: el del gasto, o el del día (en **Caja del día**, haga clic \
+en **Más**, arriba a la derecha, y luego en **Soportes**).""",
+  """Haga clic en **Escanear**. Sale «Se abrió la ventana del escáner en el computador principal» y, mientras \
+escanea, el botón dice «Escaneando…». Siga lo que pide esa ventana.""",
+]
+
+[[tema.bloque]]
+texto = """Sale «Documento escaneado» y el escaneo queda en el cuadro, como soporte del gasto o del día. Se escanea un \
+documento a la vez."""
+
+[[tema.bloque]]
+texto = """El escáner se maneja solo desde el computador principal. En una caja o en un celular de la oficina, \
+**Escanear** avisa «El escáner de documentos se usa en el computador principal» y no escanea: use **Traer de la \
+carpeta de escaneos** o **Subir archivo o foto**."""
+
+[[tema.bloque]]
+subtitulo = "Si el escáner guarda en una carpeta"
+
+[[tema.bloque]]
+texto = """Algunos escáneres traen su propio programa, que guarda cada escaneo en una carpeta. La administradora la \
+elige en **Configuración › Escáner, pistola y conteo**, en **Carpeta de escaneos** (sección \
+@[escaner-pistola-y-conteo])."""
+
+[[tema.bloque]]
+pasos = [
+  """Escanee con el programa del escáner. El archivo queda en la carpeta de escaneos.""",
+  """En el cuadro **Soportes**, haga clic en **Traer de la carpeta de escaneos**. Se abre la lista **Archivos \
+recientes de la carpeta de escaneos**.""",
+  """Junto al archivo, haga clic en **Agregar**.""",
+]
+figura = "15-carpeta-escaneos"
+disposicion = "debajo"
+
+[[tema.bloque]]
+subtitulo = "Si el escáner no responde"
+
+[[tema.bloque]]
+tabla = { columnas = ["Sale el aviso", "Qué hacer"], anchos = [52, 48], filas = [
+  ["«No se encontró un escáner conectado a este computador. Revise que esté encendido y conectado.»", """Encienda el \
+escáner, revise el cable y haga clic otra vez en **Escanear**."""],
+  ["«Ya hay un escaneo en curso. Espere a que termine e intente de nuevo.»", "Espere a que termine el escaneo anterior."],
+  ["«El escáner está ocupado. Espere a que termine e intente de nuevo.»", "Espere unos segundos e intente otra vez."],
+  ["«La carpeta de escaneos no existe. Configúrela en Configuración.»", """La administradora elige otra vez la \
+**Carpeta de escaneos** en **Configuración › Escáner, pistola y conteo**."""],
+] }

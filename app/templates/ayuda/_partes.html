@@ -1,0 +1,60 @@
+{#- ======================================================================================================
+    Piezas de los temas de ayuda (ayuda/<tema>.html). Se importan DENTRO del bloque «tema» y con contexto (así
+    también salen bien cuando app/web/ayuda.py arma el bloque solo, para la página entera):
+
+        {% from "ayuda/_partes.html" import enlace, ir, tecla, teclas, formas_de_pago with context %}
+
+      enlace('cerrar-caja', 'Cerrar la caja')  otro tema de la ayuda: en el panel no sale del panel
+                                               (/ayuda/<tema>?panel=1); en la página entera, el ancla #<tema>
+      ir('/caja', 'Caja del día')             una pantalla del programa: sale del panel (target="_top")
+      tecla('Ctrl+G')                         la tecla, como se ve escrita en los botones
+      teclas([('Ctrl+G', 'Agregar un gasto'),
+              ('Alt+← / Alt+→', 'Día anterior o siguiente', 'Alt+ArrowLeft Alt+ArrowRight')], registro='pantalla')
+                                               tabla «Tecla · Qué hace», con su título a la vista. « / » separa dos
+                                               teclas de un renglón y « a » marca un tramo (F1 a F9); el
+                                               tercer dato (opcional) son las teclas que cubre el renglón, escritas
+                                               como en Atajos.registrar de app.js, para que js/ayuda.js no las repita
+                                               al agregar las del registro: registro='programa' (las de todo el
+                                               programa) o 'pantalla' (las de la pantalla de atrás, en el panel).
+                                               Sin renglones, la tabla sale oculta hasta que ayuda.js le agregue.
+      formas_de_pago()                        «F1 Efectivo (caja), F2 Nequi 1… y F4 Crédito»: las teclas de las
+                                               formas de pago de la caja (teclas_pago de app/web/ayuda.py)
+    El nombre empieza por «_»: no es un tema (/ayuda/_partes muestra el índice).
+    ====================================================================================================== -#}
+
+{%- macro enlace(clave, texto) -%}
+<a href="{{ ('/ayuda/' ~ clave ~ '?panel=1') if panel else ('#' ~ clave) }}">{{ texto }}</a>
+{%- endmacro -%}
+
+{%- macro ir(url, texto) -%}
+<a href="{{ url }}" target="_top">{{ texto }}</a>
+{%- endmacro -%}
+
+{%- macro tecla(t) -%}
+<span class="tecla">{{ t }}</span>
+{%- endmacro -%}
+
+{%- macro teclas(filas, titulo='Teclas de esta pantalla', registro='') -%}
+<table class="tabla tabla-compacta" data-teclas{% if registro %} data-registro="{{ registro }}"{% endif %}{% if not filas %} hidden{% endif %}>
+  <caption>{{ titulo }}</caption>
+  <thead><tr><th scope="col" class="angosta">Tecla</th><th scope="col">Qué hace</th></tr></thead>
+  <tbody>
+    {%- for f in filas %}
+    <tr data-cubre="{{ f[2] if f|length > 2 else f[0]|replace(' / ', ' ') }}"><td class="angosta">
+      {%- for p in f[0].split(' / ') %}{% if not loop.first %} / {% endif %}
+        {%- for q in p.split(' a ') %}{% if not loop.first %} a {% endif %}<span class="tecla">{{ q }}</span>{% endfor %}
+      {%- endfor -%}
+    </td><td>{{ f[1] }}</td></tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- endmacro -%}
+
+{%- macro formas_de_pago() -%}
+{%- set lista = teclas_pago if teclas_pago is defined and teclas_pago else [] -%}
+{%- if lista -%}
+{%- for t in lista %}{% if not loop.first %}{{ ' y ' if loop.last else ', ' }}{% endif %}<span class="tecla">{{ t.tecla }}</span>&nbsp;{{ t.nombre }}{% endfor -%}
+{%- else -%}
+la tecla que tiene cada una (<span class="tecla">F4</span>&nbsp;es crédito)
+{%- endif -%}
+{%- endmacro -%}

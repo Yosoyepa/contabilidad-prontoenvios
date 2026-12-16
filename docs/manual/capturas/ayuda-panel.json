@@ -1,0 +1,109 @@
+{
+ "id": "ayuda-panel",
+ "pantalla": "/movimientos",
+ "url_final": "/movimientos",
+ "titulo_pagina": "Movimientos · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:52",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 847,
+  "y": 0,
+  "w": 519,
+  "h": 157
+ },
+ "png": "ayuda-panel.png",
+ "png_px": [
+  1038,
+  314
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".panel-lateral-cabeza button[aria-label='Cerrar la ayuda']",
+   "en_plantilla": ".panel-lateral-cabeza button[aria-label='Cerrar la ayuda']",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": null,
+   "lado": "arriba",
+   "caja": {
+    "x": 409,
+    "y": 48,
+    "w": 36,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    438.52,
+    76.8
+   ]
+  },
+  {
+   "en": ".panel-lateral-cabeza button[aria-label='Cerrar la ayuda']",
+   "en_plantilla": ".panel-lateral-cabeza button[aria-label='Cerrar la ayuda']",
+   "tipo": "tecla",
+   "tecla": "Esc",
+   "numero": 0,
+   "lado": null,
+   "caja": {
+    "x": 409,
+    "y": 48,
+    "w": 36,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   36,
+   56,
+   48.0,
+   20,
+   16
+  ],
+  [
+   284.5,
+   58,
+   101.5,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   273.5,
+   50,
+   123.5,
+   32
+  ],
+  [
+   409,
+   48,
+   36,
+   36
+  ],
+  [
+   417,
+   56,
+   20,
+   20
+  ]
+ ]
+}

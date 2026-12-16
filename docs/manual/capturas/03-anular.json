@@ -1,0 +1,161 @@
+{
+ "id": "03-anular",
+ "pantalla": "/caja",
+ "url_final": "/caja",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:42:24",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 419,
+  "y": 204,
+  "w": 508,
+  "h": 295
+ },
+ "png": "03-anular.png",
+ "png_px": [
+  1016,
+  590
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#dlg-confirmacion-motivo",
+   "en_plantilla": "#dlg-confirmacion-motivo",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 96,
+    "y": 162.5,
+    "w": 368,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 12,
+   "verificado": true,
+   "punta": [
+    244.88,
+    180.5
+   ]
+  },
+  {
+   "en": ".dialogo.confirmacion [data-principal]",
+   "en_plantilla": ".dialogo.confirmacion [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 326.12,
+    "y": 218.5,
+    "w": 137.88,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    411.61,
+    244.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   96,
+   36.5,
+   237.2,
+   20,
+   16
+  ],
+  [
+   96,
+   67.5,
+   363.4,
+   18,
+   14
+  ],
+  [
+   96,
+   87.5,
+   340.4,
+   18,
+   14
+  ],
+  [
+   96,
+   107.5,
+   60.4,
+   18,
+   14
+  ],
+  [
+   96,
+   142.5,
+   132.3,
+   16,
+   13
+  ],
+  [
+   417.1,
+   143.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   245.7,
+   227.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   341.1,
+   227.5,
+   107.9,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   64,
+   36.5,
+   20,
+   20
+  ],
+  [
+   96,
+   162.5,
+   368,
+   36
+  ],
+  [
+   230.7,
+   218.5,
+   87.4,
+   36
+  ],
+  [
+   326.1,
+   218.5,
+   137.9,
+   36
+  ]
+ ]
+}

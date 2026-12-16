@@ -1,0 +1,25 @@
+{#- Ayuda · Informes (la pantalla; permiso «informes» del cajero). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+<p>Informes da el resultado del negocio: cuánto entró, cuánto se gastó, cuánto se le entregó a la propietaria y cuánto
+  queda, por mes y por año.</p>
+<ul>
+  <li>«Mes»: el estado del mes frente al mes anterior, los gastos por categoría, el día por día y lo de cada cuenta.</li>
+  <li>«Año»: los doce meses, con su gráfica.</li>
+  <li>«Comparar»: este mes, el anterior, el mismo del año pasado y el promedio de seis meses.</li>
+  <li>«Pagos por persona»: lo que se le pagó a cada quien, según el «Pagado a» de los gastos.</li>
+  <li>«Comprobantes»: el consecutivo del mes de los comprobantes de gastos y entregas y, con «Recibos», el de los
+    recibos de ventas: los números que faltan, los repetidos y los anulados.</li>
+</ul>
+<p>«Excel del mes» y «Excel del año» descargan las cifras; «Imprimir» saca el informe del mes en papel.
+  {%- if es_admin %} Al terminar el mes, {{ enlace('cerrar-mes', 'ciérrelo') }} desde aquí.{% endif %}</p>
+{{ teclas([
+  ('Ctrl+P', 'Imprimir el informe del mes'),
+  ('Alt+← / Alt+→', 'Mes anterior o siguiente; en «Año», el año', 'Alt+ArrowLeft Alt+ArrowRight'),
+  ('← / →', 'En la gráfica, de un día o un mes al otro; Enter abre el marcado', 'ArrowLeft ArrowRight'),
+], registro='pantalla') }}
+{%- if not (panel and tema == 'informes') %}
+<p>{{ ir('/informes', 'Ir a Informes') }}</p>
+{%- endif %}
+{%- endblock -%}

@@ -1,0 +1,380 @@
+# Capítulo 12 (PLAN.md, 5): traer los libros de Excel y el reporte de Certipostal, cómo se leen, deshacer una
+# importación y depurar la cartera importada. Rótulos copiados de /importar y /cartera/depurar.
+# Las figuras no guardan nada: no importan, no unen pagos ni dan por pagado.
+clave = "importar-y-depurar"
+parte = "administracion"
+titulo = "Importar los libros de Excel y depurar la cartera"
+orden = 12
+quien = "La administradora"
+resumen = """Traer la historia de los libros de Excel y del reporte de Certipostal, deshacer una importación y dejar la \
+cartera con lo que de verdad deben los clientes."""
+
+# ------------------------------------------------------------------------------------------- preparar los archivos
+[[tema]]
+id = "preparar-los-archivos"
+titulo = "Preparar los archivos que se van a importar"
+para_que = """El programa trae la historia de tres clases de archivos. Antes de importar, revise que cada archivo sea de \
+una clase que el programa lee."""
+donde = "**Importar Excel**, «Qué archivos se pueden importar»"
+solo_administradora = true
+
+[[tema.bloque]]
+tabla = { columnas = ["Archivo", "Qué trae"], anchos = [36, 64], filas = [
+  ["**Control de caja diaria** (.xlsx)", "Una hoja por día: las guías con su forma de pago (efectivo, Nequi o crédito), los gastos y las entregas a la propietaria."],
+  ["**Ingresos y egresos del mes** (.xlsm o .xlsx)", "Las hojas de cada día, «control bancos» y «cuentas por cobrar»: las ventas de contado, los gastos, lo que entró a los bancos y los créditos."],
+  ["**Reporte de Certipostal** (.csv o su copia en Excel)", "El destino, el remitente y el destinatario de cada guía. No registra ventas: completa los datos de las guías."],
+] }
+
+[[tema.bloque]]
+texto = """El programa solo lee los archivos: no los cambia. Nada se duplica, y una importación se puede deshacer \
+mientras no cambie un mes cerrado (sección @[deshacer-una-importacion]).
+
+No se pueden importar los archivos .xls de Excel 97-2003 (ábralos en Excel y guárdelos como .xlsx) ni los libros con \
+contraseña."""
+
+[[tema.bloque]]
+atencion = """Importe el reporte de Certipostal tal como se descarga, sin abrirlo antes en Excel: si se guarda en Excel, \
+las guías pueden quedar como 6,11084E+11 y pierden cifras. Si pasó, descárguelo otra vez."""
+
+# --------------------------------------------------------------------------------------------------- importar
+[[tema]]
+id = "importar"
+titulo = "Importar un libro de Excel o un reporte"
+para_que = """Cada archivo se revisa antes de importarlo: el programa muestra qué trae cada hoja y avisa lo que no \
+entiende, para corregirlo antes de que entre a los libros."""
+donde = "**Importar Excel**"
+solo_administradora = true
+
+# Los dos libros de muestra (D6, en Descargas del perfil de muestra) se suben al campo de archivos, como si se hubieran
+# soltado en el recuadro. Con dos archivos la lista no abre la revisión sola. El recorte va de la cabeza a la lista,
+# sin el blanco de abajo.
+[[tema.figura]]
+id = "12-elegir"
+pantalla = "/importar"
+acciones = [
+  { subir = "{libro_caja}|{libro_mensual}", en = ".imp input[x-ref=archivos]" },
+  { esperar = ".imp-tabla-lote button >> Revisar" },
+  { pausa = 1.5 },
+]
+recorte = "auto"
+contexto = [".imp-cabeza", ".imp-tabla-lote"]
+margen = 10
+leyenda = "Dos libros en la lista, listos para revisar."
+
+[[tema.figura.marca]]
+en = ".imp-zona-texto"
+tipo = "zona"
+numero = 1
+
+[[tema.figura.marca]]
+en = ".imp-zona-acciones button >> Elegir carpeta"
+tipo = "clic"
+numero = 2
+
+# La primera fila es la caja diaria: los libros van del más nuevo al más viejo
+[[tema.figura.marca]]
+en = ".imp-tabla-lote tbody tr:nth-of-type(1) button >> Revisar"
+tipo = "clic"
+numero = 3
+
+# La revisión de la caja diaria: abre en «Con avisos» por la hoja sin el año (fecha deducida). No se importa.
+[[tema.figura]]
+id = "12-revisar"
+pantalla = "/importar"
+acciones = [
+  { subir = "{libro_caja}|{libro_mensual}", en = ".imp input[x-ref=archivos]" },
+  { esperar = ".imp-tabla-lote button >> Revisar" },
+  { pausa = 1.5 },
+  { clic = ".imp-tabla-lote tbody tr:nth-of-type(1) button >> Revisar" },
+  { esperar = ".imp-tabla-dias .imp-fecha" },
+  { pausa = 1 },
+]
+recorte = ".imp-panel"
+margen = 10
+leyenda = "La revisión de un libro de caja diaria, en la pestaña «Con avisos»."
+
+# La punta a la derecha de la pestaña, para no tapar el título de la columna Fecha; el número, en la esquina de
+# arriba: abajo tapaba la «F» de FECHA
+[[tema.figura.marca]]
+en = ".imp-pestanas .pestana >> Con avisos"
+tipo = "clic"
+numero = 4
+punta = [0.9, 0.55]
+lado = "esquina"
+
+[[tema.figura.marca]]
+en = ".imp-tabla-dias .imp-fecha.es-dudosa"
+tipo = "clic"
+numero = 5
+
+[[tema.figura.marca]]
+en = ".imp-pie .btn-primario"
+tipo = "clic"
+numero = 6
+
+[[tema.bloque]]
+pasos = [
+  """Arrastre los archivos hasta el recuadro «Suelte aquí los libros de Excel y los reportes». Cuando ya hay archivos \
+en la lista, el recuadro dice «Suelte aquí más archivos».""",
+  """Si prefiere buscarlos, haga clic en **Elegir carpeta…** y elija la carpeta donde están. Para elegir archivos \
+sueltos, use **Elegir archivos…**""",
+  "En la fila del archivo, haga clic en **Revisar**.",
+]
+figura = "12-elegir"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """La lista dice de cada archivo si está «Por importar», «Ya importado», «No se reconoce» o «No se puede leer». \
+Los cuadros para elegir la carpeta o los archivos son los de Windows."""
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en la pestaña **Con avisos**: ahí están las hojas que el programa no entendió del todo.",
+  "Si la fecha de una hoja no es la correcta, haga clic en ella para cambiarla.",
+  "Haga clic en el botón **Importar** con el número de días, por ejemplo **Importar 4 días**.",
+]
+figura = "12-revisar"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """La palabra «deducida», debajo de una fecha, quiere decir que la hoja no traía el año y el programa lo puso: revise que \
+sea el correcto.
+
+Un día que sale «Cambia un mes cerrado» no se importa: trae créditos que quedarían sin pagar al cierre de un mes que \
+ya se cerró, o el pago de uno de ellos. Para importarlo, primero reabra ese mes en **Informes**.
+
+Al hacer clic en **Importar**, se abre **Resultado** con lo que se importó. En «Lo que sigue», **Ver movimientos** muestra lo que llegó, \
+**Fijar saldos** lleva a los saldos iniciales, **Depurar** lleva a la cartera (sección @[depurar-la-cartera]) y **Ver \
+informes** sirve para comparar los totales con el Excel. **Importar otros archivos** vuelve a la lista."""
+
+[[tema.bloque]]
+subtitulo = "Las opciones de importación"
+
+[[tema.bloque]]
+texto = "En la revisión, **Opciones de importación** abre lo que el programa dedujo del archivo:"
+
+[[tema.bloque]]
+lista = [
+  "**Mes del libro** y **Año**: en el libro del mes, a qué mes pertenece.",
+  "**Año de las hojas que no lo dicen**: en la caja diaria, el año de las hojas cuyo nombre no lo trae.",
+  "**Cuenta del programa para cada columna del libro**: con qué cuenta del programa va cada columna, por ejemplo NEQUI 1.",
+  """**Dejarlos como están** o **Reemplazar los días que cambiaron**: qué hacer con los días que ya se importaron y \
+después cambiaron en el libro. Si al reemplazar un día se borra un pago que abonaba a unas guías, esas guías vuelven \
+a deber ese valor.""",
+]
+
+[[tema.bloque]]
+texto = """En la pestaña **Ventas descartadas** están las ventas cuya guía ya estaba registrada con el mismo valor. Si una \
+de verdad es otra venta, haga clic en **Traer**.
+
+Con varios archivos marcados en la lista, el botón **Importar** con el número de archivos los importa uno tras otro: \
+el cuadro muestra el avance y **Detener** para al terminar el archivo que va. **Revisar uno por uno** abre la revisión de cada \
+archivo marcado."""
+
+# ------------------------------------------------------------------------------------- cómo se leen los libros
+[[tema]]
+id = "como-se-leen-los-libros"
+tipo = "referencia"
+titulo = "Entender cómo se leen los libros"
+para_que = """Lo que el programa entiende de cada columna y de cada hoja de los libros de Excel, para saber qué esperar \
+después de importar."""
+donde = "**Importar Excel**"
+solo_administradora = true
+
+[[tema.bloque]]
+subtitulo = "Control de caja diaria"
+
+[[tema.bloque]]
+lista = [
+  "Cada hoja es un día.",
+  """EFECTIVO, NEQUI 1, NEQUI 2 y CRÉDITOS dicen cómo se pagó cada guía. Una hoja con una sola columna NEQUI se toma \
+como Nequi 1.""",
+  "ENTREGAS es el dinero que se le entregó a la propietaria: no es un gasto.",
+]
+
+[[tema.bloque]]
+subtitulo = "Ingresos y egresos del mes"
+
+[[tema.bloque]]
+lista = [
+  "CONTADOS son las ventas en efectivo.",
+  """Lo que entró por transferencia sale de «control bancos», y los créditos, de «cuentas por cobrar»: no se repiten en \
+CONTADOS.""",
+  "Los totales de la hoja «ingresos y egresos» solo se comparan, para avisar si no cuadran.",
+]
+
+[[tema.bloque]]
+subtitulo = "En los dos libros"
+
+[[tema.bloque]]
+lista = [
+  "Una hoja de varios días, por ejemplo «3-4», se registra en el primero.",
+  """Una venta cuya guía ya está registrada con el mismo valor, en el programa o en otra hoja del mismo archivo, no se \
+trae: queda en **Ventas descartadas**.""",
+  """Si un crédito se pagó otro día y el pago quedó escrito como una venta de la misma guía, al importar no se unen \
+solos: el resultado lo avisa y se unen al depurar la cartera (sección @[depurar-la-cartera]).""",
+  """Un crédito importado queda pagado solo cuando se une con su pago o se da por pagado al depurar. Los demás quedan \
+en **Cartera**.""",
+]
+
+# ------------------------------------------------------------------------------------ deshacer una importación
+[[tema]]
+id = "deshacer-una-importacion"
+titulo = "Deshacer una importación"
+para_que = """Si un archivo se importó por error o con las fechas equivocadas, la importación se deshace y el archivo \
+se puede importar otra vez."""
+donde = "((Importar Excel › Importaciones hechas))"
+solo_administradora = true
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en **Importaciones hechas**.",
+  "En la fila del archivo, haga clic en **Deshacer**.",
+  """En el cuadro «¿Deshacer esta importación?», lea lo que se va a quitar: los días, los movimientos y los cierres de \
+caja que trajo ese archivo.""",
+  "Haga clic en **Deshacer la importación**.",
+]
+
+[[tema.bloque]]
+texto = """Sale el aviso «Importación deshecha». El archivo no se borra: lo puede importar de nuevo. Justo después de \
+importar, **Deshacer esta importación**, en **Resultado**, hace lo mismo.
+
+Los cierres que se rehicieron en **Caja del día** se conservan como están, y los soportes que se agregaron quedan como \
+soportes de su día. Si se anulan pagos de créditos registrados en **Cartera**, el cuadro lo avisa. Un reporte de \
+Certipostal deshecho deja las guías en el catálogo."""
+
+[[tema.bloque]]
+atencion = """Deshacer una importación quita del programa los movimientos y los cierres de caja que trajo el archivo: \
+no quedan tachados. En el cuadro viene marcado **Cancelar**, así que la tecla [[Enter]] no deshace. Lo de un mes \
+cerrado no se deshace: el cuadro lo dice y el botón queda apagado."""
+
+# ------------------------------------------------------------------------------------------- depurar la cartera
+[[tema]]
+id = "depurar-la-cartera"
+titulo = "Depurar la cartera importada"
+para_que = """Los libros de Excel traen créditos que ya se pagaron y créditos sin cliente. Depurar deja en **Cartera** \
+solo lo que de verdad deben los clientes."""
+donde = "**Cartera**, **Depurar la cartera**"
+solo_administradora = true
+
+# Pagos que ya aparecen, en la pestaña «Para unir» (la que abre): los tres pares de D7, en meses abiertos. Desde el 9
+# de diciembre por la tarde (defectos-1630, cambio 1), los pagos de Cartera y las guías con abonos ya no salen en
+# ninguna de las dos pestañas. No se une nada.
+[[tema.figura]]
+id = "12-depurar-1"
+pantalla = "/cartera/depurar?paso=1"
+acciones = [
+  { esperar = ".dep-tabla tbody tr" },
+  # solo la vista: la caja del paso y la tabla no se estiran, así el pie queda bajo la última fila, sin el blanco
+  { js = "document.querySelector('.dep-paso-caja').style.flex = 'none'; document.querySelector('.dep-cuerpo').style.flex = 'none';" },
+  { pausa = 0.6 },
+]
+recorte = ".dep-paso-caja"
+ocultar = ["nav.dep-nav"]              # el filo de la columna de los pasos, que el margen dejaría ver
+margen = [10, 20, 10, 44]              # a la derecha, lugar para el recuadro de la fila, que llega al borde
+leyenda = "**Pagos que ya aparecen**, en la pestaña «Para unir»."
+
+[[tema.figura.marca]]
+en = ".dep-tabla tbody tr:nth-of-type(1)"
+tipo = "zona"
+numero = 2
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = ".dep-pie .btn-primario"
+tipo = "clic"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".dep-pie .btn-texto >> Siguiente paso"
+tipo = "clic"
+numero = 4
+recuadro = false
+
+# El mes antepasado está cerrado (D5): con una fecha de ese mes o anterior el programa no deja dar por pagado. Solo la
+# vista: en «Vendidos hasta el», el primer día del mes pasado, como si se escribiera. No se da nada por pagado.
+[[tema.figura]]
+id = "12-depurar-2"
+pantalla = "/cartera/depurar?paso=2"
+acciones = [
+  { esperar = "#dep-dp-hasta" },
+  { js = """const el = document.getElementById('dep-dp-hasta'); const h = new Date(); \
+const d = new Date(h.getFullYear(), h.getMonth() - 1, 1); \
+el.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; \
+el.dispatchEvent(new Event('change', { bubbles: true }));""" },
+  { esperar = ".dep-tabla-dp tbody tr" },
+  { pausa = 0.8 },
+]
+recorte = ".dep-paso-caja"
+ocultar = ["nav.dep-nav"]              # el filo de la columna de los pasos, que el margen dejaría ver
+margen = [10, 10, 10, 44]
+leyenda = "**Dar por pagados los antiguos**, con la vista previa por cliente."
+
+[[tema.figura.marca]]
+en = "#dep-dp-hasta"
+tipo = "escribir"
+numero = 5
+
+[[tema.figura.marca]]
+en = ".dep-vista-cifras"
+tipo = "zona"
+numero = 6
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = ".dep-pie .btn-primario"
+tipo = "clic"
+numero = 7
+
+[[tema.bloque]]
+paso = "En **Cartera**, haga clic en **Depurar la cartera**."
+
+[[tema.bloque]]
+pasos = [
+  """En **Pagos que ya aparecen**, revise cada crédito con la venta que lo pagó y quite la marca a los que no \
+corresponden.""",
+  "Haga clic en el botón **Unir** con el número de pagos, por ejemplo **Unir 3 pagos**.",
+  "Haga clic en **Siguiente paso**.",
+]
+figura = "12-depurar-1"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """La pestaña **Para revisar** tiene ventas del mismo día o por un valor distinto al del crédito: márquelas solo \
+si está segura de que pagan ese crédito. Los pagos registrados en **Cartera** y las guías con abonos no salen en este \
+paso: lo que falta de una guía abonada se cobra en **Cartera**.
+
+Un pago de un mes cerrado sale apagado, con «Mes cerrado»: para unirlo, primero reabra el mes en **Informes**."""
+
+[[tema.bloque]]
+pasos = [
+  """En **Vendidos hasta el**, escriba la fecha: los créditos vendidos hasta ese día quedan pagados. Los botones de al \
+lado, como **Hace un año**, la ponen de una vez.""",
+  "Revise en la vista previa cuántas guías quedan pagadas y en cuánto queda la cartera.",
+  "Haga clic en el botón **Dar por pagadas** con el número de guías.",
+]
+figura = "12-depurar-2"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """**A quiénes** limita los créditos que se dan por pagados: **Con y sin cliente**, **Solo con cliente** o **Solo sin \
+cliente**. Quedan pagados sin registrar dinero."""
+
+[[tema.bloque]]
+subtitulo = "Créditos sin cliente y clientes repetidos"
+
+[[tema.bloque]]
+texto = """En **Créditos sin cliente**, marque las guías (una por una, el mes entero o con la pistola), escriba el \
+nombre en «Nombre del cliente» y haga clic en **Asignar**. Si el reporte de Certipostal trae el remitente de esas \
+guías, **Ponerles su remitente** lo usa como cliente.
+
+En **Clientes escritos de varias formas**, elija en cada grupo el nombre que se conserva y haga clic en **Unificar en** \
+con ese nombre. Si no son el mismo cliente, haga clic en **No son el mismo**.
+
+Al terminar, haga clic en **Terminar la depuración**, arriba a la derecha: sale «Cartera depurada» y **Pendientes** \
+deja de recordarlo. **Lo hecho** lista cada cambio de la depuración con su **Deshacer**."""
+
+[[tema.bloque]]
+atencion = """Unir pagos cambia el «Vendido» de meses pasados: cada venta unida pasa a ser pago de crédito; lo recibido \
+no cambia. Lo de un mes cerrado no se toca. Unificar clientes no se puede deshacer y no aparece en **Lo hecho**: queda \
+en el historial de cambios."""

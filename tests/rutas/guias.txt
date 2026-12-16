@@ -1,0 +1,4 @@
+# Rutas de app/web/guias.py (Buscar guia). Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /guias                              pagina_guias
+GET     /api/guias                          buscar_guias
+GET     /api/guias/{codigo}                 consultar_guia

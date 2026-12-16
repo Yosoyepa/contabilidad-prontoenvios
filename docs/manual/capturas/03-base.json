@@ -1,0 +1,163 @@
+{
+ "id": "03-base",
+ "pantalla": "/caja",
+ "url_final": "/caja",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:41:08",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 946,
+  "y": 423,
+  "w": 413,
+  "h": 210
+ },
+ "png": "03-base.png",
+ "png_px": [
+  826,
+  420
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#caja-base",
+   "en_plantilla": "#caja-base",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 248,
+    "y": 58,
+    "w": 140,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 14,
+   "verificado": true,
+   "punta": [
+    382,
+    74
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   60,
+   29,
+   142.9,
+   20,
+   16
+  ],
+  [
+   60,
+   65,
+   119.3,
+   18,
+   14
+  ],
+  [
+   60,
+   91,
+   240.9,
+   15,
+   12
+  ],
+  [
+   60,
+   116,
+   129.4,
+   18,
+   14
+  ],
+  [
+   312.3,
+   116,
+   8.5,
+   18,
+   14
+  ],
+  [
+   325.0,
+   116,
+   54.0,
+   18,
+   14
+  ],
+  [
+   60,
+   144,
+   176.1,
+   18,
+   14
+  ],
+  [
+   309.5,
+   144,
+   11.2,
+   18,
+   14
+  ],
+  [
+   320.7,
+   144,
+   8.5,
+   18,
+   14
+  ],
+  [
+   333.4,
+   144,
+   45.6,
+   18,
+   14
+  ],
+  [
+   60,
+   172,
+   131.4,
+   18,
+   14
+  ],
+  [
+   301.1,
+   172,
+   11.2,
+   18,
+   14
+  ],
+  [
+   312.3,
+   172,
+   8.5,
+   18,
+   14
+  ],
+  [
+   325.0,
+   172,
+   54.0,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   248,
+   58,
+   140,
+   32
+  ]
+ ]
+}

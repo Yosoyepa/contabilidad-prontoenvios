@@ -1,0 +1,33 @@
+{#- Ayuda · Registrar ventas con la pistola. Texto del tema (bloque «tema»). Aquí va la guía repetida («Registrarla
+    otra vez») y la venta deshecha que no se registra sola («La había deshecho», «Volver a ella»); el motivo «Deshecho
+    al registrar» va en «Corregir o anular». Lo que la persona hace con la pistola se dice como en el manual: «pase la
+    pistola por la guía», nunca «dispare», «escanee» ni «lea» (R2-01; test_la_pistola_se_pasa_por_la_guia). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, formas_de_pago with context -%}
+<p>Cada guía que se cobra es una venta. Con la pistola no hace falta escribir el número: el programa lo lee del código
+  de barras de la guía.</p>
+<ol>
+  <li>En {{ ir('/caja', 'Caja del día') }}, pase la pistola por la guía. Sirve aunque el cursor esté en otro campo: el
+    número llega a «Guía» y ese campo queda como estaba.</li>
+  <li>Si la guía viene en el reporte de Certipostal que ya se cargó, el programa pone el valor, el destino y el
+    destinatario. Si no, escriba el valor.</li>
+  <li>Elija la forma de pago con su tecla: {{ formas_de_pago() }}.</li>
+  <li>Presione {{ tecla('Enter') }}, o pase de una vez la pistola por la guía siguiente: la anterior queda registrada
+    si ya tenía valor y forma de pago.</li>
+  <li>La venta sale de primera en la lista, con la hora. Si se equivocó, {{ tecla('Ctrl+Z') }} la deshace y la deja en
+    los campos para corregirla.</li>
+</ol>
+<p class="nota">Si una guía ya estaba registrada, suena el error, la guía se pone en rojo y la línea bajo los campos
+  dice cuándo y por cuánto se registró, con «Ver» y «Registrarla otra vez». Si deshizo una venta y pasa la pistola por
+  otra guía sin corregirla, la deshecha no se registra: el aviso dice «La había deshecho» y «Volver a ella» la trae de
+  nuevo.</p>
+<p class="nota">Con «Registro rápido» encendido (junto a «Registrar»), las guías que vienen en el reporte de Certipostal
+  se registran solas al pasar la pistola por ellas, con la forma de pago elegida; los créditos no. Con el cursor en la
+  búsqueda del día ({{ tecla('Ctrl+F') }}), la pistola busca la guía en la caja en vez de registrarla.</p>
+{#- Fuera de la caja (app.js, LectorCodigo): Buscar guía y Movimientos la buscan en su pantalla, Clientes y Cartera
+    abren al cliente y las demás pantallas la llevan al buscador de arriba; por eso aquí solo «el programa la busca» -#}
+<p class="nota">Sin pistola, escriba el número y presione {{ tecla('Enter') }}. Fuera de la caja, si no está escribiendo
+  en un campo, pase la pistola por la guía: el programa la busca, y en Clientes y en Cartera abre al cliente. Para
+  vender a crédito, vea {{ enlace('credito', 'Vender a crédito') }}.</p>
+{%- endblock -%}

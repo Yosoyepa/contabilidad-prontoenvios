@@ -1,0 +1,3 @@
+# Rutas de app/web/muestra.py (paginas de muestra para Base visual). Formato: METODO RUTA funcion.
+GET     /muestra                            pagina_muestra
+GET     /imprimir/muestra                   imprimir_muestra

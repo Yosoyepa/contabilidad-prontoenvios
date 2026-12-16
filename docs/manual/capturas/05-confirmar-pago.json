@@ -1,0 +1,195 @@
+{
+ "id": "05-confirmar-pago",
+ "pantalla": "/cartera?cliente={cliente_credito_id}",
+ "url_final": "/cartera?cliente=1",
+ "titulo_pagina": "Cartera · Prontoenvíos",
+ "fecha": "2026-12-09T20:43:25",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 423,
+  "y": 180,
+  "w": 520,
+  "h": 343
+ },
+ "png": "05-confirmar-pago.png",
+ "png_px": [
+  1040,
+  686
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#ca-cp-nota",
+   "en_plantilla": "#ca-cp-nota",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 60,
+    "y": 207.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    73,
+    225.5
+   ]
+  },
+  {
+   "en": ".ca-cp [data-principal]",
+   "en_plantilla": ".ca-cp [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 285.77,
+    "y": 276.5,
+    "w": 174.23,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    393.79,
+    302.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   60,
+   30.5,
+   326.8,
+   20,
+   16
+  ],
+  [
+   60,
+   90.5,
+   46.2,
+   18,
+   14
+  ],
+  [
+   327.2,
+   90.5,
+   132.8,
+   18,
+   14
+  ],
+  [
+   60,
+   119.5,
+   75.0,
+   18,
+   14
+  ],
+  [
+   369.9,
+   119.5,
+   90.1,
+   18,
+   14
+  ],
+  [
+   60,
+   148.5,
+   97.1,
+   18,
+   14
+  ],
+  [
+   243.9,
+   148.5,
+   216.1,
+   18,
+   14
+  ],
+  [
+   60,
+   187.5,
+   28.9,
+   16,
+   13
+  ],
+  [
+   399.7,
+   187.5,
+   60.3,
+   16,
+   13
+  ],
+  [
+   205.3,
+   285.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   300.8,
+   285.5,
+   97.9,
+   18,
+   14
+  ],
+  [
+   412.7,
+   286,
+   30.3,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   434,
+   22.5,
+   36,
+   36
+  ],
+  [
+   442,
+   30.5,
+   20,
+   20
+  ],
+  [
+   60,
+   207.5,
+   400,
+   36
+  ],
+  [
+   190.3,
+   276.5,
+   87.4,
+   36
+  ],
+  [
+   285.8,
+   276.5,
+   174.2,
+   36
+  ]
+ ]
+}

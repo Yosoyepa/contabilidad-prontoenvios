@@ -1,0 +1,85 @@
+{
+ "id": "02-imprimir",
+ "pantalla": "/imprimir/caja/{ayer}",
+ "url_final": "/imprimir/caja/2026-12-08",
+ "titulo_pagina": "Cierre de caja del 08/12/2026 · Prontoenvíos",
+ "fecha": "2026-12-09T20:41:02",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 1136,
+  "y": 0,
+  "w": 230,
+  "h": 74
+ },
+ "png": "02-imprimir.png",
+ "png_px": [
+  460,
+  148
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".doc-barra .fin button",
+   "en_plantilla": ".doc-barra .fin button",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 40.66,
+    "y": 7.5,
+    "w": 165.34,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    143.17,
+    33.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   81.7,
+   16.5,
+   57.5,
+   18,
+   14
+  ],
+  [
+   153.1,
+   17,
+   35.9,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   40.7,
+   7.5,
+   165.3,
+   36
+  ],
+  [
+   53.7,
+   15.5,
+   20,
+   20
+  ]
+ ]
+}

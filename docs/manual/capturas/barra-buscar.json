@@ -1,0 +1,105 @@
+{
+ "id": "barra-buscar",
+ "pantalla": "/movimientos",
+ "url_final": "/movimientos",
+ "titulo_pagina": "Movimientos · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:44",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 216,
+  "y": 0,
+  "w": 446,
+  "h": 96
+ },
+ "png": "barra-buscar.png",
+ "png_px": [
+  892,
+  192
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".buscador",
+   "en_plantilla": ".buscador",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 20,
+    "y": 5.5,
+    "w": 380,
+    "h": 32
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".encabezado-titulo",
+   "en_plantilla": ".encabezado-titulo",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 6,
+   "lado": null,
+   "caja": {
+    "x": 16,
+    "y": 52,
+    "w": 173.47,
+    "h": 36
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   350.4,
+   13,
+   35.6,
+   15,
+   12
+  ],
+  [
+   20,
+   58,
+   121.5,
+   24,
+   20
+  ]
+ ],
+ "controles": [
+  [
+   20,
+   5.5,
+   380,
+   32
+  ],
+  [
+   153.5,
+   52,
+   36,
+   36
+  ],
+  [
+   161.5,
+   60,
+   20,
+   20
+  ]
+ ]
+}

@@ -1,0 +1,45 @@
+# Rutas de app/web/cartera.py (Cartera y Clientes). Formato: METODO RUTA funcion. Si agrega una ruta al modulo,
+# agreguela aqui.
+
+# Pantallas y documentos
+GET     /cartera                                                pagina_cartera
+GET     /cartera/depurar                                        pagina_depurar
+GET     /clientes                                               pagina_clientes
+GET     /imprimir/estado-cuenta/{tercero_id}                    imprimir_estado_cuenta
+GET     /imprimir/recibo/{movimiento_id}                        imprimir_recibo
+
+# Cartera (F04)
+GET     /api/cartera                                            cartera
+GET     /api/cartera/exportar.xlsx                              cartera_excel
+GET     /api/cartera/guia/{codigo}                              cartera_guia
+GET     /api/cartera/cliente/{tercero_id}                       cartera_cliente
+GET     /api/cartera/cliente/{tercero_id}/estado-cuenta         estado_cuenta
+GET     /api/cartera/cliente/{tercero_id}/estado-cuenta.xlsx    estado_cuenta_excel
+GET     /api/cartera/cliente/{tercero_id}/recordatorio          recordatorio
+POST    /api/cartera/cobrar                                     cartera_cobrar
+POST    /api/cartera/pago/{pago_id}/anular                      cartera_anular_pago
+
+# Depurar la cartera importada (F01); las de dar por pagados conservan su ruta de antes
+POST    /api/cartera/saldar-historico                           cartera_saldar
+GET     /api/cartera/saldar-historico/vista-previa              cartera_saldar_vista
+POST    /api/cartera/saldar-historico/deshacer                  cartera_deshacer
+POST    /api/cartera/depurar/deshacer                           cartera_deshacer
+GET     /api/cartera/depurar                                    depurar_resumen
+GET     /api/cartera/depurar/pagos-probables                    depurar_pagos_probables
+POST    /api/cartera/depurar/enlazar                            depurar_enlazar
+POST    /api/cartera/desenlazar/{credito_id}                    depurar_desenlazar
+GET     /api/cartera/sin-cliente                                depurar_sin_cliente
+POST    /api/cartera/asignar-cliente                            depurar_asignar
+POST    /api/cartera/depurar/terminar                           depurar_terminar
+
+# Clientes
+GET     /api/clientes                                           listar_clientes
+GET     /api/terceros                                           listar_terceros
+GET     /api/terceros/parecidos                                 terceros_parecidos
+GET     /api/terceros/{tid}/ficha                               ficha_tercero
+POST    /api/terceros                                           crear_tercero
+PUT     /api/terceros/{tid}                                     editar_tercero
+PATCH   /api/terceros/{tid}                                     cambiar_tercero
+DELETE  /api/terceros/{tid}                                     borrar_tercero
+POST    /api/terceros/{tid}/completar-desde-reporte             completar_tercero
+POST    /api/terceros/unificar                                  unificar_terceros

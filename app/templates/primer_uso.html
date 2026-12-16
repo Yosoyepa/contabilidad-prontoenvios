@@ -1,0 +1,572 @@
+{#- Primer uso, en 3 pasos (se hace una sola vez):
+      1. Cuenta de la administradora: formulario POST /primer-uso (nombre, usuario, clave, clave2). Variables: error, datos.
+      2. Datos del negocio: PUT /api/config (ya hay sesión de administrador).
+      3. Cuentas y saldos iniciales: GET /api/cuentas y POST /api/cuentas/saldos-iniciales.
+    El paso llega en la variable `paso` o en ?paso=2 / ?paso=3. Los pasos 2 y 3 tienen «Lo hago después»: lo que
+    quede sin hacer aparece en Inicio, en «Puesta en marcha».
+    «Ya tengo una copia de seguridad» (F02, área Copias): con la variable `recuperacion` = {estado, error, info} la
+    página recupera una copia en vez de crear la cuenta. estado: elegir (POST /primer-uso/copia abre el cuadro de
+    Windows) · revisar (lo que trae la copia; POST /primer-uso/recuperar) · listo («Entrar», o «Crear la cuenta» si la
+    copia no trae usuarios). Ver web/sesion.py.
+    `lo_que_hay` (paso 1): si la base ya trae movimientos (los Excel importados al instalar), cuántos y de qué fechas;
+    entonces la nota lo dice y no se ofrece la copia (el servidor tampoco la recupera encima de esos datos). -#}
+{%- extends "_suelta.html" -%}
+{%- set consulta = request.query_params if request is defined and request else {} -%}
+{%- set paso = (paso if paso is defined and paso else (consulta.get('paso') or '1'))|int -%}
+{%- set paso = paso if paso in (1, 2, 3) else 1 -%}
+{%- set datos = datos if datos is defined and datos else {} -%}
+{%- set rec = recuperacion if recuperacion is defined and recuperacion else None -%}
+{%- set lo_que_hay = lo_que_hay if lo_que_hay is defined and lo_que_hay else '' -%}
+{%- set PASOS = [
+  ('Cuenta de la administradora', 'Quien maneja todo el programa'),
+  ('Datos del negocio', 'Nombre, NIT y ciudad para los documentos'),
+  ('Cuentas y saldos iniciales', 'Efectivo, Nequi y bancos al empezar el día'),
+] -%}
+{#- Una copia sin usuarios (ya revisada) no se entra «con su usuario de siempre»: después se crea la cuenta -#}
+{%- set copia_sin_usuarios = rec and rec.estado in ('revisar', 'listo') and rec.info and not rec.info.usuarios -%}
+{%- set PASOS_COPIA = [
+  ('Elegir la copia', 'El archivo .db o el .zip de la copia'),
+  ('Revisar lo que trae', 'Fecha, movimientos y usuarios'),
+  ('Recuperar y entrar', 'Con una cuenta nueva' if copia_sin_usuarios else 'Con su usuario de siempre'),
+] -%}
+{#- En la recuperación, `paso` sigue en 1 (los guiones de los pasos 2 y 3 no corren); los pasos que se ven son estos -#}
+{%- set n = {'elegir': 1, 'revisar': 2, 'listo': 3}.get(rec.estado, 1) if rec else paso -%}
+
+{% block titulo %}{% if rec %}Recuperar una copia{% else %}Primer uso{% endif %} · paso {{ n }} de 3{% endblock %}
+
+{% block marca %}
+<ol class="ingreso-pasos" aria-label="{{ 'Pasos para recuperar la copia' if rec else 'Pasos para empezar' }}">
+  {%- for nombre, ayuda in (PASOS_COPIA if rec else PASOS) %}
+  <li{% if loop.index == n %} class="es-actual" aria-current="step"{% elif loop.index < n %} class="es-hecho"{% endif %}>
+    <span>{{ nombre }}{% if loop.index < n %}<span class="oculto-visual"> (hecho)</span>{% endif %}<small>{{ ayuda }}</small></span>
+  </li>
+  {%- endfor %}
+</ol>
+{% endblock %}
+
+{% block marca_pie %}<span>Paso {{ n }} de 3 · {{ 'Recuperar una copia' if rec else 'Se hace una sola vez' }}</span>{% endblock %}
+
+{% block form_clase %}{% if n > 1 %}ingreso-form-ancho{% endif %}{% endblock %}
+
+{#- Como en el diseño: en el primer uso todavía no hay datos que respaldar; solo la versión #}
+{% block pie %}<span>Versión {{ version }} · Los datos se guardan solo en este computador.</span>{% endblock %}
+
+{% block contenido %}
+{%- if rec %}
+{#- «Ya tengo una copia de seguridad» (área Copias) -#}
+{%- set info = rec.info or {} %}
+{%- if rec.estado == 'listo' %}
+<header class="ingreso-cabeza">
+  <h1>La copia quedó recuperada</h1>
+  {%- if info.usuarios %}
+  <p class="nota">{% if info.hasta %}Ya están los movimientos hasta el {{ info.hasta }}. {% endif %}Entre con su usuario y su
+    contraseña de siempre, los que usaba cuando se hizo la copia.</p>
+  {%- else %}
+  <p class="nota">{% if info.hasta %}Ya están los movimientos hasta el {{ info.hasta }}. {% endif %}La copia no trae
+    usuarios: cree la cuenta de la administradora para entrar.</p>
+  {%- endif %}
+</header>
+<dl class="datos" aria-label="Lo que se recuperó">
+  <dt>Movimientos</dt><dd>{{ info.movimientos }}</dd>
+  <dt>Usuarios</dt><dd>{{ info.usuarios|join(', ') if info.usuarios else 'Ninguno' }}</dd>
+  {%- if info.traidos %}<dt>Soportes traídos</dt><dd>{{ '{:,}'.format(info.traidos)|replace(',', '.') }}</dd>{% endif %}
+</dl>
+{%- if info.usuarios %}
+<div class="ingreso-acciones"><a class="btn btn-primario btn-l btn-ancho" href="/login" autofocus>Entrar</a></div>
+{%- else %}
+<div class="ingreso-acciones"><a class="btn btn-primario btn-l btn-ancho" href="/primer-uso" autofocus>Crear la cuenta</a></div>
+{%- endif %}
+
+{%- elif rec.estado == 'revisar' %}
+<header class="ingreso-cabeza">
+  <h1>Revise la copia</h1>
+  <p class="nota">Si es la que buscaba, recupérela. {% if info.usuarios %}Después entre con su usuario y su contraseña de
+    siempre.{% else %}La copia no trae usuarios: después cree la cuenta de la administradora.{% endif %}</p>
+</header>
+<dl class="datos" aria-label="Lo que trae la copia">
+  <dt>Archivo</dt><dd>{{ info.nombre }}</dd>
+  <dt>Fecha de la copia</dt><dd>{{ info.fecha_copia|marca_tiempo }}</dd>
+  <dt>Movimientos</dt><dd>{{ info.movimientos }}</dd>
+  {%- if info.negocio %}<dt>Negocio</dt><dd>{{ info.negocio }}</dd>{% endif %}
+  <dt>Usuarios</dt><dd>{{ info.usuarios|join(', ') if info.usuarios else 'Ninguno' }}</dd>
+  {%- if info.soportes %}<dt>Soportes</dt><dd>{{ '{:,}'.format(info.soportes)|replace(',', '.') }}</dd>{% endif %}
+</dl>
+{%- if info.anterior %}
+<div class="aviso aviso-info" role="status">{{ icono('info') }}<div class="aviso-cuerpo"><p>Es de una versión anterior del
+  programa: al recuperarla se pone al día sola.</p></div></div>
+{%- endif %}
+<form method="post" action="/primer-uso/recuperar" data-esperar>
+  <input type="hidden" name="ruta" value="{{ info.ruta }}">
+  <div class="ingreso-acciones">
+    <a class="btn btn-texto" href="/primer-uso/copia">Elegir otra</a>
+    <button class="btn btn-primario btn-l" type="submit" autofocus>Recuperar esta copia</button>
+  </div>
+</form>
+
+{%- else %}
+<header class="ingreso-cabeza">
+  <h1>Recupere su copia de seguridad</h1>
+  <p class="nota">Si la contabilidad ya se llevaba en otro computador, o este se reinstaló, la copia trae todo: movimientos,
+    caja, cartera, usuarios y configuración.</p>
+</header>
+{%- if rec.error %}
+<div class="aviso aviso-error" role="alert" id="error-paso">{{ icono('error') }}<div class="aviso-cuerpo"><p>{{ rec.error }}</p></div></div>
+{%- endif %}
+<form method="post" action="/primer-uso/copia" data-esperar>
+  <p>La copia es un archivo que empieza por «contabilidad_» y termina en .db, casi siempre en la memoria USB o el disco
+    externo, dentro de la carpeta «Copias de contabilidad». También sirve el archivo .zip de «Descargar todo».</p>
+  <div class="ingreso-acciones"><button class="btn btn-primario btn-l btn-ancho" type="submit" autofocus>{{ icono('carpeta') }}Buscar la copia…</button></div>
+</form>
+<p class="ingreso-ayuda">¿Es la primera vez que se usa el programa? <a href="/primer-uso">Cree la cuenta de la administradora</a> y
+  empiece desde cero.</p>
+{%- endif %}
+
+{%- elif paso == 1 %}
+{#- Errores del paso 1 (QA1-administradora-08). El navegador revisa todo antes de enviar (guion de abajo): cada error
+    debajo de su campo, con el borde rojo (aria-invalid) y unido al campo (aria-describedby); el foco va al primer campo
+    con error y lo escrito, contraseñas incluidas, se queda. Si aun así el servidor rechaza algo, el error va al campo
+    que le toca: `campo_error` ('nombre', 'usuario', 'clave' o 'clave2') si la ruta lo manda o, si no, se deduce de la
+    frase; uno que no es de ningún campo va arriba. Las contraseñas no vuelven del servidor (nunca se escriben en la
+    página): con un error de ellas que llega del servidor se marcan las dos, que hay que escribir otra vez, y el foco
+    va a «Contraseña». -#}
+{%- set campo_error = campo_error if campo_error is defined and campo_error in ('nombre', 'usuario', 'clave', 'clave2') else '' %}
+{%- if error and not campo_error %}
+{%- set frase = error|lower %}
+{%- set campo_error = 'clave2' if 'no coinciden' in frase else ('usuario' if 'usuario' in frase
+                      else ('nombre' if 'nombre' in frase else ('clave' if 'contraseña' in frase else ''))) %}
+{%- endif %}
+{%- set error_clave = campo_error in ('clave', 'clave2') %}
+<header class="ingreso-cabeza">
+  <h1>Cree la cuenta de la administradora</h1>
+  {%- if lo_que_hay %}
+  <p class="nota">Sus datos ya están en el programa: {{ lo_que_hay }}. Cree su cuenta para entrar con ellos.</p>
+  {%- else %}
+  <p class="nota">Es la primera vez que se abre el programa en este computador. Esta cuenta podrá crear usuarios, importar
+    los Excel y cambiar la configuración.</p>
+  {%- endif %}
+</header>
+{%- if error and not campo_error %}
+<div class="aviso aviso-error" role="alert" id="error-paso">{{ icono('error') }}<div class="aviso-cuerpo"><p>{{ error }}</p></div></div>
+{%- endif %}
+<form method="post" action="/primer-uso" id="form-cuenta" novalidate>
+  <div class="campo">
+    <label for="nombre">Nombre completo</label>
+    <input class="entrada" id="nombre" name="nombre" type="text" value="{{ datos.nombre or '' }}" autocomplete="name" maxlength="80"
+           {%- if campo_error == 'nombre' %} aria-invalid="true" aria-describedby="nombre-error"{% endif %}
+           {%- if campo_error in ('', 'nombre') %} autofocus{% endif %}>
+    <p class="campo-error" id="nombre-error"{% if campo_error != 'nombre' %} hidden{% endif %}>{{ icono('error') }}<span>{{ error if campo_error == 'nombre' else '' }}</span></p>
+  </div>
+  <div class="campo">
+    <label for="usuario">Usuario</label>
+    <input class="entrada" id="usuario" name="usuario" type="text" value="{{ datos.usuario or '' }}" autocomplete="username"
+           autocapitalize="none" spellcheck="false" maxlength="40"
+           aria-describedby="ayuda-usuario{% if campo_error == 'usuario' %} usuario-error{% endif %}"
+           {%- if campo_error == 'usuario' %} aria-invalid="true" autofocus{% endif %}>
+    <p class="campo-ayuda" id="ayuda-usuario">Con este nombre entrará cada día. Sin espacios ni tildes.</p>
+    <p class="campo-error" id="usuario-error"{% if campo_error != 'usuario' %} hidden{% endif %}>{{ icono('error') }}<span>{{ error if campo_error == 'usuario' else '' }}</span></p>
+  </div>
+  <div class="formulario formulario-2">
+    <div class="campo">
+      <label for="clave">Contraseña</label>
+      <span class="entrada-grupo">
+        <input class="entrada" id="clave" name="clave" type="password" autocomplete="new-password"
+               aria-describedby="regla-clave{% if error_clave %} clave-error{% endif %}"
+               {%- if error_clave %} aria-invalid="true" autofocus{% endif %}>
+        <span class="sufijo"><button class="btn btn-texto btn-icono btn-s btn-ver-clave" type="button" data-ver="clave"
+          aria-label="Mostrar la contraseña" title="Mostrar la contraseña" aria-pressed="false">{{ icono('ojo') }}{{ icono('ojo-tachado') }}</button></span>
+      </span>
+    </div>
+    <div class="campo">
+      <label for="clave2">Repítala</label>
+      <span class="entrada-grupo">
+        <input class="entrada" id="clave2" name="clave2" type="password" autocomplete="new-password"
+               aria-describedby="regla-clave{% if error_clave %} clave-error{% endif %}"
+               {%- if error_clave %} aria-invalid="true"{% endif %}>
+        <span class="sufijo"><button class="btn btn-texto btn-icono btn-s btn-ver-clave" type="button" data-ver="clave2"
+          aria-label="Mostrar la contraseña repetida" title="Mostrar la contraseña" aria-pressed="false">{{ icono('ojo') }}{{ icono('ojo-tachado') }}</button></span>
+      </span>
+    </div>
+    {#- La regla y el error de las contraseñas, uno solo para las dos y a todo lo ancho (debajo de una columna de 182 px
+        el error se partía en cuatro renglones y descuadraba los dos campos); como en campo(): la ayuda y luego el error -#}
+    <div class="campo todo">
+      <p class="campo-ayuda" id="regla-clave">Mínimo 8 caracteres. Guárdela en un lugar seguro: nadie puede verla; si la
+        olvida, se cambia desde este computador.</p>
+      <p class="campo-error" id="clave-error"{% if not error_clave %} hidden{% endif %}>{{ icono('error') }}<span>{{ error if error_clave else '' }}</span></p>
+    </div>
+  </div>
+  <div class="ingreso-acciones"><button class="btn btn-primario btn-l btn-ancho" type="submit">Crear la cuenta y seguir</button></div>
+</form>
+{#- F02 (área Copias): recuperar una copia en vez de empezar desde cero. No si ya hay movimientos (`lo_que_hay`): la
+    copia los reemplazaría; eso se hace después en Configuración › Copias de seguridad, que muestra lo que se perdería -#}
+{%- if not lo_que_hay %}
+<p class="ingreso-ayuda" data-reservado="restaurar-copia">¿La contabilidad ya se llevaba en otro computador?
+  <a href="/primer-uso/copia">Ya tengo una copia de seguridad</a></p>
+{%- endif %}
+
+{%- elif paso == 2 %}
+<header class="ingreso-cabeza">
+  <h1>Datos del negocio</h1>
+  <p class="nota">Salen en el encabezado de los documentos impresos. Todo se puede cambiar después en Configuración.</p>
+</header>
+<div class="aviso aviso-error" role="alert" id="error-paso" hidden>{{ icono('error') }}<div class="aviso-cuerpo"><p></p></div></div>
+<form id="form-negocio" novalidate>
+  <div class="campo">
+    <label for="nombre_negocio">Nombre del negocio</label>
+    <input class="entrada" id="nombre_negocio" name="nombre_negocio" type="text" value="{{ negocio }}" maxlength="120"
+           autocomplete="organization" autofocus>
+  </div>
+  <div class="formulario formulario-2">
+    <div class="campo">
+      <label for="nit">NIT <span class="opcional">opcional</span></label>
+      <input class="entrada num" id="nit" name="nit" type="text" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="campo">
+      <label for="telefono">Teléfono <span class="opcional">opcional</span></label>
+      <input class="entrada num" id="telefono" name="telefono" type="tel" autocomplete="tel">
+    </div>
+    <div class="campo todo">
+      <label for="direccion">Dirección <span class="opcional">opcional</span></label>
+      <input class="entrada" id="direccion" name="direccion" type="text" autocomplete="street-address">
+    </div>
+    <div class="campo todo">
+      <label for="ciudad">Ciudad <span class="opcional">opcional</span></label>
+      <input class="entrada" id="ciudad" name="ciudad" type="text" autocomplete="address-level2" placeholder="Pasto, Nariño">
+    </div>
+  </div>
+  <div class="ingreso-acciones">
+    <a class="btn btn-texto" href="/primer-uso?paso=3">Lo hago después</a>
+    <button class="btn btn-primario btn-l" type="submit">Guardar y seguir</button>
+  </div>
+</form>
+
+{%- else %}
+<header class="ingreso-cabeza">
+  <h1>Cuentas y saldos iniciales</h1>
+  <p class="nota">Escriba con cuánto empezó el día cada cuenta, antes de la primera venta: el efectivo, cada Nequi y
+    cada banco. Si una cuenta empieza en cero, escriba 0; las que deje en blanco no cambian. Lo registrado antes de la
+    fecha de los saldos, como lo importado de los Excel, deja de contar para el saldo.</p>
+</header>
+<div class="aviso aviso-error" role="alert" id="error-paso" hidden>{{ icono('error') }}<div class="aviso-cuerpo"><p></p></div></div>
+<form id="form-saldos" novalidate>
+  <div class="campo">
+    <label for="fecha_saldos">Fecha de los saldos</label>
+    <input class="entrada num" id="fecha_saldos" name="fecha" type="date" value="{{ hoy }}" max="{{ hoy }}">
+  </div>
+  <table class="tabla saldos-iniciales" aria-describedby="nota-saldos">
+    <thead><tr><th scope="col">Cuenta</th><th scope="col" class="cifra">Saldo inicial</th></tr></thead>
+    <tbody id="filas-saldos">
+      <tr><td colspan="2"><p class="cargando"><span class="giro" aria-hidden="true"></span>Cargando las cuentas…</p></td></tr>
+    </tbody>
+  </table>
+  <p class="campo-ayuda" id="nota-saldos">Las cuentas se crean, se renombran y se desactivan después en Configuración, en
+    Cuentas.</p>
+  <template id="icono-error">{{ icono('error') }}</template>
+  <div class="ingreso-acciones">
+    <a class="btn btn-texto" href="/">Lo hago después</a>
+    <button class="btn btn-primario btn-l" type="submit">Guardar y terminar</button>
+  </div>
+</form>
+{%- endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  /* Mostrar u ocultar lo escrito en un campo de contraseña */
+  document.querySelectorAll('[data-ver]').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      var campo = document.getElementById(boton.getAttribute('data-ver'));
+      var mostrar = campo.type === 'password';
+      campo.type = mostrar ? 'text' : 'password';
+      boton.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+      campo.focus();
+    });
+  });
+  {%- if rec %}
+  /* Recuperar una copia: el cuadro de Windows y la recuperación tardan; el botón muestra que espera y no se envía dos
+     veces */
+  document.querySelectorAll('form[data-esperar]').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      var boton = form.querySelector('button[type=submit]');
+      if (!boton || boton.classList.contains('es-cargando')) return;
+      var giro = document.createElement('span');
+      giro.className = 'giro';
+      giro.setAttribute('aria-hidden', 'true');
+      var ico = boton.querySelector('svg');
+      if (ico) ico.remove();
+      boton.insertBefore(giro, boton.firstChild);
+      boton.classList.add('es-cargando');
+      boton.setAttribute('aria-busy', 'true');
+      setTimeout(function () { boton.disabled = true; }, 0);
+    });
+  });
+  {%- endif %}
+  {%- if paso == 1 and not rec %}
+  /* Paso 1: se revisa todo antes de enviar, con las reglas del servidor (services/auth.py): cada error debajo de su
+     campo, con el borde rojo y unido al campo; el foco va al primer campo con error y nada de lo escrito se borra.
+     Escribir en un campo con error quita su error. Si el servidor rechaza algo, la página llega con el error en su
+     campo y el foco ahí (autofocus). */
+  var MINIMO_CLAVE = 8;
+  var formCuenta = document.getElementById('form-cuenta');
+  var CAMPOS = ['nombre', 'usuario', 'clave', 'clave2'];
+  var NOTA = { nombre: 'nombre-error', usuario: 'usuario-error', clave: 'clave-error', clave2: 'clave-error' };
+
+  /* Une el error a la descripción del campo (aria-describedby) o lo separa, sin quitar la ayuda que ya tenga */
+  function describir(entrada, idError, unir) {
+    var ids = (entrada.getAttribute('aria-describedby') || '').split(/\s+/)
+      .filter(function (x) { return x && x !== idError; });
+    if (unir) ids.push(idError);
+    if (ids.length) entrada.setAttribute('aria-describedby', ids.join(' '));
+    else entrada.removeAttribute('aria-describedby');
+  }
+
+  /* Pone el error `idError` con su texto en los campos `marcados`, o lo quita (sin texto) */
+  function ponerError(idError, texto, marcados) {
+    var nota = document.getElementById(idError);
+    nota.querySelector('span').textContent = texto || '';
+    nota.hidden = !texto;
+    CAMPOS.forEach(function (id) {
+      if (NOTA[id] !== idError) return;
+      var entrada = document.getElementById(id);
+      var malo = !!texto && marcados.indexOf(id) >= 0;
+      if (malo) entrada.setAttribute('aria-invalid', 'true');
+      else entrada.removeAttribute('aria-invalid');
+      describir(entrada, idError, malo);
+    });
+  }
+
+  /* Todos los errores del paso, en el orden de la pantalla: [[idError, texto, [campos]], …] */
+  function erroresDeLaCuenta() {
+    var f = formCuenta, errores = [];
+    if (!f.nombre.value.trim()) errores.push(['nombre-error', 'Escriba su nombre completo.', ['nombre']]);
+    var usuario = f.usuario.value.trim();
+    if (!usuario) {
+      errores.push(['usuario-error', 'Escriba el usuario para entrar, por ejemplo «ana».', ['usuario']]);
+    } else if (/\s/.test(usuario)) {
+      errores.push(['usuario-error', 'El usuario para entrar no puede tener espacios. Use, por ejemplo, «ana.gomez».', ['usuario']]);
+    }
+    var clave = f.clave.value, clave2 = f.clave2.value;
+    if (!clave) {
+      errores.push(['clave-error', 'Escriba una contraseña de al menos ' + MINIMO_CLAVE + ' caracteres y repítala.',
+                    clave2 ? ['clave'] : ['clave', 'clave2']]);
+    } else if (clave.length < MINIMO_CLAVE) {
+      errores.push(['clave-error', 'La contraseña debe tener al menos ' + MINIMO_CLAVE + ' caracteres.', ['clave']]);
+    } else if (!clave2) {
+      errores.push(['clave-error', 'Escriba la contraseña otra vez en «Repítala».', ['clave2']]);
+    } else if (clave !== clave2) {
+      errores.push(['clave-error', 'Las contraseñas no coinciden. Escriba la misma en los dos campos.', ['clave2']]);
+    }
+    return errores;
+  }
+
+  formCuenta.addEventListener('submit', function (e) {
+    var boton = formCuenta.querySelector('button[type=submit]');
+    if (boton.classList.contains('es-cargando')) { e.preventDefault(); return; }    // ya se está enviando
+    var errores = erroresDeLaCuenta();
+    ['nombre-error', 'usuario-error', 'clave-error'].forEach(function (idError) {
+      var x = errores.filter(function (r) { return r[0] === idError; })[0];
+      ponerError(idError, x ? x[1] : '', x ? x[2] : []);
+    });
+    var arriba = document.getElementById('error-paso');
+    if (arriba) arriba.hidden = true;                 // el error anterior del servidor ya no vale
+    if (errores.length) {
+      e.preventDefault();
+      document.getElementById(errores[0][2][0]).focus();
+      return;
+    }
+    /* Se envía: el botón muestra que espera y un segundo clic no lo manda otra vez */
+    var giro = document.createElement('span');
+    giro.className = 'giro';
+    giro.setAttribute('aria-hidden', 'true');
+    boton.insertBefore(giro, boton.firstChild);
+    boton.classList.add('es-cargando');
+    boton.setAttribute('aria-busy', 'true');
+  });
+
+  CAMPOS.forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      if (!document.getElementById(NOTA[id]).hidden) ponerError(NOTA[id], '', []);
+    });
+  });
+
+  /* Si se vuelve a esta página con Atrás, el botón no queda esperando */
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var boton = formCuenta.querySelector('button[type=submit]');
+    var giro = boton.querySelector('.giro');
+    if (giro) giro.remove();
+    boton.classList.remove('es-cargando');
+    boton.removeAttribute('aria-busy');
+  });
+  {%- endif %}
+
+  {%- if paso > 1 %}
+  var aviso = document.getElementById('error-paso');
+  function mostrarError(texto) { aviso.querySelector('p').textContent = texto; aviso.hidden = !texto; }
+
+  function pedir(metodo, url, datos) {
+    return fetch(url, {
+      method: metodo, credentials: 'same-origin',
+      headers: datos ? { 'Content-Type': 'application/json', 'Accept': 'application/json' } : { 'Accept': 'application/json' },
+      body: datos ? JSON.stringify(datos) : undefined
+    }).then(function (r) {
+      if (r.status === 401) { location.href = '/login?vencida=1&volver=' + encodeURIComponent(location.pathname + location.search); throw new Error(''); }
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.ok) return j;
+        throw new Error(typeof j.detail === 'string' ? j.detail : 'No se pudo guardar. Intente de nuevo.');
+      });
+    }, function () { throw new Error('El programa no respondió. Revise que siga abierto e intente de nuevo.'); });
+  }
+  {%- endif %}
+
+  {%- if paso == 2 %}
+  var formNegocio = document.getElementById('form-negocio');
+  var CAMPOS = ['nit', 'telefono', 'direccion', 'ciudad'];
+  /* Lo que ya esté guardado (por ejemplo, si vuelve a este paso) */
+  pedir('GET', '/api/config').then(function (c) {
+    if (c.nombre_negocio) formNegocio.nombre_negocio.value = c.nombre_negocio;
+    CAMPOS.forEach(function (k) { if (c[k]) formNegocio[k].value = c[k]; });
+  }).catch(function () {});
+
+  formNegocio.addEventListener('submit', function (e) {
+    e.preventDefault();
+    mostrarError('');
+    var nombre = formNegocio.nombre_negocio.value.trim();
+    if (!nombre) {
+      formNegocio.nombre_negocio.setAttribute('aria-invalid', 'true');
+      mostrarError('Escriba el nombre del negocio.');
+      formNegocio.nombre_negocio.focus();
+      return;
+    }
+    formNegocio.nombre_negocio.removeAttribute('aria-invalid');
+    var datos = { nombre_negocio: nombre };
+    CAMPOS.forEach(function (k) { datos[k] = formNegocio[k].value.trim(); });
+    var boton = formNegocio.querySelector('button[type=submit]');
+    boton.disabled = true;
+    pedir('PUT', '/api/config', datos)
+      .then(function () { location.href = '/primer-uso?paso=3'; })
+      .catch(function (err) { if (err.message) mostrarError(err.message); boton.disabled = false; });
+  });
+  {%- endif %}
+
+  {%- if paso == 3 %}
+  var formSaldos = document.getElementById('form-saldos');
+  var filas = document.getElementById('filas-saldos');
+  var TIPOS = { efectivo: 'Efectivo', digital: 'Nequi o billetera', banco: 'Banco' };
+
+  /* Dinero, con las reglas de leerPesos de app.js (esta página no lo carga): «250.000», «250000», «$ 250.000» y
+     «250,000» son 250.000; los centavos se ignoran («250.000,50» → 250.000), nunca se pegan al entero. El servidor
+     no acepta saldos negativos: aquí tampoco. Devuelve {valor}, {vacio: true} (en blanco: esa cuenta no se envía y
+     no cambia, como en Bancos y Nequi; 0 hay que escribirlo) o {error}; centavos: true si se ignoraron. */
+  function leerSaldo(texto) {
+    var s = String(texto || '').replace(/[\s$ ]/g, '');
+    if (!s) return { vacio: true };
+    if (/^[-−–(]/.test(s)) return { error: 'El saldo no puede ser negativo. Escriba lo que tenía la cuenta al empezar el día, o 0.' };
+    if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return { error: 'Escriba el saldo solo con números, por ejemplo 250.000.' };
+    var entero = s, centavos = '';
+    var punto = s.lastIndexOf('.'), coma = s.lastIndexOf(',');
+    if (punto >= 0 && coma >= 0) {                    // los dos signos: el último separa los centavos
+      var i = Math.max(punto, coma);
+      entero = s.slice(0, i); centavos = s.slice(i + 1);
+    } else if (punto >= 0 || coma >= 0) {             // un solo signo: miles, salvo que al final haya 1 o 2 cifras
+      var grupos = s.split(punto >= 0 ? '.' : ',');
+      var ultimo = grupos[grupos.length - 1];
+      if (grupos.length === 2 && ultimo.length >= 1 && ultimo.length <= 2) { entero = grupos[0]; centavos = ultimo; }
+    }
+    entero = entero.replace(/[.,]/g, '').replace(/^0+(?=\d)/, '') || '0';
+    if (entero.length > 13) return { error: 'El saldo es demasiado grande. Revise que esté bien escrito.' };
+    return { valor: parseInt(entero, 10), centavos: /[1-9]/.test(centavos) };
+  }
+  function conPuntos(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+  /* Error o nota debajo del campo (con su ícono); sin texto, lo quita */
+  function decirEnCampo(entrada, texto, esError) {
+    var nota = entrada.closest('td').querySelector('.saldo-nota');
+    entrada.toggleAttribute('aria-invalid', !!(texto && esError));
+    if (!texto) { if (nota) nota.remove(); entrada.removeAttribute('aria-describedby'); return; }
+    if (!nota) {
+      nota = document.createElement('p');
+      nota.id = entrada.id + '-nota';
+      entrada.closest('td').appendChild(nota);
+    }
+    nota.className = 'saldo-nota ' + (esError ? 'campo-error' : 'campo-ayuda');
+    nota.textContent = '';
+    if (esError) nota.appendChild(document.getElementById('icono-error').content.cloneNode(true));
+    nota.appendChild(document.createTextNode(texto));
+    entrada.setAttribute('aria-describedby', nota.id);
+  }
+
+  /* Revisa un campo: lo deja con puntos de mil (o en blanco) y dice si hay un error. Devuelve lo de leerSaldo. */
+  function revisar(entrada) {
+    var r = leerSaldo(entrada.value);
+    if (r.error) { decirEnCampo(entrada, r.error, true); return r; }
+    if (r.vacio) { entrada.value = ''; decirEnCampo(entrada, '', false); return r; }
+    entrada.value = conPuntos(r.valor);
+    decirEnCampo(entrada, r.centavos ? 'Sin centavos: queda en $ ' + conPuntos(r.valor) + '.' : '', false);
+    return r;
+  }
+
+  function fila(c) {
+    var tr = document.createElement('tr');
+    var id = 'saldo-' + c.id;
+    var td1 = document.createElement('td');
+    var etiqueta = document.createElement('label');
+    etiqueta.htmlFor = id;
+    etiqueta.textContent = c.nombre;
+    var tipo = document.createElement('small');
+    tipo.className = 'nota';
+    tipo.textContent = ' · ' + (TIPOS[c.tipo] || c.tipo);
+    td1.appendChild(etiqueta); td1.appendChild(tipo);
+    var td2 = document.createElement('td');
+    td2.className = 'cifra';
+    td2.innerHTML = '<span class="entrada-grupo campo-dinero"><input class="entrada num" type="text" inputmode="numeric" autocomplete="off" maxlength="20"><span class="prefijo">$</span></span>';
+    var entrada = td2.querySelector('input');
+    entrada.id = id;
+    entrada.dataset.cuenta = c.id;
+    /* Una cuenta sin saldo inicial (sin fecha) viene en blanco, no en 0: si se deja así no se guarda un $ 0 que no
+       es real y el pendiente de los saldos sigue en Inicio. La que ya tiene saldo inicial lo muestra. */
+    entrada.value = c.fecha_saldo_inicial ? conPuntos(Math.max(0, Math.round(Number(c.saldo_inicial) || 0))) : '';
+    entrada.addEventListener('focus', function () { entrada.select(); });
+    entrada.addEventListener('blur', function () { revisar(entrada); });
+    entrada.addEventListener('input', function () { if (entrada.hasAttribute('aria-invalid')) decirEnCampo(entrada, '', true); });
+    tr.appendChild(td1); tr.appendChild(td2);
+    return tr;
+  }
+
+  pedir('GET', '/api/cuentas').then(function (cuentas) {
+    filas.textContent = '';
+    var activas = (cuentas || []).filter(function (c) { return c.activa !== 0 && c.activa !== false; });
+    if (!activas.length) {
+      filas.innerHTML = '<tr><td colspan="2" class="gris">Todavía no hay cuentas. Créelas después en Bancos y Nequi.</td></tr>';
+      return;
+    }
+    activas.forEach(function (c) { filas.appendChild(fila(c)); });
+    filas.querySelector('input').focus();
+  }).catch(function (err) {
+    filas.innerHTML = '';
+    mostrarError(err.message || 'No se pudieron cargar las cuentas.');
+  });
+
+  formSaldos.addEventListener('submit', function (e) {
+    e.preventDefault();
+    mostrarError('');
+    var saldos = [], primeroMalo = null;
+    filas.querySelectorAll('input[data-cuenta]').forEach(function (i) {
+      var r = revisar(i);
+      if (r.error) { primeroMalo = primeroMalo || i; return; }
+      if (r.vacio) return;                                   // en blanco: esa cuenta no cambia
+      saldos.push({ cuenta_id: Number(i.dataset.cuenta), saldo_inicial: r.valor });
+    });
+    if (primeroMalo) { primeroMalo.focus(); return; }       // el foco va al primer campo con error
+    if (!saldos.length) { location.href = '/'; return; }    // todas en blanco: lo mismo que «Lo hago después»
+    var boton = formSaldos.querySelector('button[type=submit]');
+    boton.disabled = true;
+    pedir('POST', '/api/cuentas/saldos-iniciales', { fecha: formSaldos.fecha.value, saldos: saldos })
+      .then(function () { location.href = '/'; })
+      .catch(function (err) { if (err.message) mostrarError(err.message); boton.disabled = false; });
+  });
+  {%- endif %}
+})();
+</script>
+{% endblock %}

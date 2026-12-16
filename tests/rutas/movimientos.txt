@@ -1,0 +1,16 @@
+# Rutas de app/web/movimientos.py. Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /movimientos                        pagina_movimientos
+GET     /movimientos/clasificar             pagina_clasificar
+GET     /api/movimientos                    listar_movimientos
+POST    /api/movimientos                    crear_movimiento
+GET     /api/movimientos/exportar           exportar_movimientos
+GET     /api/movimientos/{mov_id}           ver_movimiento
+PUT     /api/movimientos/{mov_id}           editar_movimiento
+POST    /api/movimientos/{mov_id}/anular    anular_movimiento
+POST    /api/movimientos/{mov_id}/restaurar restaurar_movimiento
+GET     /imprimir/movimientos               imprimir_movimientos
+GET     /api/gastos/grupos                  grupos_de_gastos
+POST    /api/gastos/clasificar              clasificar_gastos
+POST    /api/gastos/deshacer                deshacer_clasificacion
+GET     /api/reglas/{regla_id}/coincidencias coincidencias_de_regla
+POST    /api/reglas/{regla_id}/aplicar      aplicar_regla

@@ -1,0 +1,550 @@
+# Capítulo 5 (PLAN.md, 5). Pantalla Cartera (/cartera) con los datos D3: Inmobiliaria Altamira con 12 créditos en los
+# cuatro tramos, créditos sin cliente y el pago de hoy de la Cooperativa Los Andes (D1, para el recibo). Los abonos
+# (ronda 2), con D13: Julián Montenegro, con una guía abonada que debe $ 5.800 de $ 22.000 y dos pagos vigentes.
+# Lo que el programa hace con los abonos está en trabajo\abonos\final.md.
+# Las figuras que abren el cuadro de confirmar no hacen clic en el botón que guarda: los datos siguen iguales para las
+# figuras que vienen después.
+clave = "cartera"
+parte = "dia-a-dia"
+titulo = "Cartera: cobrar los créditos"
+orden = 5
+quien = "El cajero y la administradora"
+resumen = """Ver quién debe, registrar el pago completo o un abono, anular un pago mal registrado y darle al cliente su \
+recibo o su estado de cuenta."""
+
+# ---------------------------------------------------------------------------------------------- 5.1 Ver quién debe
+[[tema]]
+id = "ver-quien-debe"
+titulo = "Ver quién debe"
+para_que = """En **Cartera** están todos los créditos sin pagar, por cliente y por antigüedad. Sirve para saber a quién \
+cobrarle, cuánto y desde cuándo."""
+donde = "((Cartera))"
+quien = "La administradora, y el cajero con la casilla **Cartera completa**"
+
+# La lista (cifras, buscador y la tabla por antigüedad), a todo el ancho. Arreglos: el aviso de depurar de la
+# administradora se quita de la vista (el texto lo nombra) y el panel del cliente, a la derecha, queda oculto para que
+# los números de las zonas tengan lugar sobre el fondo.
+[[tema.figura]]
+id = "05-cartera"
+pantalla = "/cartera"
+acciones = [
+  { esperar = ".ca-antiguedad tbody tr" },
+  { js = "document.querySelectorAll('.ca-aviso').forEach(e => e.style.display = 'none')" },
+  { pausa = 0.4 },
+]
+contexto = [".ca-cifras", ".ca-fila-sin"]
+ocultar = [".ca-detalle", ".lateral"]
+margen = [8, 40, 8, 8]
+leyenda = "**Cartera** con lo que debe cada cliente, por días."
+
+[[tema.figura.marca]]
+en = ".ca-cifras"
+tipo = "zona"
+numero = 1
+lado = "derecha"
+
+[[tema.figura.marca]]
+en = ".ca-antiguedad thead"
+tipo = "zona"
+numero = 2
+lado = "derecha"
+
+[[tema.figura.marca]]
+en = ".ca-fila-sin"
+tipo = "zona"
+numero = 3
+lado = "derecha"
+
+[[tema.bloque]]
+zonas = [
+  { numero = 1, nombre = "Lo que se debe.", texto = """**Con cliente**, **Sin cliente**, **Vencido** (lo que pasó \
+del plazo) y **Total por cobrar**.""" },
+  { numero = 2, nombre = "Lo que debe cada cliente.", texto = """En cada tramo de días: **0 a 30**, **31 a 60**, **61 a \
+90** y **Más de 90**, y el **Total**, descontados los abonos. Haga clic en el título de una columna para ordenar por \
+ella.""" },
+  { numero = 3, nombre = "Créditos sin cliente.", texto = """Las guías a crédito que llegaron sin el nombre del \
+cliente (sección @[creditos-sin-cliente]).""" },
+]
+figura = "05-cartera"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Para encontrar un cliente, escriba parte del nombre, el documento o el teléfono en el buscador ([[F3]]). \
+**Solo vencidos** deja los clientes con guías de más de 30 días (el plazo se cambia en la sección \
+@[avisos-y-plazos]). Haga clic en un cliente para ver sus guías y registrar lo que paga (sección \
+@[registrar-el-pago])."""
+
+# ---------------------------------------------------------------------------------------- 5.2 Registrar el pago
+[[tema]]
+id = "registrar-el-pago"
+titulo = "Registrar el pago de uno o varios créditos"
+para_que = """Cuando un cliente paga guías que se le vendieron a crédito, el pago se registra en **Cartera**. Las guías \
+pagadas salen de lo que debe."""
+donde = "((Cartera))"
+
+# El panel del cliente con «Valor que entrega» escrito: el programa marcó las tres guías más antiguas
+[[tema.figura]]
+id = "05-cobrar"
+pantalla = "/cartera?cliente={cliente_credito_id}"
+acciones = [
+  { esperar = "#ca-entrega" },
+  { escribir = "50800", en = "#ca-entrega" },
+  { tecla = "Enter" },
+  { esperar = ".ca-guias tr.es-elegida" },
+  # aire entre «Recibido en» y «Registrar pago», para que sus recuadros no se toquen
+  { js = "document.querySelector('.ca-pago-campos').style.marginBottom = '8px'" },
+  { pausa = 0.4 },
+]
+recorte = ".ca-d"
+margen = [10, 24, 28, 34]
+ocultar = [".ca-lista"]          # la lista de la izquierda no se ve en el margen: queda el fondo liso
+leyenda = "El cliente con el valor que entrega escrito y las guías que alcanza a pagar, marcadas."
+
+[[tema.figura.marca]]
+en = "#ca-entrega"
+tipo = "escribir"
+numero = 1
+
+[[tema.figura.marca]]
+en = "#ca-cuenta"
+tipo = "clic"
+numero = 2
+
+# El botón ya muestra la tecla Ctrl+Enter: no se dibuja otra. La punta, arriba a la derecha del botón: no tapa el
+# texto y la flecha cabe entera (el botón queda cerca del borde de abajo de la ventana).
+[[tema.figura.marca]]
+en = ".ca-pago-boton"
+tipo = "clic"
+numero = 3
+punta = [0.97, 0.3]
+
+# El cuadro que pregunta antes de registrar, con el cursor en la nota (no se hace clic en Registrar pago)
+[[tema.figura]]
+id = "05-confirmar-pago"
+pantalla = "/cartera?cliente={cliente_credito_id}"
+acciones = [
+  { esperar = "#ca-entrega" },
+  { escribir = "50800", en = "#ca-entrega" },
+  { tecla = "Enter" },
+  { esperar = ".ca-guias tr.es-elegida" },
+  { clic = ".ca-pago-boton" },
+  { esperar = ".ca-cp" },
+  { pausa = 0.5 },
+]
+foco = true
+recorte = ".ca-cp"
+margen = [12, 40, 16, 40]
+velo_liso = true
+leyenda = "La pregunta antes de registrar el pago, con la cuenta y la fecha."
+
+[[tema.figura.marca]]
+en = "#ca-cp-nota"
+tipo = "escribir"
+numero = 4
+
+# El botón ya muestra la tecla Enter: no se dibuja otra
+[[tema.figura.marca]]
+en = ".ca-cp [data-principal]"
+tipo = "clic"
+numero = 5
+
+[[tema.bloque]]
+texto = """Antes de empezar, en la lista de **Cartera**, haga clic en el cliente: a la derecha se abren sus **Guías \
+pendientes**. Si el cliente trae la guía, pase la pistola por ella: el programa abre al cliente y deja esa guía \
+marcada. **Registrar el pago**, en **Buscar guía**, hace lo mismo (sección @[buscar-una-guia])."""
+
+[[tema.bloque]]
+pasos = [
+  """Marque las guías que paga. O, en **Valor que entrega**, escriba el dinero que le entrega y presione la tecla \
+[[Enter]]: el programa marca las guías más antiguas que alcanza a pagar.""",
+  "En **Recibido en**, elija la cuenta donde entra el dinero.",
+  "Haga clic en **Registrar pago** o presione [[Ctrl+Enter]]. El programa pregunta «¿Registrar el pago de … guías por …?».",
+]
+figura = "05-cobrar"
+disposicion = "al_lado"
+
+[[tema.bloque]]
+pasos = [
+  "Si quiere, escriba una **Nota**.",
+  "Haga clic en **Registrar pago** o presione la tecla [[Enter]].",
+]
+figura = "05-confirmar-pago"
+disposicion = "al_lado"
+
+[[tema.bloque]]
+texto = """Sale el aviso «Pago registrado: … guías por …», con **Imprimir el recibo** (sección @[imprimir-el-recibo]). \
+Las guías pagadas salen de **Guías pendientes** y el pago queda en **Pagos recibidos** y en la caja del día de la \
+**Fecha**."""
+
+[[tema.bloque]]
+consejo = """Sin la casilla **Cartera completa**, el cajero no ve la lista de **Cartera**: ve **Buscar al cliente** y \
+«¿Quién le va a pagar?». Escriba el nombre, el documento o el teléfono del cliente, o pase la pistola por una de las \
+guías que le pagan, y siga desde el paso 1."""
+
+[[tema.bloque]]
+texto = "Con **Valor que entrega**, debajo del campo el programa dice cómo queda:"
+
+# Lista, como «Más abajo en el cuadro:» de la 4.4: eran tres párrafos sueltos que empezaban con comillas
+[[tema.bloque]]
+lista = [
+  "«Alcanza justo para … guías»: el valor paga completas las guías marcadas.",
+  """«Sobran …: marque también la guía siguiente (…) o devuelva ese cambio»: el valor es más de lo que deben las \
+guías marcadas. Si el cliente también paga la guía siguiente, márquela; si no, devuélvale el cambio. El pago se \
+registra por lo que deben las guías marcadas.""",
+  """«Abono · queda debiendo …»: el valor no alcanza para la última guía marcada. Es un abono (sección \
+@[registrar-un-abono]).""",
+]
+
+[[tema.bloque]]
+texto = """La **Fecha** es la del pago. Si el cliente pagó otro día, cámbiela antes de registrar el pago; no puede ser anterior a \
+la guía más reciente que paga."""
+
+[[tema.bloque]]
+atencion = """El cajero no puede registrar pagos en un día cerrado, y nadie puede hacerlo en un mes cerrado. Si un \
+pago quedó mal registrado, anúlelo y regístrelo otra vez (sección @[anular-un-pago])."""
+
+# ------------------------------------------------------------------------------------------ 5.3 Recibir un abono
+[[tema]]
+id = "registrar-un-abono"
+titulo = "Recibir un abono"
+para_que = """Un abono es un pago que cubre solo una parte de lo que debe una guía. La guía sigue en **Cartera** con lo \
+que le falta, su saldo, hasta que el cliente la pague toda."""
+donde = "((Cartera))"
+
+# D13: el cliente con la guía abonada (debe $ 5.800 de $ 22.000) y dos guías más. Con 20000 se marcan las dos más
+# antiguas ($ 5.800 y $ 15.000) y debajo sale «Abono · queda debiendo $ 800». No se registra nada.
+[[tema.figura]]
+id = "05-abono"
+pantalla = "/cartera?cliente={cliente_abonos_id}"
+acciones = [
+  { esperar = "#ca-entrega" },
+  { escribir = "20000", en = "#ca-entrega" },
+  { tecla = "Enter" },
+  { esperar = ".ca-guias tr.es-elegida" },
+  # aire entre «Recibido en» y «Registrar pago», para que sus recuadros no se toquen (como en 05-cobrar)
+  { js = "document.querySelector('.ca-pago-campos').style.marginBottom = '8px'" },
+  { pausa = 0.4 },
+]
+recorte = ".ca-d"
+margen = [10, 24, 28, 34]
+ocultar = [".ca-lista"]          # la lista de la izquierda no se ve en el margen: queda el fondo liso
+leyenda = "Un abono: el valor no alcanza para la segunda guía marcada."
+
+# «Abono · queda debiendo» va justo debajo del campo: lo nombra el paso 1, sin otro recuadro (quedaría pegado al del
+# campo)
+[[tema.figura.marca]]
+en = "#ca-entrega"
+tipo = "escribir"
+numero = 1
+
+[[tema.figura.marca]]
+en = "#ca-cuenta"
+tipo = "clic"
+numero = 2
+
+# El botón ya muestra la tecla Ctrl+Enter: no se dibuja otra (como en 05-cobrar)
+[[tema.figura.marca]]
+en = ".ca-pago-boton"
+tipo = "clic"
+numero = 3
+punta = [0.97, 0.3]
+
+[[tema.bloque]]
+pasos = [
+  """Abra el cliente en **Cartera**. En **Valor que entrega**, escriba el dinero que le entrega y presione la tecla \
+[[Enter]]. El programa marca las guías más antiguas y debajo dice «Abono · queda debiendo …»: lo que les faltará a \
+las guías marcadas.""",
+  "En **Recibido en**, elija la cuenta donde entra el dinero y revise la **Fecha**.",
+  """Haga clic en **Registrar pago** o presione [[Ctrl+Enter]]. A la pregunta «¿Registrar un abono de …? Queda \
+debiendo …», haga clic en **Registrar pago** o presione la tecla [[Enter]].""",
+]
+figura = "05-abono"
+disposicion = "al_lado"
+
+[[tema.bloque]]
+texto = """Sale el aviso «Abono registrado: … · queda debiendo …», con **Imprimir el recibo** (sección \
+@[imprimir-el-recibo]). El abono paga primero la guía más antigua y lo que sobra pasa a la siguiente. La guía \
+abonada sigue en **Guías pendientes**, con lo que le falta en **Saldo** y «abonado … de …» debajo del número. Cuando \
+el saldo llega a cero, queda pagada."""
+
+[[tema.bloque]]
+consejo = """Los abonos se reciben solo en **Cartera**: en la caja del día, un crédito se cobra completo (sección \
+@[cobrar-credito-caja])."""
+
+# ---------------------------------------------------------------------------------- 5.4 Anular un pago recibido
+[[tema]]
+id = "anular-un-pago"
+titulo = "Anular un pago recibido"
+para_que = """Si un pago o un abono quedó mal registrado (otro cliente, otra cuenta, otro valor), se anula y se \
+registra otra vez. Las guías vuelven a deber lo que ese pago les había cubierto."""
+donde = "((Cartera))"
+quien = "El cajero, si la caja del día del pago está abierta, y la administradora"
+
+# Los dos pagos vigentes de D13, al pie del cliente, con «Anular» en cada uno
+[[tema.figura]]
+id = "05-anular-pago"
+pantalla = "/cartera?cliente={cliente_abonos_id}"
+acciones = [
+  { esperar = "#ca-d-pagos" },
+  { desplazar = "#ca-d-pagos" },
+  { pausa = 0.4 },
+]
+recorte = ".ca-d-seccion[aria-labelledby=ca-d-pagos]"
+margen = [10, 40, 24, 30]
+leyenda = "**Pagos recibidos**, con **Anular** en cada pago."
+
+[[tema.figura.marca]]
+en = ".ca-pagos li button[aria-label^='Anular el pago']"
+tipo = "clic"
+numero = 1
+
+# La pregunta, sobre un fondo liso. No se hace clic en «Sí, anular el pago»: el pago sigue para las figuras de después.
+[[tema.figura]]
+id = "05-anular-confirmar"
+pantalla = "/cartera?cliente={cliente_abonos_id}"
+acciones = [
+  { esperar = "#ca-d-pagos" },
+  { desplazar = "#ca-d-pagos" },
+  { clic = ".ca-pagos li button[aria-label^='Anular el pago']" },
+  { esperar = ".dialogo.confirmacion" },
+  { pausa = 0.5 },
+]
+recorte = ".dialogo.confirmacion"
+margen = [8, 24, 10, 24]
+velo_liso = true
+leyenda = "La pregunta antes de anular el pago."
+
+[[tema.figura.marca]]
+en = ".dialogo.confirmacion [data-principal]"
+tipo = "clic"
+numero = 2
+
+[[tema.bloque]]
+paso = """En **Cartera**, abra el cliente. Al pie, en **Pagos recibidos**, haga clic en **Anular** del pago que va a \
+anular."""
+figura = "05-anular-pago"
+
+[[tema.bloque]]
+paso = """En la pregunta «¿Anular el pago del … por …?», haga clic en **Sí, anular el pago**."""
+figura = "05-anular-confirmar"
+
+[[tema.bloque]]
+texto = """Cada guía vuelve a deber lo que ese pago le había dado (conserva sus otros abonos) y el dinero sale de la \
+cuenta donde entró. Después, registre el pago como debía ser (sección @[registrar-el-pago]). El pago también se anula \
+desde **Movimientos** (sección @[historia-de-un-movimiento])."""
+
+[[tema.bloque]]
+atencion = """Un pago anulado no se restaura. Si la caja de ese día ya se cerró, solo la administradora lo anula; si \
+el pago era en efectivo, esa caja queda «Cambió tras el cierre» (sección @[calendario-del-mes]). En un mes cerrado, o \
+si hay un mes cerrado después del pago, nadie lo anula: **Anular** sale apagado y, con el puntero encima, dice qué \
+mes hay que reabrir (sección @[cerrar-el-mes])."""
+
+
+# ------------------------------------------------------------------------------------- 5.5 Imprimir el recibo
+[[tema]]
+id = "imprimir-el-recibo"
+titulo = "Imprimir el recibo de pago"
+para_que = """El recibo le sirve al cliente de constancia de lo que pagó. Se imprime al registrar el pago o después, \
+desde el cliente."""
+donde = "((Cartera))"
+
+# Los pagos recibidos de la Cooperativa Los Andes (el pago de hoy de D1), al pie del cliente
+[[tema.figura]]
+id = "05-pagos-recibidos"
+pantalla = "/cartera?cliente={cliente_repetido_id}"
+acciones = [
+  { esperar = "#ca-d-pagos" },
+  { desplazar = "#ca-d-pagos" },
+  { pausa = 0.4 },
+]
+recorte = ".ca-d-seccion[aria-labelledby=ca-d-pagos]"
+margen = [10, 40, 24, 30]
+leyenda = "**Pagos recibidos** del cliente, con los botones del recibo."
+
+[[tema.figura.marca]]
+en = ".ca-pagos li button[aria-label='Imprimir el recibo']"
+tipo = "clic"
+numero = 1
+punta = [0.84, 0.82]
+
+# El recibo de ese pago, media carta
+[[tema.figura]]
+id = "05-recibo"
+pantalla = "/imprimir/recibo/{recibo_id}"
+recorte = ".doc-hoja"
+ancho = 134
+leyenda = "El recibo de pago, con el valor en letras y las guías que paga."
+
+# El recibo del pago de D13 que paga una guía y abona a la siguiente, media carta como el de arriba. Es más alto que
+# la ventana de 697 px (las firmas quedaban cortadas): la ventana, de 900 px de alto. Con todo a la vista, su letra
+# más chica pide 140 mm (con 134 salía a 6,3 pt).
+[[tema.figura]]
+id = "05-recibo-abono"
+pantalla = "/imprimir/recibo/{recibo_abono_dos_id}"
+ventana = [1366, 900]
+recorte = ".doc-hoja"
+ancho = 140
+leyenda = "El recibo de un pago que paga una guía y abona a la siguiente."
+
+[[tema.bloque]]
+paso = """En el cliente, en **Pagos recibidos**, haga clic en el botón de imprimir (la impresora) del pago. Se abre el \
+cuadro para imprimir."""
+figura = "05-pagos-recibidos"
+
+[[tema.bloque]]
+paso = "En el cuadro para imprimir, haga clic en **Imprimir**."
+
+[[tema.bloque]]
+texto = """Justo después de registrar el pago, el aviso «Pago registrado» o «Abono registrado» trae **Imprimir el \
+recibo**: haga clic ahí y se imprime de una vez. El botón que sigue a la impresora (la hoja, **Ver el recibo**) \
+muestra el recibo en la pantalla sin imprimirlo.
+
+El recibo es de media carta: número, fecha, de quién se recibió, el valor en números y en letras, las guías que paga, \
+la forma de pago, el saldo que queda y la firma."""
+
+[[tema.bloque]]
+figura = "05-recibo"
+
+[[tema.bloque]]
+texto = """El recibo de un abono dice «Abono a …» en **Por concepto de**, muestra en la tabla lo que recibió cada guía \
+y, abajo, cuánto debían las guías, el valor del abono y lo que queda debiendo. Debajo va el saldo pendiente de todo \
+el cliente."""
+
+[[tema.bloque]]
+figura = "05-recibo-abono"
+
+# -------------------------------------------------------------------------------- 5.6 Entregar el estado de cuenta
+[[tema]]
+id = "estado-de-cuenta"
+titulo = "Entregar el estado de cuenta a un cliente"
+para_que = """El estado de cuenta lista las guías que el cliente debe, con el subtotal de cada mes y el total. Sirve de \
+soporte para cobrarle al cliente."""
+donde = "((Cartera))"
+
+# Los dos botones de arriba del cliente
+[[tema.figura]]
+id = "05-estado-boton"
+pantalla = "/cartera?cliente={cliente_credito_id}"
+acciones = [
+  { esperar = ".ca-d-acciones" },
+]
+recorte = ".ca-d-acciones"
+margen = [10, 16, 4, 44]
+ocultar = [".ca-lista"]          # la lista de la izquierda no se ve en el margen: queda el fondo liso
+leyenda = "Los botones del cliente para el estado de cuenta y el recordatorio."
+
+[[tema.figura.marca]]
+en = ".ca-d-acciones button >> Estado de cuenta"
+tipo = "clic"
+numero = 1
+lado = "izquierda"
+
+# El cuadro del estado de cuenta, sobre un fondo liso
+[[tema.figura]]
+id = "05-estado-cuadro"
+pantalla = "/cartera?cliente={cliente_credito_id}"
+acciones = [
+  { esperar = ".ca-d-acciones" },
+  { clic = ".ca-d-acciones button >> Estado de cuenta" },
+  { esperar = ".ca-ec" },
+  { pausa = 0.5 },
+]
+recorte = ".ca-ec"
+margen = [12, 40, 16, 40]
+velo_liso = true
+leyenda = "El cuadro **Estado de cuenta**."
+
+[[tema.figura.marca]]
+en = ".ca-ec-guias"
+tipo = "zona"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".ca-ec .casilla >> Incluir los pagos recibidos"
+tipo = "clic"
+numero = 3
+punta = [0.05, 0.7]
+
+# El botón ya muestra la tecla Enter: no se dibuja otra
+[[tema.figura.marca]]
+en = ".ca-ec [data-principal]"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+paso = "En el cliente, haga clic en **Estado de cuenta**. Se abre el cuadro **Estado de cuenta**."
+figura = "05-estado-boton"
+
+[[tema.bloque]]
+pasos = [
+  """En **Guías que salen**, elija **Todas las pendientes** o **Solo las vendidas en un período**. Para un período, \
+escriba las fechas en **Del** y **Al**.""",
+  "Si quiere que salga también lo que ha pagado, marque **Incluir los pagos recibidos**.",
+  "Haga clic en **Imprimir** o presione la tecla [[Enter]].",
+]
+figura = "05-estado-cuadro"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """**Ver** lo muestra en la pantalla antes de imprimirlo y **Excel** lo guarda como archivo, para enviarlo \
+(también está arriba a la derecha del cliente, en el botón de tres puntos, **Más opciones**, en **Estado de cuenta en Excel**). Cada guía sale con lo \
+que falta por pagar; si tiene abonos, dice «(abonado …)»."""
+
+# ------------------------------------------------------------------------- 5.7 Copiar el recordatorio para WhatsApp
+[[tema]]
+id = "recordatorio-whatsapp"
+titulo = "Copiar el recordatorio para WhatsApp"
+para_que = """El programa deja listo un mensaje con lo que debe el cliente, para pegarlo en WhatsApp. El programa no \
+envía nada: el mensaje lo manda usted."""
+donde = "((Cartera))"
+
+[[tema.bloque]]
+pasos = [
+  """En el cliente, haga clic en **Copiar recordatorio**, junto a **Estado de cuenta**. Sale el aviso «Recordatorio \
+copiado. Péguelo en el mensaje para el cliente».""",
+  "En WhatsApp, abra el chat del cliente.",
+  "Presione [[Ctrl+V]] para pegar el texto.",
+  "Revise el mensaje y envíelo.",
+]
+
+[[tema.bloque]]
+texto = """El mensaje dice cuántas guías debe el cliente, por cuánto (descontados los abonos) y de qué fecha es la más \
+antigua. El texto se cambia en ((Configuración › Avisos y plazos)), en **Recordatorio de pago** (sección \
+@[avisos-y-plazos])."""
+
+[[tema.bloque]]
+subtitulo = "Si falta el teléfono o el documento"
+
+[[tema.bloque]]
+texto = """En el cliente, haga clic en el lápiz de **Teléfono** o de **Documento**, escriba el dato y haga clic en \
+**Guardar**.
+
+Si el nombre del cliente está en un reporte de Certipostal ya cargado, sale «El reporte de Certipostal trae …» con \
+**Traer del reporte de Certipostal**: haga clic ahí y el dato queda copiado."""
+
+# -------------------------------------------------------------------------- 5.8 Cobrar un crédito sin cliente
+[[tema]]
+id = "creditos-sin-cliente"
+titulo = "Cobrar un crédito sin cliente"
+para_que = """Algunas guías a crédito llegaron sin el nombre del cliente, casi siempre de los libros de Excel. Van \
+aparte, en **Créditos sin cliente**, y se cobran igual que las demás."""
+donde = "((Cartera))"
+
+[[tema.bloque]]
+pasos = [
+  """Al final de la lista de **Cartera**, haga clic en **Créditos sin cliente**. A la derecha sale «Guías vendidas a \
+crédito que llegaron sin el nombre del cliente. Si le pagan una, márquela y registre el pago».""",
+  "Marque la guía que le pagan.",
+  "En **Recibido en**, elija la cuenta donde entra el dinero.",
+  "Haga clic en **Registrar pago**.",
+  """En la pregunta «¿Registrar el pago de … guías por …?», haga clic en **Registrar pago** (sección \
+@[registrar-el-pago]).""",
+]
+
+[[tema.bloque]]
+texto = """La administradora les pone el cliente a estas guías desde el botón de tres puntos, **Más opciones**, arriba a la \
+derecha, en **Ponerles el cliente…**: se abre **Depurar la cartera**, donde se asignan de a varias (sección \
+@[depurar-la-cartera]).
+
+Mientras haya cartera traída del Excel sin depurar, la administradora ve arriba de la lista el aviso «La cartera que \
+llegó del Excel todavía no se ha depurado: hay pagos que ya aparecen y créditos sin cliente», con **Depurar**."""

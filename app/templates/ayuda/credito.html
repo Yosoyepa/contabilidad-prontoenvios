@@ -1,0 +1,25 @@
+{#- Ayuda · Vender a crédito y registrar el pago. Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Un crédito es una guía que se entrega sin cobrar. Queda en Cartera, a nombre del cliente, hasta que pague; mientras
+  tanto, el efectivo de la caja no cambia.</p>
+<ol>
+  <li>Registre la guía y el valor como cualquier venta ({{ enlace('pistola', 'con la pistola') }}).</li>
+  <li>Como forma de pago, presione {{ tecla('F4') }} Crédito.</li>
+  <li>Escriba el cliente en «Cliente del crédito»; puede elegirlo de la lista que aparece. Si ya debe otros créditos,
+    el programa lo dice debajo.</li>
+  <li>Presione {{ tecla('Enter') }}. El crédito queda en {{ ir('/cartera', 'Cartera') }}.</li>
+</ol>
+<h3>Cuando el cliente paga</h3>
+<ol>
+  <li>Entre a {{ ir('/cartera', 'Cartera') }} y elija el cliente.</li>
+  <li>Marque las guías que paga: el programa suma lo marcado.</li>
+  <li>Registre el pago con la fecha y la cuenta donde entró la plata: efectivo, Nequi o banco.</li>
+</ol>
+<p class="nota">Si paga solo una parte, es un abono: en Cartera escriba lo que entrega en «Valor que entrega». Se aplica
+  primero a la guía más antigua; la guía queda con su saldo y se da por pagada cuando el saldo llega a cero.</p>
+<p class="nota">Si el cliente paga en el mostrador, en la caja pase la pistola por la guía: como ya es un crédito, la
+  línea bajo los campos ofrece «Registrar el pago». El pago de un crédito entra en la caja del día en que se recibe; no
+  es una venta nueva.</p>
+{%- endblock -%}

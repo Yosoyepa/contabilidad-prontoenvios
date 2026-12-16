@@ -1,0 +1,276 @@
+{#- Hoja del día de la caja (/imprimir/caja/{fecha}), carta vertical, sobre _documento.html.
+    Variables: r (services/caja.resumen_dia), hoja (web/caja.hoja_del_dia: ventas numeradas, pagos de crédito,
+    gastos, entregas, traslados, créditos por cliente, conteo, anulados y resumen por cuenta), fecha_larga,
+    denominaciones.
+    - Caja cerrada: franja del día, cuadre completo (contado, diferencia, entrega y lo que queda), conteo y
+      observaciones. «Elaboró» es quien cerró la caja, no quien imprime (IM4).
+    - Caja abierta o reabierta: el cuadre llega hasta «Debe haber en caja» y sigue con tres renglones en blanco para
+      llenar a mano (efectivo contado, diferencia, entregado); la hoja dice que el día no se ha cerrado y el cuadre de
+      un cierre anterior no sale (SER-04).
+    - Caja cerrada que cambió después: el aviso con lo que debía haber al cerrar y lo que debe haber ahora (SER-04), y
+      un cuadre que cuadra (QA1-cifras-01): debe haber con lo registrado después, lo registrado después, lo que debía
+      haber al cerrar, el contado y la diferencia al cerrar.
+    - Caja cerrada cuya base cambió después (QA1-cifras-02): el aviso con la base del cierre, la de ahora y la
+      diferencia con la base de ahora, que también va en la franja.
+    - Más de 12 ventas: una sola tabla que la hoja reparte en dos (.doc-lista-cols, caja.css): en cada hoja se lee
+      de arriba abajo y de izquierda a derecha, en orden (QA1-cajero-05).
+    Siempre: las tres firmas, el resumen por cuenta (lo que entró y salió de cada cuenta con movimiento) y los anulados
+    tachados, sin número y sin sumar (ui.md §2.3). «A crédito» es lo vendido a crédito; lo que sigue sin pagar va
+    aparte (REN-07). Vendido y recibido van aparte (IM2). Cada total sale una vez, al final de su tabla; el cuadre y las
+    firmas no se parten entre hojas (FRO-16). En las columnas angostas (lista de ventas, pagos, gastos, anulados) la
+    cuenta va con su nombre corto (web/caja.nombres_cortos) y los totales ocupan «Pago» y «Valor», como en el diseño. -#}
+{%- set ci = r.cierre if r.cerrado else none -%}
+{%- set importado = ci and ci.importado -%}
+{#- El título de la hoja; el pie (que sale en la última hoja, con las firmas) lo lleva con el día -#}
+{%- set titulo_hoja = 'Cierre de caja' if r.cerrado else 'Caja del día sin cerrar' -%}
+{%- set titulo = titulo_hoja ~ ' · ' ~ (r.fecha|marca_tiempo) -%}
+{%- if ci and ci.cerrado_en and not importado -%}
+{%- set subtitulo = fecha_larga|capitalize ~ ' · cerrada el ' ~ (ci.cerrado_en|marca_tiempo) ~ (' por ' ~ ci.cerrado_por_nombre if ci.cerrado_por_nombre else '') -%}
+{%- elif importado -%}
+{%- set subtitulo = fecha_larga|capitalize ~ ' · cuadre traído del Excel' -%}
+{%- else -%}
+{%- set subtitulo = fecha_larga|capitalize -%}
+{%- endif -%}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+{%- set t = r.totales -%}
+{%- set q = r.cuadre -%}
+{#- Lo que cambió después del cierre (SER-04, QA1-cifras-01 y -02): cc, el cuadre del día; bt, su base -#}
+{%- set cc = r.cambios_tras_cierre if r.cerrado else none -%}
+{%- set bt = r.base_tras_cierre if r.cerrado else none -%}
+{%- set tras = (cc.esperado_ahora - cc.esperado_al_cerrar) if cc else 0 -%}
+
+{%- macro miles(valor) -%}{{ '{:,}'.format(valor|int)|replace(',', '.') }}{%- endmacro -%}
+{%- macro plural(n, uno, varios) -%}{{ n }} {{ uno if n == 1 else varios }}{%- endmacro -%}
+{%- macro como_quedo(d) -%}{{ 'cuadrada' if d == 0 else ('sobrante' if d > 0 else 'faltante') }}{%- endmacro -%}
+
+{% block titulo %}{{ titulo_hoja }} del {{ r.fecha|fecha_corta }}{% endblock %}
+{% block doc_titulo %}{{ titulo_hoja }}{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/caja.css') }}">{% endblock %}
+{% block nota_barra %}{{ fecha_larga|capitalize }}. Carta, vertical. Revise la hoja antes de imprimirla.{% endblock %}
+
+{% block contenido %}
+{#- ------------------------------------------------------------------------------------------- avisos -#}
+{%- if not r.cerrado %}
+<p class="doc-aviso"><b>La caja de este día todavía no se ha cerrado.</b> Las cifras pueden cambiar hasta que se cierre.
+  {%- if r.reapertura and r.reapertura.en %} Se reabrió el {{ r.reapertura.en|marca_tiempo }}{% if r.reapertura.por %} ({{ r.reapertura.por }}){% endif %}{% if r.reapertura.motivo %}. Motivo: {{ r.reapertura.motivo }}{% endif %}. El cuadre anterior ya no vale: al cerrarla de nuevo se hace otro.{% endif %}</p>
+{%- elif cc %}
+<p class="doc-aviso"><b>Este día se modificó después del cierre:</b> al cerrar debía haber {{ dinero(cc.esperado_al_cerrar) }}; con los cambios, {{ dinero(cc.esperado_ahora) }}.
+  {%- if cc.entrega_al_cerrar != cc.entrega_ahora %} La entrega del cierre era de {{ dinero(cc.entrega_al_cerrar) }} y hoy figura {{ dinero(cc.entrega_ahora) }}.{% endif %}
+  {%- if bt %} La base también cambió: se cerró con {{ dinero(bt.base_al_cerrar) }} y hoy la propuesta es {{ dinero(bt.base_ahora) }}.{% endif %} Para que el cuadre quede al día, la administradora puede reabrir la caja y cerrarla de nuevo.</p>
+{%- elif bt %}
+<p class="doc-aviso"><b>La base de este día cambió después del cierre:</b> se cerró con {{ dinero(bt.base_al_cerrar) }} y hoy la propuesta es {{ dinero(bt.base_ahora) }}, porque el día anterior cambió después de su cierre.
+  Con la base de ahora{% if bt.diferencia_ahora == 0 %} el cierre cuadra{% elif bt.diferencia_ahora > 0 %} sobran {{ dinero(bt.diferencia_ahora) }}{% else %} faltan {{ dinero(-bt.diferencia_ahora) }}{% endif %}. Para que el cuadre quede al día, la administradora puede reabrir la caja y cerrarla de nuevo.</p>
+{%- endif %}
+
+{#- ------------------------------------------------------------------------------------------- franja -#}
+<dl class="doc-franja">
+  <div><dt>Vendido</dt><dd>{{ dinero(t.vendido) }}<small>{{ plural(t.n_ventas, 'registro', 'registros') }}</small></dd></div>
+  <div><dt>Recibido</dt><dd>{{ dinero(t.recibido) }}<small>{% if t.n_recaudos %}con {{ plural(t.n_recaudos, 'pago', 'pagos') }} de crédito{% else %}de contado{% endif %}</small></dd></div>
+  <div><dt>A crédito</dt><dd>{{ dinero(t.creditos) }}<small>{% if t.creditos_sin_pagar and t.creditos_sin_pagar != t.creditos %}sin pagar {{ dinero(t.creditos_sin_pagar) }}{% else %}{{ plural(t.n_creditos, 'venta', 'ventas') }}{% endif %}</small></dd></div>
+  <div><dt>Gastos</dt><dd>{{ dinero(t.gastos) }}<small>{{ plural(t.n_gastos, 'pago', 'pagos') }}</small></dd></div>
+  <div><dt>Entregas</dt><dd>{{ dinero(t.entregas) }}<small>a la propietaria</small></dd></div>
+  {%- if ci and ci.diferencia is not none %}
+  <div><dt>Diferencia {{ 'al cerrar' if cc or bt else 'de caja' }}</dt><dd>{{ dinero(ci.diferencia) }}<small>{{ como_quedo(ci.diferencia) }}
+    {%- if cc %} · el día cambió{% elif bt %} · con la base de ahora, {{ dinero(bt.diferencia_ahora) }}{% endif %}</small></dd></div>
+  {%- else %}
+  <div><dt>Debe haber en caja</dt><dd>{{ dinero(q.debe_haber) }}<small>según lo registrado</small></dd></div>
+  {%- endif %}
+</dl>
+
+{#- ------------------------------------------------------------------------- cuadre y formas de pago -#}
+<div class="doc-columnas">
+  <section>
+    <h2 class="doc-h2">Cuadre de efectivo</h2>
+    <table class="doc-tabla doc-cuadre">
+      <tbody>
+        <tr><td>Base al abrir la caja</td><td class="cifra">{{ dinero(q.base) }}</td></tr>
+        <tr><td>+ Recibido en efectivo <span class="gris">· {{ q.n_recibido }}</span></td><td class="cifra">{{ dinero(q.recibido) }}</td></tr>
+        <tr><td>− Gastos pagados en efectivo <span class="gris">· {{ q.n_gastos }}</span></td><td class="cifra">{{ dinero(q.gastos) }}</td></tr>
+        <tr><td>− Entregas en efectivo{% if q.n_entregas %} <span class="gris">· {{ q.n_entregas }}</span>{% endif %}</td><td class="cifra">{{ dinero(q.entregas) }}</td></tr>
+        {%- if q.entradas %}<tr><td>+ Traslados que entraron a la caja</td><td class="cifra">{{ dinero(q.entradas) }}</td></tr>{% endif %}
+        {%- if q.salidas %}<tr><td>− Traslados que salieron de la caja</td><td class="cifra">{{ dinero(q.salidas) }}</td></tr>{% endif %}
+        <tr class="total"><td>= Debe haber en caja{% if tras %} <span class="gris">· con lo registrado después del cierre</span>{% endif %}</td><td class="cifra">{{ dinero(q.debe_haber) }}</td></tr>
+        {%- if ci and importado %}
+        <tr><td>Esperado según el Excel</td><td class="cifra">{{ dinero(ci.efectivo_esperado) }}</td></tr>
+        <tr><td>Entregado según el Excel</td><td class="cifra">{{ dinero(ci.efectivo_contado) }}</td></tr>
+        {%- if ci.diferencia is not none %}<tr class="dif"><td>Diferencia según el Excel</td><td class="cifra">{{ dinero(ci.diferencia) }}</td></tr>{% endif %}
+        {%- elif ci and ci.efectivo_contado is not none %}
+        {%- if tras %}
+        <tr><td>{{ '−' if tras > 0 else '+' }} Registrado después del cierre</td><td class="cifra">{{ dinero(tras|abs) }}</td></tr>
+        <tr class="total"><td>= Debía haber al cerrar</td><td class="cifra">{{ dinero(cc.esperado_al_cerrar) }}</td></tr>
+        {%- endif %}
+        <tr><td>Efectivo contado</td><td class="cifra">{{ dinero(ci.efectivo_contado) }}</td></tr>
+        <tr class="dif"><td>Diferencia{{ ' al cerrar' if cc or bt }}</td><td class="cifra">{{ dinero(ci.diferencia) }}<span class="gris">&nbsp;· {{ como_quedo(ci.diferencia) }}</span></td></tr>
+        <tr><td>{% if hoja.consignacion_cierre %}Consignación de cierre a {{ hoja.consignacion_cierre }}{% else %}Entrega de cierre a la propietaria{% endif %}</td><td class="cifra">{{ dinero(ci.entrega_cierre) }}</td></tr>
+        <tr class="debe"><td>Queda en caja para mañana</td><td class="cifra">{{ dinero(ci.queda_en_caja, total=True) }}</td></tr>
+        {%- else %}
+        <tr class="a-mano"><td>Efectivo contado</td><td class="cifra"></td></tr>
+        <tr class="a-mano"><td>Diferencia</td><td class="cifra"></td></tr>
+        <tr class="a-mano"><td>Entregado</td><td class="cifra"></td></tr>
+        {%- endif %}
+      </tbody>
+    </table>
+    {%- if hoja.conteo %}
+    <h2 class="doc-h2">Conteo del efectivo</h2>
+    <table class="doc-tabla">
+      <thead><tr><th>Billetes y monedas</th><th class="cifra">Cantidad</th><th class="cifra">Valor</th></tr></thead>
+      <tbody>
+        {%- for c in hoja.conteo %}
+        <tr><td>{{ c.texto }}</td><td class="cifra{{ ' gris' if c.cantidad is none }}">{{ c.cantidad if c.cantidad is not none else '' }}</td><td class="cifra">{{ miles(c.valor) }}</td></tr>
+        {%- endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="2">Total contado</td><td class="cifra">{{ dinero(ci.efectivo_contado) }}</td></tr></tfoot>
+    </table>
+    {%- endif %}
+
+    {%- if hoja.resumen %}
+    <h2 class="doc-h2">Resumen por cuenta <span>lo que entró y salió de cada una</span></h2>
+    <table class="doc-tabla">
+      <thead><tr><th>Cuenta</th><th class="cifra">Entró</th><th class="cifra">Salió</th></tr></thead>
+      <tbody>
+        {%- for c in hoja.resumen %}
+        <tr><td>{{ c.cuenta }}{% if not c.activa %} <span class="gris">· inactiva</span>{% endif %}</td><td class="cifra">{{ dinero(c.entro) }}</td><td class="cifra">{{ dinero(c.salio) }}</td></tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+    {%- endif %}
+  </section>
+
+  <section>
+    <h2 class="doc-h2">Ventas por forma de pago</h2>
+    <table class="doc-tabla">
+      <thead><tr><th>Forma de pago</th><th class="cifra">Ventas</th><th class="cifra">Valor</th></tr></thead>
+      <tbody>
+        {%- for c in t.por_cuenta if c.n_ventas or c.activa %}
+        <tr><td>{{ c.cuenta }}{% if not c.activa %} <span class="gris">· inactiva</span>{% endif %}</td><td class="cifra{{ ' gris' if not c.n_ventas }}">{{ c.n_ventas }}</td><td class="cifra">{{ dinero(c.ventas) }}</td></tr>
+        {%- endfor %}
+        {%- set sin_pagar = t.creditos_sin_pagar %}
+        <tr><td>A crédito{% if sin_pagar %} <span class="gris">· sin pagar{% if sin_pagar != t.creditos %} {{ dinero(sin_pagar) }}{% endif %}</span>{% endif %}</td><td class="cifra{{ ' gris' if not t.n_creditos }}">{{ t.n_creditos }}</td><td class="cifra">{{ dinero(t.creditos) }}</td></tr>
+      </tbody>
+      <tfoot><tr><td>Total vendido</td><td class="cifra">{{ t.n_ventas }}</td><td class="cifra">{{ dinero(t.vendido) }}</td></tr></tfoot>
+    </table>
+
+    {%- if t.n_recaudos %}
+    <h2 class="doc-h2">Pagos de créditos recibidos <span>no son ventas de hoy</span></h2>
+    <table class="doc-tabla">
+      <thead><tr><th>Recibido en</th><th class="cifra">Pagos</th><th class="cifra">Valor</th></tr></thead>
+      <tbody>
+        {%- for c in t.por_cuenta if c.n_recaudos %}
+        <tr><td>{{ c.cuenta }}</td><td class="cifra">{{ c.n_recaudos }}</td><td class="cifra">{{ dinero(c.recaudos) }}</td></tr>
+        {%- endfor %}
+      </tbody>
+      <tfoot><tr><td>Total pagos de créditos</td><td class="cifra">{{ t.n_recaudos }}</td><td class="cifra">{{ dinero(t.recaudos) }}</td></tr></tfoot>
+    </table>
+    {%- endif %}
+
+    <h2 class="doc-h2">Gastos y entregas</h2>
+    <table class="doc-tabla doc-salidas">
+      <thead><tr><th>Recibo</th><th>Concepto</th><th>Pagado con</th><th class="cifra">Valor</th></tr></thead>
+      <tbody>
+        {%- for s in hoja.gastos %}
+        <tr><td class="gris">{{ s.comprobante }}</td><td class="doc-concepto">{{ s.concepto }}</td><td class="gris">{{ s.pago }}</td><td class="cifra">{{ dinero(s.valor) }}</td></tr>
+        {%- else %}
+        <tr><td></td><td class="gris" colspan="3">Sin gastos este día</td></tr>
+        {%- endfor %}
+        <tr class="total"><td></td><td colspan="2">Total gastos del negocio</td><td class="cifra">{{ dinero(t.gastos) }}</td></tr>
+        {%- for s in hoja.entregas %}
+        <tr><td class="gris">{{ s.comprobante }}</td><td class="doc-concepto">{{ s.concepto }}{% if s.cierre %} <span class="gris">· al cerrar</span>{% endif %}</td><td class="gris">{{ s.pago }}</td><td class="cifra">{{ dinero(s.valor) }}</td></tr>
+        {%- endfor %}
+        <tr class="total"><td></td><td colspan="2">Total entregas a la propietaria</td><td class="cifra">{{ dinero(t.entregas) }}</td></tr>
+      </tbody>
+    </table>
+
+    {%- if hoja.traslados %}
+    <h2 class="doc-h2">Traslados entre cuentas</h2>
+    <table class="doc-tabla">
+      <thead><tr><th>De</th><th>A</th><th class="cifra">Valor</th></tr></thead>
+      <tbody>
+        {%- for s in hoja.traslados %}
+        <tr><td>{{ s.de }}</td><td>{{ s.a }}{% if s.cierre %} <span class="gris">· al cerrar</span>{% endif %}</td><td class="cifra">{{ dinero(s.valor) }}</td></tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+    {%- endif %}
+  </section>
+</div>
+
+{#- ---------------------------------------------------------------------------------- ventas del día -#}
+<h2 class="doc-h2">Ventas del día <span>{% if hoja.ventas %}{{ plural(hoja.ventas|length, 'registro', 'registros') }}, en el orden en que se hicieron · valores en pesos{% else %}ninguna venta registrada{% endif %}</span></h2>
+{%- if hoja.ventas %}
+<div class="{{ 'doc-lista-cols' if hoja.lista_larga else 'doc-lista-una' }}">
+  <table class="doc-tabla doc-guias">
+    <thead><tr><th class="n">N.º</th><th class="h">Hora</th><th class="g">Guía</th><th>Detalle</th><th class="p">Pago</th><th class="v">Valor</th></tr></thead>
+    <tbody>
+      {%- for v in hoja.ventas %}
+      <tr><td class="n">{{ v.n }}</td><td class="h">{{ v.hora }}</td><td class="g">{{ v.guia or (('Recibo ' ~ v.comprobante) if v.comprobante else '') }}</td><td class="corta">{{ v.detalle }}</td><td class="p">{{ v.pago }}</td><td class="v">{{ miles(v.valor) }}</td></tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot><tr><td></td><td colspan="3">Total vendido · {{ plural(hoja.ventas|length, 'registro', 'registros') }}</td><td class="v" colspan="2">{{ miles(t.vendido) }}</td></tr></tfoot>
+  </table>
+</div>
+{%- endif %}
+
+{%- if hoja.pagos %}
+<h2 class="doc-h2">Pagos de créditos <span>lo que pagaron hoy clientes que debían</span></h2>
+<table class="doc-tabla doc-guias">
+  <thead><tr><th class="h">Hora</th><th class="g">Guía</th><th>Cliente</th><th class="p">Pago</th><th class="v">Valor</th></tr></thead>
+  <tbody>
+    {%- for p in hoja.pagos %}
+    <tr><td class="h">{{ p.hora }}</td><td class="g">{{ p.guia }}</td><td class="corta">{{ p.detalle }}</td><td class="p">{{ p.pago }}</td><td class="v">{{ miles(p.valor) }}</td></tr>
+    {%- endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="3">Total pagos de créditos</td><td class="v" colspan="2">{{ miles(t.recaudos) }}</td></tr></tfoot>
+</table>
+{%- endif %}
+
+{#- ---------------------------------------------------------------------------------------- anulados -#}
+{%- if hoja.anulados %}
+<h2 class="doc-h2">Registros anulados <span>tachados: no cuentan en la caja ni en los totales</span></h2>
+<table class="doc-tabla doc-anulados">
+  <thead><tr><th class="h">Hora</th><th>Registro</th><th class="p">Pago</th><th class="m">Motivo</th><th class="v">Valor</th></tr></thead>
+  <tbody>
+    {%- for a in hoja.anulados %}
+    <tr><td class="h">{{ a.hora }}</td><td class="corta"><s>{{ a.que }}</s></td><td class="p">{{ a.pago }}</td><td class="m">{{ a.motivo }}</td><td class="v"><s>{{ miles(a.valor) }}</s></td></tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- endif %}
+
+{#- ------------------------------------------------------------------------- créditos y observaciones -#}
+{%- if hoja.creditos or (ci and ci.observaciones) %}
+<div class="doc-columnas doc-final">
+  <section>
+    {%- if hoja.creditos %}
+    <h2 class="doc-h2">Créditos del día <span>{% if t.creditos_sin_pagar %}por cobrar {{ dinero(t.creditos_sin_pagar) }}{% else %}ya pagados{% endif %}</span></h2>
+    <table class="doc-tabla">
+      <thead><tr><th>Cliente</th><th class="cifra">Guías</th><th class="cifra">Valor</th></tr></thead>
+      <tbody>
+        {%- for c in hoja.creditos %}
+        <tr><td class="doc-concepto">{{ c.cliente }}{% if not c.sin_pagar %} <span class="gris">· pagado</span>{% endif %}</td><td class="cifra">{{ c.guias }}</td><td class="cifra">{{ dinero(c.valor) }}</td></tr>
+        {%- endfor %}
+      </tbody>
+      <tfoot><tr><td>Total a crédito</td><td class="cifra">{{ t.n_creditos }}</td><td class="cifra">{{ dinero(t.creditos) }}</td></tr></tfoot>
+    </table>
+    {%- endif %}
+  </section>
+  <section>
+    {%- if ci and ci.observaciones %}
+    <h2 class="doc-h2">Observaciones</h2>
+    <p class="doc-obs">{{ ci.observaciones }}</p>
+    {%- endif %}
+  </section>
+</div>
+{%- endif %}
+{% endblock %}
+
+{#- Las tres firmas salen siempre (ui.md §2.3). Sin cierre del programa (caja abierta o cuadre traído del Excel), los
+    renglones quedan para escribir a mano. -#}
+{% block firmas %}
+{%- set del_programa = ci and not importado %}
+<div class="doc-firmas">
+  <div><strong>Elaboró</strong><span>{% if del_programa and ci.cerrado_por_nombre %}{{ ci.cerrado_por_nombre }}&nbsp;· cerró la caja{% else %}Nombre y firma{% endif %}</span></div>
+  <div><strong>Recibe el efectivo</strong><span>{% if del_programa and ci.entrega_cierre %}{{ dinero(ci.entrega_cierre) }} de la entrega de cierre{% else %}Nombre y firma{% endif %}</span></div>
+  <div><strong>Revisó</strong><span>Nombre y fecha</span></div>
+</div>
+{% endblock %}

@@ -1,0 +1,225 @@
+{
+ "id": "cambiar-persona",
+ "pantalla": "/ayuda",
+ "url_final": "/ayuda",
+ "titulo_pagina": "Ayuda · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:28",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 439,
+  "y": 164,
+  "w": 516,
+  "h": 375
+ },
+ "png": "cambiar-persona.png",
+ "png_px": [
+  1032,
+  750
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#dlg-persona-usuario",
+   "en_plantilla": "#dlg-persona-usuario",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 113.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    82.11,
+    131.5
+   ]
+  },
+  {
+   "en": "#dlg-persona-clave",
+   "en_plantilla": "#dlg-persona-clave",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 185.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    126.55,
+    203.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 372.11,
+    "y": 306.5,
+    "w": 71.89,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    416.68,
+    332.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]",
+   "tipo": "tecla",
+   "tecla": "Enter",
+   "numero": 0,
+   "lado": null,
+   "caja": {
+    "x": 372.11,
+    "y": 306.5,
+    "w": 71.89,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   44,
+   26.5,
+   153.4,
+   20,
+   16
+  ],
+  [
+   44,
+   49.5,
+   315.4,
+   16,
+   13
+  ],
+  [
+   44,
+   93.5,
+   45.3,
+   16,
+   13
+  ],
+  [
+   44,
+   165.5,
+   69.7,
+   16,
+   13
+  ],
+  [
+   44,
+   238.5,
+   397.4,
+   16,
+   13
+  ],
+  [
+   44,
+   256.5,
+   254.1,
+   16,
+   13
+  ],
+  [
+   291.7,
+   315.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   387.1,
+   315.5,
+   41.9,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   418,
+   27.5,
+   36,
+   36
+  ],
+  [
+   426,
+   35.5,
+   20,
+   20
+  ],
+  [
+   44,
+   113.5,
+   400,
+   36
+  ],
+  [
+   44,
+   185.5,
+   400,
+   36
+  ],
+  [
+   408,
+   187.5,
+   32,
+   32
+  ],
+  [
+   416,
+   195.5,
+   16,
+   16
+  ],
+  [
+   276.7,
+   306.5,
+   87.4,
+   36
+  ],
+  [
+   372.1,
+   306.5,
+   71.9,
+   36
+  ]
+ ]
+}

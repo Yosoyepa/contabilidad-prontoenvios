@@ -1,0 +1,80 @@
+{#- Estado de cuenta de un cliente (F04, /imprimir/estado-cuenta/{id}?desde&hasta&pagos=1), carta, sobre _documento.html.
+    Variables: e (services/cartera.estado_cuenta: tercero, corte, desde, hasta, plazo, meses [{nombre, guias, n, valor}],
+    n, total, vencido, mas_antigua, incluir_pagos, pagos, pagos_desde, pagos_hasta, total_pagos), periodo (texto o
+    vacío), corte_largo, volver.
+    La relación de guías que el cliente pide para pagar: mes por mes con su subtotal y el total a pagar; si se pidió,
+    los pagos recibidos en el período. Lo mismo que el Excel del estado de cuenta. -#}
+{%- set t = e.tercero -%}
+{%- set subtitulo = t.nombre ~ ' · corte al ' ~ corte_largo -%}
+{%- extends "_documento.html" -%}
+{%- from "_componentes.html" import dinero -%}
+
+{% block titulo %}Estado de cuenta · {{ t.nombre }}{% endblock %}
+{% block doc_titulo %}Estado de cuenta{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/cartera.css') }}">{% endblock %}
+{% block nota_barra %}Carta, vertical. Revise el estado de cuenta antes de imprimirlo o enviarlo.{% endblock %}
+
+{% block contenido %}
+<dl class="doc-franja">
+  <div><dt>Cliente</dt><dd class="doc-cliente">{{ t.nombre }}
+    {%- set datos = [('C.C./NIT ' ~ t.documento) if t.documento else '', ('Tel. ' ~ t.telefono) if t.telefono else '']|select|join(' · ') %}
+    {%- if datos %}<small>{{ datos }}</small>{% endif %}</dd></div>
+  <div><dt>Guías pendientes</dt><dd>{{ e.n }}{% if e.mas_antigua %}<small>desde el {{ e.mas_antigua|fecha_corta }}</small>{% endif %}</dd></div>
+  <div><dt>Vencido · más de {{ e.plazo }} días</dt><dd>{{ dinero(e.vencido) }}</dd></div>
+  <div><dt>Total a pagar</dt><dd>{{ dinero(e.total) }}</dd></div>
+</dl>
+
+{%- if periodo %}
+<p class="doc-periodo">{{ periodo }}.</p>
+{%- endif %}
+
+<h2 class="doc-h2">Guías pendientes por pagar <span>al {{ e.corte|fecha_corta }}</span></h2>
+{%- if e.n %}
+<table class="doc-tabla doc-estado">
+  <colgroup><col class="c-fecha"><col class="c-guia"><col class="c-destino"><col><col class="c-dias"><col class="c-valor"></colgroup>
+  <thead><tr><th>Fecha</th><th>Guía</th><th>Destino</th><th>Destinatario</th><th class="cifra">Días</th><th class="cifra">Valor</th></tr></thead>
+  <tbody>
+    {%- for mes in e.meses %}
+    <tr class="mes"><td colspan="6">{{ mes.nombre }}</td></tr>
+    {%- for g in mes.guias %}
+    <tr><td class="gris">{{ g.fecha|fecha_corta }}</td><td>{{ g.guia or '—' }}</td><td class="corta">{{ g.destino or '' }}</td>
+      <td class="corta">{{ g.destinatario or '' }}</td><td class="cifra gris">{{ g.dias }}</td><td class="cifra">{{ dinero(g.saldo if g.saldo is defined else g.valor) }}
+        {%- if g.abonado %}<small class="doc-abonado">abonado {{ dinero(g.abonado) }}</small>{% endif %}</td></tr>
+    {%- endfor %}
+    <tr class="subtotal"><td colspan="5">Subtotal {{ mes.nombre|lower }} · {{ mes.n }} {{ 'guía' if mes.n == 1 else 'guías' }}</td><td class="cifra">{{ dinero(mes.valor) }}</td></tr>
+    {%- endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="5">Total a pagar · {{ e.n }} {{ 'guía' if e.n == 1 else 'guías' }}</td><td class="cifra">{{ dinero(e.total, total=True) }}</td></tr></tfoot>
+</table>
+{%- else %}
+<p class="doc-periodo">{{ 'No tiene guías pendientes en ese período.' if periodo else 'No tiene guías pendientes por pagar.' }}</p>
+{%- endif %}
+
+{%- if e.incluir_pagos %}
+<h2 class="doc-h2">Pagos recibidos <span>del {{ e.pagos_desde|fecha_corta }} al {{ e.pagos_hasta|fecha_corta }}</span></h2>
+{%- if e.pagos %}
+<table class="doc-tabla doc-estado-pagos">
+  <colgroup><col class="c-fecha"><col><col class="c-cuenta"><col class="c-cant"><col class="c-valor"></colgroup>
+  <thead><tr><th>Fecha</th><th>Guías</th><th>Forma de pago</th><th class="cifra">Cantidad</th><th class="cifra">Valor</th></tr></thead>
+  <tbody>
+    {%- for p in e.pagos %}
+    <tr><td class="gris">{{ p.fecha|fecha_corta }}</td><td class="corta">{{ p.guias or '' }}</td><td class="corta">{{ p.cuenta or '' }}</td>
+      <td class="cifra gris">{{ p.creditos }}</td><td class="cifra">{{ dinero(p.valor) }}</td></tr>
+    {%- endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="4">Total pagado</td><td class="cifra">{{ dinero(e.total_pagos, total=True) }}</td></tr></tfoot>
+</table>
+{%- else %}
+<p class="doc-periodo">Sin pagos en ese período.</p>
+{%- endif %}
+{%- endif %}
+
+<p class="doc-nota-final">Si encuentra alguna diferencia, comuníquese con {{ negocio if negocio is string else negocio.nombre }} antes de hacer el pago. Si paga solo una parte, se recibe como abono y el saldo sigue pendiente.</p>
+{% endblock %}
+
+{% block firmas %}
+<div class="doc-firmas doc-firmas-2">
+  <div><strong>Elaboró</strong><span>{{ usuario.nombre if usuario else 'Nombre y firma' }}</span></div>
+  <div><strong>Recibido por el cliente</strong><span>Nombre, firma y fecha</span></div>
+</div>
+{% endblock %}

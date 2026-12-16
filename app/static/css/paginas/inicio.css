@@ -1,0 +1,129 @@
+/* =====================================================================================================================
+   Inicio (app/templates/inicio.html, js/inicio.js).
+   Primero, la sección 26 del diseño «Libro mayor» (diseno/libro/sistema.css), copiada tal cual. Después, lo propio de
+   esta pantalla, con las variables de sistema.css: nada de colores ni medidas sueltas que no estén en la escala.
+   ===================================================================================================================== */
+
+/* 26. Pantalla: Inicio ----------------------------------------------------- */
+.hoy-cabeza { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-4); }
+.hoy-cabeza h2 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.hoy-cabeza .fin { margin-left: auto; display: flex; gap: var(--e-2); }
+.inicio .franja > div { flex: 1 1 0; }
+.inicio .franja > .franja-final { flex: 0 0 auto; padding-right: 0; }
+
+/* Comparativo del mes: estado de resultados de dos columnas y su variación */
+.comparativo { table-layout: fixed; }
+.comparativo .c-mes { width: 21%; }
+.comparativo .c-var { width: 15%; }
+.comparativo td.var { color: var(--tinta-2); }
+.comparativo .fila-subtotal td.var { font-weight: 400; }
+.comparativo tr.aparte td { color: var(--tinta-2); }
+.comparativo tr.aparte td .din { color: var(--tinta); }
+
+/* Saldos y deudores: lista de dos columnas con cifra a la derecha */
+.lista-cifras li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e-3); align-items: center;
+  min-height: 44px; padding: 5px 0;
+  border-bottom: 1px solid var(--filete-suave);
+}
+.lista-cifras li:first-child { padding-top: 0; min-height: 39px; }
+.lista-cifras small { display: block; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); margin-top: 1px; }
+.lista-cifras .din { text-align: right; }
+.lista-cifras li.total { border-bottom: 0; border-top: 1px solid var(--filete-fuerte); margin-top: -1px; padding: 8px 0 0; min-height: 0; font-weight: 700; }
+.lista-cifras li.total small { font-weight: 400; }
+.lista-cifras li.aparte { border-bottom: 0; margin-top: var(--e-3); padding: 10px 12px; min-height: 0; border: 1px solid var(--alerta-filete); border-radius: var(--r-2); background: var(--alerta-fondo); }
+.lista-cifras .accion { display: flex; align-items: center; gap: var(--e-3); }
+.actualizado { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Lo propio de Inicio
+   --------------------------------------------------------------------------------------------------------------------- */
+
+/* Las hojas de la pantalla: una debajo de otra, separadas como en .pagina-cuerpo */
+.inicio-hojas { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
+
+/* Hoy: el estado de la caja puede llevar una nota larga; se parte antes que empujar los botones */
+.hoy-cabeza .estado { min-width: 0; white-space: normal; }
+.hoy-cabeza .estado > span { flex: none; white-space: nowrap; }      /* «Caja abierta» nunca se parte; la nota sí */
+.hoy-cabeza .estado small { white-space: normal; }
+.hoy-cabeza .fin { flex: none; }
+
+/* Primer día: «Para empezar», los tres pasos de la operación diaria en una fila (los números son los de .pasos) */
+.empezar-cuerpo { display: flex; flex-direction: column; gap: var(--e-4); }
+.empezar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--e-6); }
+.empezar li { padding: 0; border-bottom: 0; }
+.empezar li small { margin-top: 2px; }
+.empezar-importar { display: flex; align-items: center; gap: var(--e-2); color: var(--tinta-2); font-size: var(--t-13); line-height: var(--l-13); }
+
+/* Tres listas al pie (saldos, clientes que más deben, gastos del mes) */
+.columnas-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Las listas que arma Alpine empiezan con su <template>: el primer renglón es li:first-of-type, no li:first-child */
+.lista-cifras li:first-of-type { padding-top: 0; min-height: 39px; }
+
+/* Puesta en marcha: los siete pasos con el número (o la marca de hecho), el dato y sus botones a la derecha */
+.puesta-pasos li { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; color: var(--tinta); }
+.puesta-pasos li:first-of-type { padding-top: 0; }
+.puesta-pasos li:last-of-type { border-bottom: 0; padding-bottom: 0; }
+.puesta-pasos li small { color: var(--tinta-2); }
+.puesta-pasos .paso-fin { display: flex; align-items: center; justify-content: flex-end; gap: var(--e-1); padding-left: var(--e-3); }
+.puesta-pasos .paso-fin .btn-secundario { min-width: 92px; margin-left: var(--e-1); }
+/* A 1920 caben en dos columnas que se leen de arriba abajo: 1 a 4 y 5 a 7 */
+@media (min-width: 1600px) {
+  .puesta-pasos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: var(--e-8); }
+  .puesta-pasos li:nth-of-type(5) { padding-top: 0; }
+  .puesta-pasos li:nth-of-type(4) { border-bottom: 0; padding-bottom: 0; }
+}
+
+/* Pendientes: «Todo al día» y la línea de «Ver todos» */
+.al-dia { display: flex; align-items: center; gap: var(--e-2); min-height: 40px; color: var(--tinta-2); }
+.al-dia > .ico { color: var(--bien); }
+.al-dia strong { color: var(--tinta); font-weight: 700; }
+.al-dia.es-alerta > .ico { color: var(--alerta); }
+.al-dia .btn { margin-left: var(--e-1); }
+.pendientes + .ver-todos { margin-top: var(--e-2); margin-left: -10px; }
+
+/* Comparativo: la nota de «Vendido a crédito» va en un segundo renglón, más chico */
+.comparativo td small { display: block; font-size: var(--t-12); line-height: var(--l-12); }
+
+/* Gráfica: cuerpo con la sangría de la hoja (la sección es plana para que la tabla llegue a los bordes) */
+.grafica-cuerpo { padding: 0 var(--hoja-sangria) var(--e-5); }
+.grafica .dia.es-navegable { cursor: pointer; }
+.grafica .dia:focus-visible .zona { stroke: var(--activo); stroke-width: 2px; }
+.lectura .sin { color: var(--tinta-2); }
+.tabla-dias { max-height: 360px; border-top: 1px solid var(--filete-suave); }
+.seccion-plana > .vacio { padding-top: var(--e-2); }
+
+/* Listas: el nombre que lleva a su detalle, en tinta y subrayado solo al pasar */
+.lista-cifras a { color: var(--tinta); }
+.lista-cifras a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lista-cifras small a { color: var(--activo); }
+.lista-cifras li.aparte:first-of-type { margin-top: 0; padding-top: 10px; min-height: 0; }
+.lista-cifras li.sin-saldo > .din { color: var(--tinta-inactiva); }
+.lista-vacia { padding: var(--e-1) 0 0; color: var(--tinta-2); }
+
+/* Clientes que más deben: el total por cobrar, pegado a la cabeza y encima de la lista */
+.nota-cartera { margin: calc(-1 * var(--e-2)) 0 var(--e-3); }
+
+/* Pie de la pantalla: último movimiento y total */
+.inicio-pie { padding: 0 var(--e-1); font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+
+/* Ventana angosta: la franja se parte en dos renglones y las columnas se apilan */
+@media (max-width: 1099.98px) {
+  .inicio .franja { flex-wrap: wrap; row-gap: var(--e-3); }
+  .inicio .franja > div { flex: 1 1 auto; }
+  .columnas-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .columnas-3 > :nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--filete); }
+}
+@media (max-width: 899.98px) {
+  .inicio .columnas, .inicio .columnas-3, .inicio .columnas-5-7 { grid-template-columns: minmax(0, 1fr); }
+  .inicio .columnas > * + * { border-left: 0; border-top: 1px solid var(--filete); }
+  .hoy-cabeza { flex-wrap: wrap; }
+  .empezar { grid-template-columns: minmax(0, 1fr); row-gap: var(--e-3); }
+}
+
+/* Impresión de la pantalla (si alguien la imprime desde el navegador): sin la gráfica interactiva ni botones */
+@media print {
+  .inicio-hojas { gap: var(--e-3); }
+  .grafica-cuerpo .lectura { display: none; }
+}

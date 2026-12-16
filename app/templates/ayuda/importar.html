@@ -1,0 +1,18 @@
+{#- Ayuda · Importar Excel (la pantalla; solo la administradora). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+<p>Importar Excel trae al programa la historia que está en los libros de Excel: el control de caja diaria, los
+  ingresos y egresos del mes y los reportes de guías de Certipostal.</p>
+<ul>
+  <li>Cada libro se puede revisar antes, día por día, o se importan varios de una vez.</li>
+  <li>Un día que ya se importó no se duplica, y una importación se puede deshacer mientras no cambie un mes
+    cerrado.</li>
+  <li>Los libros de Excel no se cambian: el programa solo los lee.</li>
+</ul>
+<p>Paso a paso: {{ enlace('libros-excel', 'Traer los libros de Excel') }}.</p>
+{{ teclas([], registro='pantalla') }}
+{%- if not (panel and tema == 'importar') %}
+<p>{{ ir('/importar', 'Ir a Importar Excel') }}</p>
+{%- endif %}
+{%- endblock -%}

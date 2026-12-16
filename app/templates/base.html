@@ -1,0 +1,169 @@
+{#- ======================================================================================================
+    Base de todas las pantallas con sesión. Guía: docs/INTERFAZ.md
+    Recibe el contrato de render (app/web/comun.py): usuario, es_admin, menu, pagina, titulo, negocio, hoy,
+    ahora, version, permisos y copia.
+
+    Bloques:
+      titulo         texto de la pestaña (por defecto, el título de la pantalla)
+      estilos        <link> a css/paginas/<pantalla>.css
+      scripts        <script> propios de la pantalla (sin defer: Alpine llega después)
+      pagina_clase   clases extra de <main>: «pagina-fija» si la pantalla no se desplaza entera
+      banda          banda de borde a borde bajo la barra superior (día que no es hoy, día cerrado)
+      encabezado     texto del título, dentro del <h1> (por defecto, el del menú: no lo cambie sin razón)
+      encabezado_nota  lo que va junto al título: una nota corta o un estado (<span class="nota">…</span>)
+      ayuda          el «?» junto al título (vacíelo solo si la pantalla no tiene ayuda)
+      acciones       botones a la derecha del título; uno solo puede ser el principal
+      contenido      el cuerpo: una o varias <section class="hoja">
+
+    Con la variable panel (verdadera), la misma página sale para el panel de ayuda (iframe de abrirAyuda): sin
+    barra lateral ni superior, sin app.js ni Alpine; solo sistema.css, estilos, scripts y contenido.
+    ====================================================================================================== -#}
+{%- from "_iconos.html" import icono -%}
+{%- set en_panel = panel is defined and panel -%}
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ titulo or 'Contabilidad' }}{% endblock %} · {{ negocio }}</title>
+  <link rel="icon" href="{{ estatico('favicon.ico') }}" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="{{ estatico('img/icono-192.png') }}" type="image/png" sizes="192x192">
+  <meta name="theme-color" content="#032E43">
+  <link rel="stylesheet" href="{{ estatico('css/sistema.css') }}">
+  {% block estilos %}{% endblock %}
+  {%- if not en_panel %}
+  <script src="{{ estatico('js/app.js') }}"></script>
+  <script src="{{ estatico('js/modales.js') }}"></script>
+  {%- endif %}
+  {% block scripts %}{% endblock %}
+  {%- if not en_panel %}
+  <script defer src="{{ estatico('vendor/alpine.min.js') }}"></script>
+  {%- endif %}
+</head>
+{%- if en_panel %}
+<body class="en-panel" data-pagina="{{ pagina }}">
+<main class="ayuda-panel" id="contenido">
+{%- else %}
+<body class="app" data-pagina="{{ pagina }}">
+<a class="saltar" href="#contenido">Ir al contenido</a>
+
+<aside class="lateral" aria-label="Barra lateral">
+  <a class="lateral-marca" href="/" aria-label="EU Logística del Sur. Ir al inicio">
+    <img class="logo-completo" src="{{ estatico('img/marca/eu-horizontal-negativo.svg') }}" alt="" width="148" height="71">
+    <img class="logo-corto" src="{{ estatico('img/marca/eu-monograma-negativo.svg') }}" alt="" width="40" height="35">
+  </a>
+  <nav class="lateral-nav" aria-label="Menú principal">
+    {%- for g in menu %}
+    <p class="lateral-grupo" id="menu-grupo-{{ loop.index }}">{{ g.grupo }}</p>
+    <ul aria-labelledby="menu-grupo-{{ loop.index }}">
+      {%- for o in g.items %}
+      <li><a href="{{ o.url }}" data-titulo="{{ o.titulo }}"{% if o.activo %} aria-current="page"{% endif %}>
+        {{- icono(o.icono) }}<span>{{ o.titulo }}</span>
+        {%- if o.clave == 'inicio' %}<span class="cuenta" data-pendientes hidden></span>{% endif -%}
+      </a></li>
+      {%- endfor %}
+    </ul>
+    {%- endfor %}
+  </nav>
+  {#- Pie de la copia de seguridad: lo arma el servidor al abrir la página (variable copia). Si después se hace o se
+      recupera una copia (Configuración › Copias), config_copias.js avisa con el evento copias-cambiadas, detail
+      {fecha_hora, cuando: «hoy, 10:29 a. m.»}: lo del servidor se esconde y queda la copia nueva, al día (ícono de
+      bien, sin alerta), aunque antes dijera «Sin copia de seguridad». La hora y la versión en renglones propios:
+      «4 dic, 11:11 p. m. · versión 1.0.0» no cabe en 168 px y dejaba la versión sola en un tercer renglón #}
+  <div class="lateral-pie" x-data="{ nueva: null }" @copias-cambiadas.window="nueva = $event.detail">
+    {%- if copia %}
+    <strong{% if not copia.al_dia %} class="es-alerta"{% endif %} x-show="!nueva">{{ icono('bien' if copia.al_dia else 'alerta') }}Copia de seguridad</strong>
+    <span x-show="!nueva"><time datetime="{{ copia.momento }}">{{ copia.texto|capitalize }}</time></span>
+    {%- else %}
+    <strong class="es-alerta" x-show="!nueva">{{ icono('alerta') }}Sin copia de seguridad</strong>
+    {%- endif %}
+    <strong x-show="nueva" x-cloak>{{ icono('bien') }}Copia de seguridad</strong>
+    <span x-show="nueva" x-cloak><time :datetime="nueva && nueva.fecha_hora" x-text="nueva ? String(nueva.cuando || '').charAt(0).toUpperCase() + String(nueva.cuando || '').slice(1) : ''"></time></span>
+    <span>Versión {{ version }}</span>
+  </div>
+</aside>
+
+<header class="superior">
+  <div class="superior-interior">
+    {% include "_buscador.html" %}
+    <div class="superior-datos">
+      <span class="superior-negocio"><strong>{{ negocio }}</strong>
+        {%- if negocio.descripcion %}<span class="superior-descripcion">&nbsp;· {{ negocio.descripcion }}</span>{% endif -%}
+      </span>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="superior-fecha"><time datetime="{{ hoy }}">{{ (hoy|fecha_larga)|capitalize }}</time></span>
+      {%- if usuario %}
+      <span class="sep" aria-hidden="true"></span>
+      {#- Menú de la persona: componente menuDesplegable de app.js (flechas, Inicio, Fin, Escape, clic afuera) #}
+      <div class="usuario" x-data="menuDesplegable" @keydown.escape.stop="cerrar(true)" @click.outside="cerrar(false)">
+        <button class="superior-usuario" type="button" x-ref="boton" aria-haspopup="menu" aria-controls="menu-usuario"
+                aria-expanded="false" :aria-expanded="abierto ? 'true' : 'false'"
+                @click="alternar()" @keydown.down.prevent="abrir()">
+          {{- icono('usuario') }}<span>{{ usuario.nombre }}</span>{{ icono('abajo') -}}
+        </button>
+        <div class="menu" id="menu-usuario" role="menu" aria-label="Opciones de {{ usuario.nombre }}" x-ref="menu"
+             x-show="abierto" x-cloak @keydown.down.prevent="mover(1)" @keydown.up.prevent="mover(-1)"
+             @keydown.home.prevent="primero()" @keydown.end.prevent="ultimo()" @keydown.tab="cerrar(false)">
+          <div class="menu-usuario-cabeza">
+            <strong>{{ usuario.nombre }}</strong>
+            <span>{{ 'Administrador' if es_admin else 'Cajero' }} · usuario «{{ usuario.usuario }}»</span>
+          </div>
+          <div class="menu-separador" role="separator"></div>
+          {#- Al elegir, el menú se cierra y el foco pasa a su botón ANTES de abrir el diálogo: el diálogo devuelve el
+              foco ahí al cerrarse (si no, el menú quedaba abierto detrás del diálogo y después de cerrarlo) #}
+          <a class="menu-opcion" role="menuitem" href="/configuracion/mi-clave"
+             @click="if (window.abrirMiClave) { $event.preventDefault(); cerrar(true); abrirMiClave(); }">{{ icono('llave') }}Mi contraseña</a>
+          <button class="menu-opcion" role="menuitem" type="button"
+                  @click="cerrar(true); if (window.abrirCambiarPersona) abrirCambiarPersona(); else document.getElementById('form-salir').requestSubmit();">
+            {{- icono('usuario') }}Cambiar de persona</button>
+          <div class="menu-separador" role="separator"></div>
+          <form id="form-salir" method="post" action="/salir">
+            <button class="menu-opcion" role="menuitem" type="submit">{{ icono('salir') }}Salir</button>
+          </form>
+        </div>
+      </div>
+      {%- endif %}
+    </div>
+  </div>
+</header>
+
+<main class="pagina {% block pagina_clase %}{% endblock %}" id="contenido" tabindex="-1">
+  {% block banda %}{% endblock %}
+  <div class="pagina-interior">
+    <div class="encabezado">
+      <div class="encabezado-titulo">
+        <h1>{% block encabezado %}{{ titulo }}{% endblock %}</h1>
+        {%- block encabezado_nota %}{% endblock %}
+        {% block ayuda -%}
+        <a class="btn btn-texto btn-icono btn-ayuda" href="/ayuda#{{ pagina }}" aria-label="Ayuda de esta pantalla" title="Ayuda de esta pantalla"
+           onclick="if (window.abrirAyuda) { event.preventDefault(); abrirAyuda('{{ pagina }}'); }">{{ icono('ayuda') }}</a>
+        {%- endblock %}
+      </div>
+      <div class="encabezado-acciones">{% block acciones %}{% endblock %}</div>
+    </div>
+    <div class="pagina-cuerpo">
+{%- endif %}
+      {% block contenido %}{% endblock %}
+{%- if en_panel %}
+</main>
+{%- else %}
+    </div>
+  </div>
+</main>
+
+{% include "_modales.html" %}
+{% include "_dialogos.html" %}
+{#- Llegó a la caja desde una pantalla que no puede ver (comun.ir_sin_permiso: ?sin-permiso=<casilla>): el aviso de por
+    qué, con la frase de la API y de la vista Mes (QA1-cajero-17). avisar() toma tipo y detalle de los data- del span
+    ($el.dataset son sus opciones); data-direccion es la misma dirección sin ?sin-permiso=, para que recargar no repita
+    el aviso. #}
+{%- set sin_permiso = aviso_sin_permiso(request if request is defined else None, permisos) %}
+{%- if sin_permiso %}
+<span hidden x-data data-aviso-sin-permiso data-tipo="info" data-titulo="{{ sin_permiso.titulo }}"
+      data-detalle="{{ sin_permiso.detalle }}" data-direccion="{{ sin_permiso.direccion }}"
+      x-init="avisar($el.dataset.titulo, $el.dataset);
+              window.history.replaceState(window.history.state, '', $el.dataset.direccion + window.location.hash)"></span>
+{%- endif %}
+{%- endif %}
+</body>
+</html>

@@ -1,0 +1,305 @@
+# Capítulo 14 (PLAN.md, 5). Copias de seguridad (la del computador, la segunda copia, recuperar y descargar todo) y el
+# historial de cambios. Rótulos copiados de la pantalla final (Configuración › Copias de seguridad,
+# /configuracion/copias; Historial de cambios, /configuracion/historial). El 14.5 del plan (Descargar todo) va como
+# subtítulo de la segunda copia.
+#
+# Las rutas de las carpetas que muestra la pantalla de copias son las de la corrida del motor (una carpeta temporal),
+# no las de la oficina: las figuras las ocultan.
+clave = "copias-e-historial"
+parte = "administracion"
+titulo = "Copias de seguridad e historial de cambios"
+orden = 14
+quien = "La administradora"
+resumen = """Guardar la contabilidad en este computador y fuera de él, recuperarla si algo sale mal y ver quién \
+cambió qué."""
+
+# --------------------------------------------------------------------------------------------------------------- 14.1
+[[tema]]
+id = "copias-de-seguridad"
+titulo = "Ver cómo están las copias de seguridad"
+para_que = """Una copia de seguridad guarda toda la contabilidad como está en ese momento; sirve para recuperar los \
+datos si algo sale mal o si el computador se daña."""
+donde = "((Configuración › Copias de seguridad))"
+solo_administradora = true
+tipo = "referencia"
+
+# La parte de arriba de Copias de seguridad (D11). Arreglo de vista: se quita la ruta de la segunda copia, que es la
+# carpeta temporal de la corrida.
+[[tema.figura]]
+id = "14-copias"
+pantalla = "/configuracion/copias"
+acciones = [
+  { esperar = "ul[aria-label='Cómo están las copias'] > li" },
+  { js = "document.querySelectorAll('ul[aria-label=\"Cómo están las copias\"] .ruta').forEach(e => e.style.display = 'none');" },
+  { pausa = 0.4 },
+]
+recorte = "section.hoja:has(#t-copias)"
+# Los tres renglones van pegados: sin recuadros y con el número a la izquierda, en el margen
+margen = [4, 8, 4, 30]
+leyenda = "Cómo están las copias de seguridad."
+
+[[tema.figura.marca]]
+en = "ul[aria-label='Cómo están las copias'] > li:nth-child(1)"
+tipo = "zona"
+numero = 1
+recuadro = false
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = "ul[aria-label='Cómo están las copias'] > li:nth-child(2)"
+tipo = "zona"
+numero = 2
+recuadro = false
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = "ul[aria-label='Cómo están las copias'] > li:nth-child(3)"
+tipo = "zona"
+numero = 3
+recuadro = false
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = "button >> Copiar ahora"
+tipo = "zona"
+numero = 4
+
+[[tema.bloque]]
+zonas = [
+  { numero = 1, nombre = "Última copia.", texto = """Cuándo se hizo y cómo, y cuántas copias hay guardadas en este \
+computador.""" },
+  { numero = 2, nombre = "Última copia fuera de este computador.", texto = """Cuándo se guardó la segunda copia; si \
+nunca, dice «nunca» y trae **Elegir dónde guardarla** (sección @[segunda-copia]).""" },
+  { numero = 3, nombre = "Copia automática.", texto = """Con **Copiar sola** encendido, el programa copia solo al \
+abrirse y al cerrar la caja.""" },
+  { numero = 4, nombre = "Copiar ahora.", texto = """Hace una copia en el momento. Sale el aviso «Copia de seguridad \
+hecha».""" },
+]
+figura = "14-copias"
+
+[[tema.bloque]]
+texto = """En el menú, abajo a la izquierda, se ve la hora de la última copia.
+
+Más abajo, en «Copias en este computador», están las copias con la fecha, el tamaño y el estado («Completa» o \
+«Dañada»), y **Descargar** y **Recuperar…** en cada una. Se van depurando solas: quedan todas las de los últimos días \
+y, de las más viejas, una por día, por semana o por mes."""
+
+[[tema.bloque]]
+texto = """Las copias se guardan en el computador principal, junto con los datos: al pie de la lista, «Carpeta: …» \
+dice dónde, y **Abrir la carpeta** la abre. Actualizar o desinstalar el programa no las borra (sección \
+@[cambiar-la-instalacion]). Si ese computador se daña, se pierde o se lo roban, se pierden con él: por eso hace falta \
+la segunda copia."""
+
+# Era un «Consejo» seguido del «Atención» (GUIA 9: nunca dos recuadros seguidos) y no es un atajo: va como texto.
+[[tema.bloque]]
+texto = """En una caja (sección @[instalar-caja]) se ven las copias, pero la segunda copia, la carpeta y la \
+recuperación desde un archivo se manejan en el computador principal; la pantalla lo dice: «Esto se elige en el \
+computador principal»."""
+
+[[tema.bloque]]
+atencion = """Apagar **Copiar sola** pide confirmar («¿Apagar la copia automática?», **Sí, apagarla**). Sin ella, solo \
+hay copias cuando alguien hace clic en **Copiar ahora**, y si el computador falla se puede perder lo de varios días."""
+
+# --------------------------------------------------------------------------------------------------------------- 14.2
+[[tema]]
+id = "segunda-copia"
+# Título de un renglón: partido en dos, el marcador del PDF salía «memoriaUSB» (pedido al Taller)
+titulo = "Guardar la segunda copia"
+para_que = """La segunda copia queda fuera del computador, en una memoria USB, un disco externo o una carpeta de \
+OneDrive o Google Drive, y se guarda sola cada vez que se hace una copia."""
+donde = "((Configuración › Copias de seguridad))"
+solo_administradora = true
+
+# La segunda copia ya elegida (D11). Arreglo de vista: la ruta de «Se guarda en» es la carpeta temporal de la corrida y
+# se cambia por una de ejemplo en una memoria (E:); el aviso «Esa carpeta está en el mismo disco que los datos», que
+# sale porque en la muestra la carpeta está en el disco de los datos, se quita: con una memoria no sale (el texto lo
+# explica).
+[[tema.figura]]
+id = "14-carpeta"
+pantalla = "/configuracion/copias"
+acciones = [
+  { esperar = "#t-copias" },
+  { pausa = 1.0 },
+  { desplazar = "#segunda-copia" },
+  { js = "document.querySelector('#segunda-copia dd.ruta').textContent = 'E:\\\\Copias de contabilidad'; document.querySelectorAll('#segunda-copia .aviso-alerta').forEach(e => e.style.display = 'none');" },
+  { pausa = 0.4 },
+]
+recorte = "#segunda-copia"
+margen = [4, 8, 4, 8]
+leyenda = "La segunda copia guardada en una memoria USB, con la memoria conectada."
+
+[[tema.bloque]]
+pasos = [
+  "Conecte la memoria USB al computador.",
+  """En **Configuración**, haga clic en **Copias de seguridad** y, en «Segunda copia, fuera de este computador», en \
+**Elegir dónde guardarla…**""",
+  """En el cuadro de Windows «Elija la memoria USB, el disco externo o la carpeta de OneDrive o Google Drive», elija la \
+memoria y acepte.""",
+  """Lea el aviso («Allí va a quedar toda la contabilidad…») y haga clic en **Sí, guardar allí**. El programa crea \
+adentro la carpeta «Copias de contabilidad» y guarda enseguida la primera copia.""",
+]
+
+[[tema.bloque]]
+figura = "14-carpeta"
+
+[[tema.bloque]]
+texto = """Desde entonces la segunda copia se guarda sola con cada copia, si la memoria está conectada. La pantalla \
+dice dónde se guarda, si la **Memoria o disco** está «Conectado» o «No se encuentra» y la **Última vez** que se guardó. \
+**Guardar ahora** la guarda en el momento (si falló, dice **Intentar de nuevo**); también están **Abrir la carpeta**, \
+**Cambiar…** y **Dejar de guardarla**.
+
+Si la carpeta elegida está en el mismo disco que los datos, la pantalla avisa «Esa carpeta está en el mismo disco que \
+los datos»: si el disco se daña, se pierden las dos. Elija una memoria USB, un disco externo o una carpeta de OneDrive \
+o Google Drive. Si pasan 7 días sin guardar la segunda copia, **Pendientes** lo avisa; el plazo se cambia con el \
+enlace **Cambiar el plazo**."""
+
+[[tema.bloque]]
+atencion = """Esa memoria lleva toda la contabilidad: movimientos, clientes, cartera y las fotos de los soportes. \
+Guárdela en un lugar seguro y no la preste."""
+
+[[tema.bloque]]
+subtitulo = "Descargar todo en un solo archivo"
+
+[[tema.bloque]]
+texto = """Al final de **Copias de seguridad**, **Descargar todo** guarda en un solo archivo .zip toda la contabilidad y \
+las fotos y PDF de los soportes. Sirve para llevarla a otro computador o guardarla aparte, y también para **Recuperar \
+desde un archivo** (sección @[recuperar-copia]). El archivo queda en la carpeta Descargas: guárdelo en un lugar \
+seguro, porque lleva toda la contabilidad."""
+
+# --------------------------------------------------------------------------------------------------------------- 14.3
+[[tema]]
+id = "recuperar-copia"
+titulo = "Recuperar una copia"
+para_que = """Si los datos quedaron mal o se perdieron, se vuelve a como estaban en una copia de seguridad. El \
+programa muestra antes lo que se perdería."""
+donde = "((Configuración › Copias de seguridad))"
+solo_administradora = true
+
+# El cuadro de la segunda copia de la lista (D11), sin recuperar. Arreglo de vista: se quita «Lo último que se
+# perdería», que en la muestra son cambios con las rutas de la corrida (la carpeta de escaneos y la de la segunda copia).
+[[tema.figura]]
+id = "14-recuperar"
+pantalla = "/configuracion/copias"
+acciones = [
+  { esperar = "#t-copias" },
+  { pausa = 1.0 },
+  { desplazar ="section[aria-labelledby=t-lista-copias] tbody tr:nth-child(2) button >> Recuperar" },
+  { pausa = 0.4 },
+  { clic = "section[aria-labelledby=t-lista-copias] tbody tr:nth-child(2) button >> Recuperar" },
+  { esperar = "#dlg-recuperar-clave", segundos = 15 },
+  { js = "const l = document.querySelector('.velo:not([hidden]) .dialogo .lista-cifras'); if (l) l.closest('.campo').style.display = 'none';" },
+  { pausa = 0.5 },
+]
+recorte = ".velo:not([hidden]) .dialogo"
+velo_liso = true
+margen = [8, 8, 8, 8]
+leyenda = "El cuadro para recuperar una copia, con lo que se perdería."
+
+[[tema.figura.marca]]
+en = ".velo:not([hidden]) .dialogo .formulario > p.fuerte"
+tipo = "zona"
+numero = 2
+
+# Sin recuadro (el campo ya tiene su borde y el cursor): así el número 4 cabe arriba del botón sin tapar nada
+[[tema.figura.marca]]
+en = "#dlg-recuperar-clave"
+tipo = "escribir"
+numero = 3
+recuadro = false
+
+[[tema.figura.marca]]
+en = ".velo:not([hidden]) .dialogo .dialogo-pie .btn-peligro-lleno"
+tipo = "clic"
+numero = 4
+lado = "arriba"
+
+[[tema.bloque]]
+pasos = [
+  "En «Copias en este computador», junto a la copia que quiere, haga clic en **Recuperar…**",
+  # Sin cifras de ejemplo: las de la figura cambian con cada corrida y unas distintas confundían (armado de la ronda 2)
+  """Lea la comparación entre la copia y lo de hoy: hasta qué día llega la copia, cuántos movimientos tiene, cuántos \
+hay hoy y cuántos se perderían. Debajo, el aviso dice todo lo que se perdería.""",
+  "Escriba su contraseña en **Su contraseña, para confirmar**.",
+  "Haga clic en **Recuperar esta copia**.",
+]
+figura = "14-recuperar"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Debajo del aviso, «Lo último que se perdería» muestra los últimos cambios hechos después de la copia, con \
+quién los hizo. Antes de recuperar, el programa guarda una copia de cómo están los datos ahora. Arriba de **Copias de \
+seguridad** queda el aviso «Se recuperó una copia de seguridad» con **Deshacer la recuperación**, que vuelve a como \
+estaban los datos antes; el aviso dice hasta qué hora se puede. Las demás personas que estén usando el programa tienen \
+que volver a entrar.
+
+Para una copia que está en una memoria o que descargó antes, use **Recuperar desde un archivo**, en el computador \
+principal: haga clic en **Elegir el archivo…** y elija el archivo que empieza por «contabilidad_» y termina en .db, o \
+el .zip de **Descargar todo**. El cuadro dice además dónde está ese archivo. En un computador nuevo, sin datos, la \
+copia se recupera desde la primera pantalla (sección @[empezar-con-una-copia])."""
+
+[[tema.bloque]]
+atencion = """Lo registrado después de la fecha de la copia se pierde. Recupere una copia solo cuando nadie más esté \
+trabajando en el programa."""
+
+# --------------------------------------------------------------------------------------------------------------- 14.4
+[[tema]]
+id = "historial-de-cambios"
+titulo = "Ver quién cambió qué en el historial"
+para_que = """El historial anota cada cambio con la persona, el día y la hora: sirve para saber quién anuló, corrigió \
+o reabrió algo."""
+donde = "((Configuración › Historial de cambios))"
+solo_administradora = true
+tipo = "referencia"
+
+# Los cambios delicados de movimientos (D12). El tema se elige con el teclado, sin abrir la lista. Arreglo de vista:
+# la parte derecha de Configuración se angosta a 800 px para que la letra salga legible.
+[[tema.figura]]
+id = "14-historial"
+pantalla = "/configuracion/historial"
+acciones = [
+  { esperar = "section[aria-labelledby=t-historial] table:not(.tabla-cargando) tbody tr" },
+  { js = "document.querySelector('.config-cuerpo').style.maxWidth = '800px';" },
+  { clic = "label[for=h-tema]" },
+  { tecla = "abajo" },
+  { tecla = "abajo" },
+  { pausa = 0.8 },
+  { clic = "label.segmento >> Solo cambios delicados" },
+  { pausa = 1.2 },
+]
+recorte = "section[aria-labelledby=t-historial]"
+# A la izquierda, margen para el número 3: el renglón ocupa todo el ancho y en la esquina tapaba «Hoy»
+margen = [4, 6, 4, 30]
+# 160 mm: la figura y las tres zonas caben debajo del título (con 177 mm no cabían); la letra queda en 6,6 pt
+ancho = 160
+leyenda = "Los cambios delicados de los movimientos, del más reciente al más antiguo."
+
+[[tema.figura.marca]]
+en = "#h-tema"
+tipo = "zona"
+numero = 1
+
+[[tema.figura.marca]]
+en = "label.segmento >> Solo cambios delicados"
+tipo = "zona"
+numero = 2
+
+[[tema.figura.marca]]
+en = "section[aria-labelledby=t-historial] table:not(.tabla-cargando) tbody tr:first-of-type"
+tipo = "zona"
+numero = 3
+lado = "izquierda"
+
+[[tema.bloque]]
+zonas = [
+  { numero = 1, nombre = "Los filtros.", texto = """**Persona**, **Desde**, **Hasta** y **Tema**; **Quitar \
+filtros** los quita todos.""" },
+  { numero = 2, nombre = "Mostrar.", texto = """**Todos los cambios** o **Solo cambios delicados** (debajo, la \
+pantalla dice cuáles son).""" },
+  { numero = 3, nombre = "Un cambio.", texto = """El día, la hora, la persona y lo que pasó. El enlace de la derecha \
+lleva a donde se ve el cambio.""" },
+]
+figura = "14-historial"
+
+[[tema.bloque]]
+texto = """Al final de la lista, **Ver más** trae los anteriores; **Exportar a Excel** descarga lo filtrado. El \
+historial no se puede borrar ni cambiar."""

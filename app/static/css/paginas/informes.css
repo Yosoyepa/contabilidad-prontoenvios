@@ -1,0 +1,204 @@
+/* =====================================================================================================================
+   Informes (app/templates/informes.html, js/informes.js) y sus dos documentos (imprimir_informe.html e
+   imprimir_entregas.html). Solo con las variables de sistema.css: nada de colores ni medidas fuera de la escala.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Piezas que comparte con Inicio (copiadas de inicio.css: cada pantalla carga solo su hoja)
+   --------------------------------------------------------------------------------------------------------------------- */
+/* Comparativo: el estado del mes en dos columnas y su variación */
+.comparativo { table-layout: fixed; }
+.comparativo .c-mes { width: 21%; }
+.comparativo .c-var { width: 15%; }
+.comparativo td.var { color: var(--tinta-2); }
+.comparativo .fila-subtotal td.var { font-weight: 400; }
+.comparativo tr.aparte td { color: var(--tinta-2); }
+.comparativo tr.aparte td .din { color: var(--tinta); }
+
+/* Listas con filete que arma Alpine: el primer <li> no es :first-child (antes va el <template>) */
+.informe .lista-cifras li:first-of-type { padding-top: 0; min-height: 39px; }
+.informe .lista-cifras a,
+.informe .lista-cifras a:hover { color: var(--tinta); text-decoration: underline; text-decoration-color: var(--filete); text-underline-offset: 3px; }
+.informe .lista-cifras a:hover { text-decoration-color: var(--tinta); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Vista y periodo
+   --------------------------------------------------------------------------------------------------------------------- */
+.informe-mando .pestanas { padding: 0 var(--hoja-sangria); }
+.informe-periodo { align-items: center; border-bottom: 0; }
+.informe-periodo:has(~ .vacio, ~ .cargando, ~ .fallo) { border-bottom: 1px solid var(--filete); }
+.informe-paso { display: flex; align-items: center; gap: var(--e-1); flex: none; }
+.informe-paso select.entrada { width: auto; }
+.informe-mes { min-width: 144px; }
+.informe-anio { min-width: 96px; }
+.informe-periodo-nota { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.informe-periodo .fin { flex: none; }
+
+/* Mientras llega el periodo nuevo, el anterior queda atenuado y quieto (si tarda más de 0,4 s) */
+.informe-panel { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; transition: opacity .15s ease; }
+.informe-panel.es-esperando { opacity: .55; pointer-events: none; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Piezas de las vistas
+   --------------------------------------------------------------------------------------------------------------------- */
+/* Franja de cifras a lo ancho: columnas iguales; la cifra final, a su medida */
+.informe-franja > div { flex: 1 1 0; }
+.informe-franja > .franja-final { flex: 0 0 auto; padding-right: 0; }
+.informe-franja dt, .informe-franja dd { overflow: hidden; text-overflow: ellipsis; }
+
+.informe-h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; white-space: nowrap; }
+.informe-nota { padding: var(--e-2) var(--hoja-sangria) 0; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.informe-nota strong { color: var(--tinta); font-weight: 700; }
+.seccion-plana > .informe-nota:last-child { padding-bottom: var(--e-4); }
+.informe-sangria { padding: 0 var(--hoja-sangria) var(--e-4); }
+.seccion-cabeza .nota { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seccion-cabeza .fin .estado { white-space: nowrap; }
+
+/* «Cartera» y «Gastos fijos»: el ícono de ir, después del texto */
+.btn.informe-ir { flex-direction: row-reverse; }
+
+/* Tablas anchas: se desplazan de lado dentro de su hoja, nunca la página entera */
+.desplaza-x { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.desplaza-x:focus-visible { outline-offset: -2px; }
+
+/* Rótulos de columnas largas en dos renglones (día por día, mes a mes, comparar). Con th.cifra para ganarle a
+   «.tabla th.cifra» de sistema.css, que no los deja partir */
+.informe-dias th, .informe-dias th.cifra, .informe-meses th, .informe-meses th.cifra, .comparar th {
+  white-space: normal; height: auto; padding-top: 6px; padding-bottom: 6px; vertical-align: bottom;
+}
+.informe-dias td:first-child a { font-variant-numeric: tabular-nums; }
+.informe-meses tr.es-sin-datos td { color: var(--tinta-2); }
+.informe-meses tfoot td:first-child, .informe-dias tfoot td:first-child { white-space: nowrap; }
+
+/* Ventas por categoría y por cuenta: las tres cifras con el mismo ancho; el nombre, con lo que sobra */
+.informe-fija { table-layout: fixed; }
+.informe-fija th.cifra { width: 22%; }
+
+/* Gastos por categoría, mes a mes: catorce columnas; la categoría se queda quieta al desplazar */
+.informe-anio-cat { font-size: var(--t-13); line-height: var(--l-13); }
+.informe-anio-cat th, .informe-anio-cat td { padding-left: 6px; padding-right: 6px; }
+.informe-anio-cat .c-cat { position: sticky; left: 0; z-index: 1; min-width: 168px; max-width: 220px; background: var(--hoja); }
+.informe-anio-cat tbody tr:hover .c-cat { background: var(--hoja-calida); }
+.informe-anio-cat td.c-cat, .informe-anio-cat tfoot td:first-child { box-shadow: inset -1px 0 0 var(--filete-suave); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Gráficas (día por día y mes a mes): el SVG lo dibuja informes.js; aquí, el alto y los estados
+   --------------------------------------------------------------------------------------------------------------------- */
+.informe .grafica svg { height: 262px; }
+.informe .grafica .futuro { fill: var(--lienzo); }
+.informe .grafica .dia.es-navegable { cursor: pointer; }
+.informe .grafica .dia:focus-visible .zona { stroke: var(--activo); stroke-width: 2px; }
+.informe .lectura { flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Comparar
+   --------------------------------------------------------------------------------------------------------------------- */
+.comparar { table-layout: fixed; }
+.comparar .c-concepto { width: 22%; }
+.comparar th small { display: block; padding-top: 2px; text-transform: none; letter-spacing: 0; }
+.comparar th small.es-alerta { color: var(--alerta); }
+.comparar td { vertical-align: top; }
+.comparar td small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cifra-comparada { display: block; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.comparar tr.fila-subtotal td small { font-weight: 400; }
+.informe-acumulado td:first-child { white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Pagos por persona: la lista a la izquierda y la persona elegida a la derecha
+   --------------------------------------------------------------------------------------------------------------------- */
+.informe-lista-personas { table-layout: fixed; }
+.informe-lista-personas .c-persona { width: 32%; }
+.informe-lista-personas .c-pagos { width: 88px; }
+.informe-lista-personas .c-total { width: 148px; }
+.informe-lista-personas tbody tr { cursor: pointer; }
+.informe-fila-boton {
+  display: block; width: 100%; max-width: 100%; padding: 0; border: 0; background: none;
+  font: inherit; color: var(--tinta); text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+}
+.informe-fila-boton:focus-visible { outline-offset: 1px; border-radius: var(--r-1); }
+.es-elegida .informe-fila-boton { font-weight: 700; }
+/* El panel de la persona va debajo de la barra de vista y periodo (102 px más el espacio de 16): sin restarla, su pie
+   quedaría por debajo del borde de la ventana */
+@media (min-width: 900px) {
+  .informe-personas > .detalle { max-height: calc(100vh - var(--superior-alto) - var(--encabezado-alto) - 24px - 118px); min-height: 280px; }
+}
+.informe-detalle { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.informe-detalle .detalle-cuerpo .tabla th:first-child, .informe-detalle .detalle-cuerpo .tabla td:first-child { padding-left: 0; }
+.informe-detalle .detalle-cuerpo .tabla th:last-child, .informe-detalle .detalle-cuerpo .tabla td:last-child { padding-right: 0; }
+/* Pagos de la persona y gastos sin «Pagado a»: anchos fijos; el concepto y la categoría pasan a otro renglón si no caben */
+.informe-pagos, .informe-sin { table-layout: fixed; }
+.informe-pagos .c-fecha { width: 88px; }
+.informe-detalle .c-valor { width: 104px; }
+.informe-sin .c-n { width: 80px; }
+.informe-sin td:first-child { padding-top: 6px; padding-bottom: 6px; }
+.informe-pagos td { vertical-align: top; padding-top: 6px; padding-bottom: 6px; }
+.informe-pagos td small { overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Comprobantes: el consecutivo con los números que faltan en su lugar
+   --------------------------------------------------------------------------------------------------------------------- */
+.informe-comprobantes { table-layout: fixed; }
+.informe-comprobantes .c-num { width: 96px; }
+.informe-comprobantes .c-fecha { width: 112px; }
+.informe-comprobantes .c-tipo { width: 128px; }
+.informe-comprobantes .c-valor { width: 112px; }
+.informe-comprobantes .c-obs { width: 24%; }
+/* Cada celda del consecutivo la pone un x-if: el primer hijo de la fila es un <template>, no la celda */
+.informe-comprobantes td:first-of-type { padding-left: var(--hoja-sangria); }
+.informe-comprobantes tbody tr.informe-salto td { background: var(--hoja); }
+/* La observación puede pasar a un segundo renglón; el punto se queda con el primero */
+.informe-comprobantes td .estado { white-space: normal; align-items: flex-start; }
+.informe-comprobantes td .estado::before { margin-top: calc((var(--l-13) - 7px) / 2); }
+.informe-comprobantes td:has(> .estado) { padding-top: 7px; padding-bottom: 7px; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Cartera al cierre y gastos fijos del mes
+   --------------------------------------------------------------------------------------------------------------------- */
+.informe-fijos li.es-no-aplica, .informe-fijos li.es-no-aplica .estado { color: var(--tinta-2); }
+.informe-fijos .estado { justify-self: end; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Banda del mes cerrado, encabezado y diálogo de cierre
+   --------------------------------------------------------------------------------------------------------------------- */
+.informe-banda-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.informe-banda-nota { color: var(--tinta-2); }
+.informe-acciones { display: flex; align-items: center; }
+
+.informe-cierre { max-width: 640px; }
+.informe-cierre-cuerpo { display: flex; flex-direction: column; gap: var(--e-4); }
+.informe-cierre .pendiente:first-of-type { padding-top: 0; min-height: 48px; }
+.informe-cierre .pendiente .btn { white-space: nowrap; }
+.informe-cierre .campo textarea { resize: vertical; min-height: 60px; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Documentos: informe del mes y relación de entregas (carta, vertical)
+   --------------------------------------------------------------------------------------------------------------------- */
+.doc-nota { padding: 6px 0 0; font-size: var(--t-11); line-height: var(--l-11); color: var(--tinta-2); }
+.doc-nota b { color: var(--tinta); font-weight: 700; }
+.doc-estado { table-layout: fixed; }
+.doc-estado .c-num { width: 22%; }
+.doc-estado .c-var { width: 14%; }
+.doc-estado + .doc-estado { margin-top: 2px; }
+.doc-dias { table-layout: fixed; }
+.doc-dias .c-fecha { width: 70px; }
+.doc-dias .c-dia { width: 64px; }
+/* Rótulos en dos renglones: con th.cifra para ganarle a «.doc-tabla .cifra» de sistema.css, que no los deja partir */
+.doc-dias th, .doc-dias th.cifra { white-space: normal; height: auto; padding-top: 2px; padding-bottom: 2px; vertical-align: bottom; }
+/* Gastos y ventas por categoría, lado a lado: las cifras a su medida y la categoría con el resto */
+/* En papel no hay cómo ver lo que se corta: la categoría, el cliente o el detalle largos parten en dos renglones
+   (no «…», QA1-administradora-11) */
+.doc-tabla td.doc-parte { white-space: normal; overflow-wrap: anywhere; }
+.doc-cat { table-layout: fixed; }
+.doc-cat .c-valor { width: 96px; }
+.doc-cat .c-parte { width: 56px; }
+/* Relación de entregas: anchos fijos; el detalle se queda con lo que sobra (sin esto, «Comprobante» se lo come) */
+.doc-entregas { table-layout: fixed; }
+.doc-entregas .c-n { width: 28px; }
+.doc-entregas .c-fecha { width: 76px; }
+.doc-entregas .c-cuenta { width: 112px; }
+.doc-entregas .c-comp { width: 96px; }
+.doc-entregas .c-valor { width: 100px; }
+/* El «Recibí…» de la relación de entregas no se separa de sus firmas */
+.doc-recibi { break-inside: avoid; page-break-inside: avoid; }
+.doc-vacio { padding: var(--e-6) 0; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }

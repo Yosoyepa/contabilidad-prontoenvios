@@ -1,0 +1,432 @@
+# Capítulo 1 (PLAN.md, 5): abrir y cerrar el programa, entrar, la contraseña olvidada, cambiar de persona, cambiar la
+# contraseña y salir. La primera vez que se abre el programa está en el capítulo 11 (11-primera-vez.toml).
+# Ronda 2: el programa instalado (accesos directos «Contabilidad» en el Escritorio y en el menú Inicio, docs\INSTALADOR.md)
+# y la caja, que abre el programa del computador principal (app\ventana.py, _ejecutar_puesto; app\red.py, SIN_PRINCIPAL).
+clave = "abrir-y-entrar"
+parte = "dia-a-dia"
+titulo = "Abrir el programa y entrar"
+orden = 1
+quien = "El cajero y la administradora"
+resumen = "Abrir y cerrar el programa, entrar con su usuario, cambiar de persona o de contraseña y salir."
+
+# ---------------------------------------------------------------------------------------------------------- abrir
+[[tema]]
+id = "abrir-el-programa"
+titulo = "Abrir y cerrar el programa"
+para_que = "Abra el programa al empezar el día y ciérrelo al terminar."
+donde = "Escritorio o menú Inicio de Windows"
+
+# Dibujo propio (no es una captura del Escritorio)
+[[tema.figura]]
+id = "acceso-directo"
+dibujo = "acceso-directo"
+ancho = 64
+leyenda = "El ícono **Contabilidad** en el Escritorio."
+
+[[tema.bloque]]
+pasos = ["""En el Escritorio, haga doble clic en **Contabilidad**.
+
+Se abre el programa en la pantalla **Entrar** (sección @[entrar]). Si ya estaba abierto, su ventana pasa al frente: \
+no se abre otra.
+
+Si el ícono no está en el Escritorio, presione la tecla [[Windows]], escriba «Contabilidad» y presione la tecla \
+[[Enter]]: el programa también está en el menú Inicio."""]
+figura = "acceso-directo"
+
+[[tema.bloque]]
+consejo = """Para abrirlo con un solo clic, ánclelo a la barra de tareas: con el programa abierto, haga clic con el \
+botón derecho en su ícono, en la barra de tareas, y luego en **Anclar a la barra de tareas**."""
+
+[[tema.bloque]]
+subtitulo = "En el computador de una caja"
+
+[[tema.bloque]]
+texto = """En una caja, el ícono **Contabilidad** abre el programa del computador principal, donde están los datos. \
+Para eso, el computador principal debe estar encendido y con Contabilidad abierta. Cada persona entra con su usuario, \
+igual que en el computador principal.
+
+Si la caja no lo encuentra, Windows muestra «No se encontró el computador principal de Contabilidad», con \
+**Reintentar** y **Cancelar**. Revise que el computador principal esté encendido, con Contabilidad abierta, y que la \
+caja esté conectada a la red de la oficina; luego haga clic en **Reintentar**. Si sigue sin encontrarlo, vea la \
+sección @[instalar-caja]."""
+
+[[tema.bloque]]
+subtitulo = "Cerrar el programa"
+
+[[tema.bloque]]
+texto = """Al terminar el día, cierre la ventana con la X de arriba a la derecha. No hace falta guardar antes: lo que \
+registra queda guardado en el momento.
+
+En el computador principal, cierre Contabilidad de último: con el programa cerrado allá, las cajas no pueden \
+trabajar. Si al abrir sale un mensaje que empieza con «No se pudo iniciar Contabilidad», vea el \
+capítulo @[problemas-frecuentes]."""
+
+# --------------------------------------------------------------------------------------------------------- entrar
+[[tema]]
+id = "entrar"
+titulo = "Entrar"
+para_que = """Cada persona entra con su usuario y su contraseña. Así, lo que cada una registra queda a su nombre."""
+donde = "Pantalla **Entrar**, al abrir el programa"
+
+[[tema.figura]]
+id = "entrar-formulario"
+pantalla = "/login"
+sesion = "ninguna"
+acciones = [
+  { escribir = "{usuario_cajero}", en = "#usuario" },
+  { escribir = "{clave_cajero}", en = "#clave" },
+]
+contexto = [".ingreso-cabeza"]
+margen = [24, 96, 24, 24]     # a la derecha, lugar para la tecla Enter junto al botón
+leyenda = "La pantalla **Entrar** con el usuario y la contraseña escritos."
+
+[[tema.figura.marca]]
+en = "#usuario"
+tipo = "escribir"
+
+[[tema.figura.marca]]
+en = "#clave"
+tipo = "escribir"
+
+[[tema.figura.marca]]
+en = "#form-ingreso button[type=submit]"
+tipo = "clic"
+
+[[tema.figura.marca]]
+en = "#form-ingreso button[type=submit]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+[[tema.bloque]]
+pasos = [
+  "En **Usuario**, escriba su usuario.",
+  "En **Contraseña**, escriba su contraseña.",
+  "Haga clic en **Entrar** o presione la tecla [[Enter]].",
+]
+figura = "entrar-formulario"
+
+[[tema.bloque]]
+texto = """Se abre **Inicio**. Si la cuenta es de cajero y no tiene permiso para ver los informes, se abre **Caja del \
+día**.
+
+El ojo de la derecha de **Contraseña** muestra lo que escribió. Si sale «Las mayúsculas están activadas», presione la \
+tecla [[Bloq Mayús]] antes de escribir. Si sale «Usuario o contraseña incorrectos», escriba otra vez la contraseña."""
+
+[[tema.bloque]]
+consejo = """Para cambiar de turno no hace falta cerrar el programa: use **Cambiar de persona** \
+(sección @[cambiar-de-persona])."""
+
+# ----------------------------------------------------------------------------------------------- contraseña olvidada
+[[tema]]
+id = "olvido-la-contrasena"
+titulo = "Si olvidó su contraseña"
+para_que = """Nadie puede ver su contraseña: si la olvida, otra persona con cuenta de administrador le pone una nueva \
+en ((Configuración › Usuarios y permisos)). Si no hay otra, restablézcala en el computador principal."""
+donde = "Pantalla **Entrar**"
+
+# Un poco más de aire (solo en la captura) bajo «¿Olvidó su contraseña?», para que el puntero del paso 1, que cuelga
+# debajo del enlace, no tape el texto que sigue; y entre el campo y el botón, para que sus recuadros no se toquen. Con
+# ese aire el botón llega al borde de abajo de la ventana: la página se corre 60 px hacia arriba para que el puntero
+# del paso 3 quede entero.
+[[tema.figura]]
+id = "olvido-usuario"
+pantalla = "/login"
+sesion = "ninguna"
+acciones = [
+  { js = """const s = document.createElement('style'); \
+s.textContent = '.ingreso-olvido-cuerpo{padding-top:30px!important} #restablecer-1 button{margin-top:6px!important}'; \
+document.head.appendChild(s); document.body.style.paddingBottom = '120px';""" },
+  { clic = "#olvido summary" },
+  { escribir = "{usuario_administradora}", en = "#r-usuario" },
+  { js = "window.scrollTo(0, 60);" },
+]
+ocultar = [".ingreso-pie"]        # el pie de la pantalla (versión y copia) quedaría cortado debajo del botón
+margen = [12, 50, 24, 24]          # arriba, sin el filete de encima; a la derecha, lugar para un número
+leyenda = "**¿Olvidó su contraseña?**, abierto y con el usuario escrito."
+
+[[tema.figura.marca]]
+en = "#olvido summary"
+tipo = "clic"
+
+[[tema.figura.marca]]
+en = "#r-usuario"
+tipo = "escribir"
+
+[[tema.figura.marca]]
+en = "#restablecer-1 button"
+tipo = "clic"
+
+[[tema.figura]]
+id = "olvido-codigo"
+pantalla = "/login"
+sesion = "ninguna"
+acciones = [
+  { clic = "#olvido summary" },
+  { escribir = "{usuario_administradora}", en = "#r-usuario" },
+  { clic = "#restablecer-1 button" },
+  { esperar = "#r-codigo" },
+  { escribir = "{codigo}", en = "#r-codigo" },
+  { escribir = "una frase nueva", en = "#r-nueva" },
+  { escribir = "una frase nueva", en = "#r-nueva2" },
+]
+contexto = ["#restablecer-2 > p"]
+ocultar = [".ingreso-pie"]
+margen = [24, 50, 24, 24]
+leyenda = "El código y la contraseña nueva, listos para guardar."
+
+[[tema.figura.marca]]
+en = "#r-codigo"
+tipo = "escribir"
+numero = 5
+
+[[tema.figura.marca]]
+en = "#r-nueva"
+tipo = "escribir"
+numero = 6
+
+[[tema.figura.marca]]
+en = "#r-nueva2"
+tipo = "escribir"
+numero = 6
+
+[[tema.figura.marca]]
+en = "#restablecer-2 button[type=submit]"
+tipo = "clic"
+numero = 7
+
+[[tema.bloque]]
+pasos = [
+  "En **Entrar**, haga clic en **¿Olvidó su contraseña?**",
+  "En **Usuario**, escriba su usuario.",
+  "Haga clic en **Restablecer desde este computador**. Se abre una carpeta con un archivo.",
+]
+figura = "olvido-usuario"
+
+[[tema.bloque]]
+pasos = [
+  "Abra el archivo de esa carpeta: trae un código de 6 cifras.",
+  "En **Código de 6 cifras**, escriba el código.",
+  "Escriba la contraseña nueva en **Contraseña nueva** y otra vez en **Repítala**.",
+  "Haga clic en **Guardar la contraseña nueva**.",
+]
+figura = "olvido-codigo"
+
+[[tema.bloque]]
+texto = """Sale «Listo. Ya puede entrar con la contraseña nueva». Escríbala en **Contraseña** y haga clic en \
+**Entrar**. El código sirve una sola vez, durante 10 minutos: si se venció, haga clic en **Pedir otro código** y otra \
+vez en **Restablecer desde este computador**."""
+
+# ------------------------------------------------------------------------------------------------ cambiar de persona
+[[tema]]
+id = "cambiar-de-persona"
+titulo = "Cambiar de persona sin cerrar el programa"
+para_que = """Al cambiar de turno, quien va a trabajar entra con su usuario sin cerrar el programa. Lo registrado \
+antes queda a nombre de quien lo hizo."""
+donde = "Su nombre, arriba a la derecha, en cualquier pantalla"
+
+# El menú de la persona, abierto. Sin la fecha ni el negocio de la barra (quedarían cortados) y con el fondo blanco.
+[[tema.figura]]
+id = "menu-persona"
+pantalla = "/ayuda"
+acciones = [
+  { js = """const s = document.createElement('style'); s.textContent = '.pagina{background:#fff!important}'; \
+document.head.appendChild(s);""" },
+  { clic = ".superior-usuario" },
+  { esperar = "#menu-usuario .menu-opcion" },
+]
+recorte = "#menu-usuario"
+margen = [10, 14, 16, 56]
+ocultar = [".pagina-interior", ".superior-negocio", ".superior-fecha", ".superior-datos .sep"]
+leyenda = "El menú de su nombre, abierto."
+
+[[tema.figura.marca]]
+en = ".superior-usuario"
+tipo = "clic"
+
+[[tema.figura.marca]]
+en = "#menu-usuario .menu-opcion >> Cambiar de persona"
+tipo = "clic"
+
+[[tema.figura]]
+id = "cambiar-persona"
+pantalla = "/ayuda"
+acciones = [
+  { clic = ".superior-usuario" },
+  { clic = "#menu-usuario .menu-opcion >> Cambiar de persona" },
+  { esperar = "#dlg-persona-usuario" },
+  { escribir = "{usuario_cajero}", en = "#dlg-persona-usuario" },
+  { escribir = "{clave_cajero}", en = "#dlg-persona-clave" },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=dlg-persona-titulo]"
+margen = [14, 52, 20, 24]
+leyenda = "El cuadro **Cambiar de persona**, con el usuario y la contraseña de quien va a trabajar."
+
+[[tema.figura.marca]]
+en = "#dlg-persona-usuario"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#dlg-persona-clave"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]"
+tipo = "clic"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-persona-titulo] [data-principal]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en su nombre, arriba a la derecha.",
+  "Haga clic en **Cambiar de persona**.",
+]
+figura = "menu-persona"
+
+[[tema.bloque]]
+pasos = [
+  "Quien va a trabajar escribe su **Usuario** y su **Contraseña**.",
+  "Haga clic en **Entrar** o presione la tecla [[Enter]].",
+]
+figura = "cambiar-persona"
+
+[[tema.bloque]]
+texto = """Se abre otra vez la misma pantalla, ahora a nombre de quien entró. Si esa persona no puede ver esa \
+pantalla, se abre la primera que ve al entrar."""
+
+# --------------------------------------------------------------------------------------------- cambiar su contraseña
+[[tema]]
+id = "cambiar-su-contrasena"
+titulo = "Cambiar su contraseña"
+para_que = "Cámbiela cuando quiera, por ejemplo si cree que otra persona la conoce."
+donde = "Su nombre, arriba a la derecha, y luego **Mi contraseña**"
+
+[[tema.figura]]
+id = "mi-contrasena"
+pantalla = "/ayuda"
+acciones = [
+  { clic = ".superior-usuario" },
+  { clic = "#menu-usuario .menu-opcion >> Mi contraseña" },
+  { esperar = "#dlg-miclave-actual" },
+  { escribir = "{clave}", en = "#dlg-miclave-actual" },
+  { escribir = "una frase nueva", en = "#dlg-miclave-nueva" },
+  { escribir = "una frase nueva", en = "#dlg-miclave-repetir" },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=dlg-miclave-titulo]"
+margen = [14, 52, 20, 24]
+leyenda = "El cuadro **Mi contraseña**, listo para cambiarla."
+
+[[tema.figura.marca]]
+en = "#dlg-miclave-actual"
+tipo = "escribir"
+
+[[tema.figura.marca]]
+en = "#dlg-miclave-nueva"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#dlg-miclave-repetir"
+tipo = "escribir"
+numero = 3
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-miclave-titulo] [data-principal]"
+tipo = "clic"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-miclave-titulo] [data-principal]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+[[tema.bloque]]
+pasos = ["Haga clic en su nombre, arriba a la derecha, y luego en **Mi contraseña**."]
+
+[[tema.bloque]]
+pasos = [
+  "En **Contraseña actual**, escriba la que usa hoy.",
+  "Escriba la nueva en **Contraseña nueva** y otra vez en **Repita la contraseña nueva**.",
+  "Haga clic en **Cambiar la contraseña** o presione la tecla [[Enter]].",
+]
+figura = "mi-contrasena"
+
+[[tema.bloque]]
+texto = """Sale el aviso «Contraseña cambiada». La próxima vez, entre con la nueva.
+
+La contraseña nueva lleva al menos 8 caracteres si la cuenta es de administrador y 6 si es de cajero. La casilla \
+**Mostrar la contraseña** deja ver lo escrito. Si tiene el programa abierto en otro computador, allá tendrá que entrar \
+otra vez."""
+
+# ------------------------------------------------------------------------------------------------------------- salir
+[[tema]]
+id = "salir"
+titulo = "Salir y volver a entrar"
+para_que = """Salga cuando deje el computador: así nadie registra a su nombre. Si el programa le pide la contraseña \
+otra vez, escríbala y siga donde estaba."""
+donde = "Su nombre, arriba a la derecha"
+
+# «Su sesión terminó»: se cierra la sesión en el programa y se busca algo, como si hubieran pasado las horas
+[[tema.figura]]
+id = "sesion-termino"
+pantalla = "/movimientos"
+acciones = [
+  { js = "fetch('/salir', {method: 'POST', redirect: 'manual'});" },
+  { pausa = 0.8 },
+  { tecla = "Ctrl+B" },
+  { escribir = "Altamira" },
+  { esperar = "#dlg-sesion-clave", segundos = 15 },
+  { escribir = "{clave}", en = "#dlg-sesion-clave" },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=dlg-sesion-titulo]"
+margen = [14, 52, 36, 24]         # abajo, lugar para el número del botón (a su izquierda está «Cancelar»)
+leyenda = "El cuadro **Su sesión terminó**, con la contraseña escrita."
+
+[[tema.figura.marca]]
+en = "#dlg-sesion-clave"
+tipo = "escribir"
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-sesion-titulo] [data-principal]"
+tipo = "clic"
+lado = "abajo"
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-sesion-titulo] [data-principal]"
+tipo = "tecla"
+tecla = "Enter"
+numero = 0
+
+[[tema.bloque]]
+pasos = ["Haga clic en su nombre, arriba a la derecha, y luego en **Salir**."]
+
+[[tema.bloque]]
+texto = "Se abre **Entrar**. Para seguir trabajando, cualquier persona entra con su usuario (sección @[entrar])."
+
+[[tema.bloque]]
+subtitulo = "Si el programa le pide la contraseña otra vez"
+
+[[tema.bloque]]
+texto = """A las 14 horas de haber entrado, el programa pide otra vez la contraseña en el cuadro **Su sesión terminó**. Lo que \
+tenía en la pantalla no se pierde."""
+
+[[tema.bloque]]
+pasos = [
+  "En **Contraseña**, escriba su contraseña.",
+  "Haga clic en **Seguir trabajando** o presione la tecla [[Enter]].",
+]
+figura = "sesion-termino"
+
+[[tema.bloque]]
+texto = """Sigue donde estaba. Si va a trabajar otra persona, haga clic en **Otro usuario**: se abre **Entrar**."""

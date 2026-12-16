@@ -1,0 +1,23 @@
+{#- Ayuda · Buscar en todo el programa (el buscador de la barra de arriba). Texto del tema (bloque «tema»).
+    «Ver los N movimientos» solo para quien puede ver Movimientos (tests/test_buscar.py). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>El buscador de la barra de arriba encuentra guías (las registradas y las de los reportes de Certipostal), clientes
+  y movimientos, desde cualquier pantalla.</p>
+<ol>
+  <li>Presione {{ tecla('Ctrl+B') }} o haga clic en el buscador.</li>
+  <li>Escriba parte del número de la guía, el nombre del cliente o el concepto del movimiento. No hace falta escribirlo
+    completo ni con tildes.</li>
+  <li>Muévase por los resultados con las flechas {{ tecla('↓') }} y {{ tecla('↑') }} y presione {{ tecla('Enter') }}
+    para abrir el que está marcado.</li>
+</ol>
+<p>Con {{ tecla('Esc') }} se cierra la lista; si la presiona otra vez, borra lo escrito, y otra vez más vuelve a donde
+  estaba.
+  {%- if permisos and permisos.movimientos %} Para ver todos los movimientos que tienen esas palabras, haga clic al final
+  de la lista en «Ver los N movimientos» (si es uno solo, «Ver el movimiento en Movimientos»): se abren en
+  {{ ir('/movimientos', 'Movimientos') }}.{% endif %}</p>
+<p class="nota">Fuera de la caja, la pistola también busca: si no está escribiendo en un campo, pase la pistola por la
+  guía. Si una guía no aparece, puede que no se haya registrado en la caja ni esté en un reporte de Certipostal; revise
+  el número en el papel de la guía.</p>
+{%- endblock -%}

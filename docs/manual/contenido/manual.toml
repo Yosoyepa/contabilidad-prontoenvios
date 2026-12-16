@@ -1,0 +1,41 @@
+# Manual de uso: datos de la portada, partes del manual y qué va en la muestra.
+# El esquema completo, con ejemplos, está en ../LEEME.md. Cada capítulo va en su propio archivo .toml de esta carpeta,
+# con el número de capítulo del PLAN (orden = …): las partes y los capítulos son los de PLAN.md, apartado 3.2.
+
+titulo = "Manual de uso"
+producto = "Contabilidad de la oficina"
+# El nombre del negocio va como texto aparte, nunca junto al logo de EU Logística del Sur.
+negocio = "Prontoenvíos"
+negocio_detalle = ["Correo certificado · Punto Certipostal", "Pasto, Nariño"]
+lead = "Las tareas de cada día, paso a paso, con las pantallas del programa."
+# version: si no se escribe, sale la del programa (app/__init__.py)
+
+# Las partes van en este orden. «inicio» son los preliminares: sin número ni portadilla.
+[[parte]]
+clave = "inicio"
+titulo = "Antes de empezar"
+portadilla = false
+
+[[parte]]
+clave = "dia-a-dia"
+titulo = "El día a día"
+resumen = """Lo que se hace todos los días: abrir el programa y entrar, moverse por sus pantallas, registrar en la \
+caja, buscar una guía, cobrar los créditos y atender a los clientes."""
+
+[[parte]]
+clave = "administracion"
+titulo = "Administración"
+resumen = """Lo que hace la administradora: revisar el día y el mes, cuadrar Nequi y el banco, cerrar el mes, \
+preparar el programa y guardar las copias de seguridad."""
+
+[[parte]]
+clave = "consulta"
+titulo = "Consulta"
+resumen = "La pistola y el escáner, las teclas rápidas, los problemas frecuentes y el glosario."
+
+# La muestra (generar.py --muestra): capítulos o temas, por su clave o id. Lo escrito antes del reparto (PLAN.md, 6.1);
+# el 7 de diciembre de 2026 da 22 páginas sin avisos. Los redactores no cambian este archivo: lo junta el Taller.
+[muestra]
+incluye = ["preliminares", "abrir-y-entrar", "conocer-la-pantalla", "buscar", "primera-vez", "teclas-rapidas",
+           "problemas-frecuentes"]
+sin_portadilla = ["administracion", "consulta"]

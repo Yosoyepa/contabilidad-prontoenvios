@@ -1,0 +1,26 @@
+{#- Ayuda · Cerrar la caja. Texto del tema (bloque «tema»). Aquí va el conteo billete por billete, «Falta contar» y,
+    para la administradora, «Reabrir y cerrar de nuevo». -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Al terminar el día se cuenta el efectivo. El programa lo compara con lo que debe haber según lo registrado y deja la
+  caja cerrada: ya no recibe ventas ni cambios.</p>
+<ol>
+  <li>Revise que estén todas las ventas, los gastos y las entregas del día.</li>
+  <li>Haga clic en «Cerrar caja», arriba a la derecha.</li>
+  <li>Escriba cuántos billetes y monedas hay de cada uno; {{ tecla('Enter') }} pasa al siguiente. Abajo, «Falta
+    contar» dice cuánto falta para llegar a «Debe haber en caja»: si ya contó todo, eso es lo que falta. Cuando llega,
+    dice «Cuadra con lo registrado»; si pasa, dice cuánto sobra.</li>
+  <li>Si entrega plata al cerrar, escriba cuánto en «Se entrega al cerrar» y elija a quién: a la propietaria en
+    efectivo o como consignación a una cuenta.</li>
+  <li>Si hay diferencia, explíquela en «Observaciones».</li>
+  <li>Haga clic en «Cerrar caja», o en «Cerrar e imprimir» si quiere el papel del cierre.</li>
+</ol>
+<p class="nota">Lo que queda en la caja es la base de mañana. Si la diferencia no tiene explicación, vea
+  {{ enlace('no-cuadra', 'Si la caja no cuadra') }}.
+  {%- if es_admin %} Para cambiar algo de un día cerrado, abra ese día y haga clic en «Más», arriba a la derecha, y
+  luego en «Reabrir la caja» (en una pantalla ancha, «Reabrir la caja» está a la vista). Si un día cerrado cambió
+  después del cierre, la banda de arriba dice cuánto debía haber y cuánto debe haber ahora, y ofrece «Reabrir y cerrar
+  de nuevo». Con «Copiar sola» encendida, al cerrar la caja se saca una copia de seguridad.
+  {%- else %} Para cambiar algo de un día cerrado, pídaselo a la administradora.{% endif %}</p>
+{%- endblock -%}

@@ -1,0 +1,177 @@
+{
+ "id": "13-usuarios",
+ "pantalla": "/configuracion/usuarios",
+ "url_final": "/configuracion/usuarios",
+ "titulo_pagina": "Usuarios y permisos · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:12",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 432,
+  "y": 351,
+  "w": 914,
+  "h": 282
+ },
+ "png": "13-usuarios.png",
+ "png_px": [
+  1828,
+  564
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".cfg-permisos",
+   "en_plantilla": ".cfg-permisos",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 6,
+   "lado": null,
+   "caja": {
+    "x": 65,
+    "y": 113,
+    "w": 828,
+    "h": 148
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   65,
+   19,
+   195.5,
+   20,
+   16
+  ],
+  [
+   272.5,
+   22,
+   411.4,
+   16,
+   13
+  ],
+  [
+   65,
+   58,
+   653.3,
+   18,
+   14
+  ],
+  [
+   65,
+   78,
+   340.8,
+   18,
+   14
+  ],
+  [
+   93,
+   127,
+   123.3,
+   18,
+   14
+  ],
+  [
+   93,
+   149,
+   319.1,
+   16,
+   13
+  ],
+  [
+   523,
+   127,
+   100.9,
+   18,
+   14
+  ],
+  [
+   523,
+   149,
+   257.9,
+   16,
+   13
+  ],
+  [
+   93,
+   192,
+   174.2,
+   18,
+   14
+  ],
+  [
+   93,
+   214,
+   363.9,
+   16,
+   13
+  ],
+  [
+   93,
+   232,
+   93.8,
+   16,
+   13
+  ],
+  [
+   523,
+   192,
+   117.3,
+   18,
+   14
+  ],
+  [
+   523,
+   214,
+   357.3,
+   16,
+   13
+  ],
+  [
+   523,
+   232,
+   322.5,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   65,
+   128,
+   16,
+   16
+  ],
+  [
+   495,
+   128,
+   16,
+   16
+  ],
+  [
+   65,
+   193,
+   16,
+   16
+  ],
+  [
+   495,
+   193,
+   16,
+   16
+  ]
+ ]
+}

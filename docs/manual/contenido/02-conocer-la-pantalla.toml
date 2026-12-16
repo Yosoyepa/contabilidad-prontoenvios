@@ -1,0 +1,360 @@
+# Capítulo 2 (PLAN.md, 5): el marco de todas las pantallas, la ayuda de cada pantalla y los avisos y preguntas del
+# programa. El buscador está en el capítulo 4 (04-buscar-guia.toml).
+clave = "conocer-la-pantalla"
+parte = "dia-a-dia"
+titulo = "Conocer la pantalla"
+orden = 2
+quien = "El cajero y la administradora"
+resumen = """El menú, la barra de arriba, la ayuda de cada pantalla, los avisos y preguntas del programa, y cómo imprimir \
+o guardar en PDF."""
+
+# ------------------------------------------------------------------------------------------------- partes de la pantalla
+[[tema]]
+id = "partes-de-la-pantalla"
+titulo = "Reconocer las partes de la pantalla"
+para_que = """Todas las pantallas tienen el mismo marco: el menú a la izquierda y la barra de arriba. El título de cada \
+pantalla es el mismo nombre del menú."""
+donde = "Cualquier pantalla"
+
+# El menú sin el logo (el logo no se muestra achicado: va entero en la portada). La pantalla de atrás, en blanco, para
+# que los números de la derecha queden sobre fondo limpio. Los grupos van pegados uno al otro: solo el número, junto al
+# nombre de cada grupo, sin recuadro (cuatro recuadros pegados se leerían como uno).
+[[tema.figura]]
+id = "menu-lateral"
+pantalla = "/movimientos"
+acciones = [
+  { js = """const s = document.createElement('style'); s.textContent = '.pagina{background:#fff!important}'; \
+document.head.appendChild(s);""" },
+]
+ocultar = [".pagina-interior"]
+recorte = ".lateral-nav"
+margen = [14, 46, 0, 0]
+leyenda = "El menú de la izquierda."
+
+[[tema.figura.marca]]
+en = "#menu-grupo-1, .lateral-nav ul[aria-labelledby=menu-grupo-1]"
+tipo = "zona"
+todos = true
+numero = 1
+lado = "derecha"
+recuadro = false
+
+[[tema.figura.marca]]
+en = "#menu-grupo-2, .lateral-nav ul[aria-labelledby=menu-grupo-2]"
+tipo = "zona"
+todos = true
+numero = 2
+lado = "derecha"
+recuadro = false
+
+[[tema.figura.marca]]
+en = "#menu-grupo-3, .lateral-nav ul[aria-labelledby=menu-grupo-3]"
+tipo = "zona"
+todos = true
+numero = 3
+lado = "derecha"
+recuadro = false
+
+[[tema.figura.marca]]
+en = ".lateral-pie"
+tipo = "zona"
+numero = 4
+lado = "derecha"
+recuadro = false
+
+# El buscador y el título de la pantalla con su botón de ayuda (el contenido de la pantalla no se muestra)
+[[tema.figura]]
+id = "barra-buscar"
+pantalla = "/movimientos"
+ocultar = [".pagina-interior > .pagina-cuerpo", ".encabezado-acciones"]
+recorte = ".buscador"
+margen = [6, 46, 8, 20]
+leyenda = "El buscador y el título de la pantalla."
+
+[[tema.figura.marca]]
+en = ".buscador"
+tipo = "zona"
+numero = 5
+
+[[tema.figura.marca]]
+en = ".encabezado-titulo"
+tipo = "zona"
+numero = 6
+
+# La otra mitad de la barra: la oficina, la fecha y su nombre. Los números van debajo (arriba no hay lugar).
+[[tema.figura]]
+id = "barra-datos"
+pantalla = "/movimientos"
+acciones = [
+  { js = """const s = document.createElement('style'); s.textContent = '.pagina{background:#fff!important}'; \
+document.head.appendChild(s);""" },
+]
+ocultar = [".pagina-interior"]
+recorte = ".superior-datos"
+margen = [6, 22, 40, 22]
+leyenda = "La oficina, la fecha de hoy y su nombre, en la barra de arriba."
+
+[[tema.figura.marca]]
+en = ".superior-negocio, .superior-fecha"
+tipo = "zona"
+todos = true
+numero = 7
+lado = "abajo"
+
+[[tema.figura.marca]]
+en = ".superior-usuario"
+tipo = "zona"
+numero = 8
+lado = "abajo"
+
+[[tema.bloque]]
+subtitulo = "El menú"
+
+[[tema.bloque]]
+figura = "menu-lateral"
+zonas = [
+  { numero = 1, nombre = "Operación.", texto = """Lo de todos los días: **Inicio**, **Caja del día**, **Buscar guía** \
+y **Cartera**. El número junto a **Inicio** dice cuántos pendientes hay.""" },
+  { numero = 2, nombre = "Libros.", texto = """Para revisar lo registrado: **Movimientos**, **Bancos y Nequi**, \
+**Clientes** e **Informes**.""" },
+  { numero = 3, nombre = "Administración.", texto = "Las pantallas **Importar Excel**, **Configuración** y **Ayuda**." },
+  { numero = 4, nombre = "La copia de seguridad.", texto = "Cuándo se hizo la última y la versión del programa." },
+]
+
+[[tema.bloque]]
+texto = """Lo que ve el cajero lo decide la administradora en ((Configuración › Usuarios y permisos)). **Importar \
+Excel** solo lo ve la administradora."""
+
+[[tema.bloque]]
+subtitulo = "La barra de arriba"
+
+[[tema.bloque]]
+figura = "barra-buscar"
+zonas = [
+  { numero = 5, nombre = "El buscador.", texto = """Encuentra guías, clientes y movimientos desde cualquier pantalla \
+(sección @[buscar]).""" },
+  { numero = 6, nombre = "El título de la pantalla.", texto = """Junto a él, el botón de ayuda (?) abre la ayuda de esa \
+pantalla (sección @[ayuda-de-la-pantalla]).""" },
+]
+
+[[tema.bloque]]
+figura = "barra-datos"
+zonas = [
+  { numero = 7, nombre = "La oficina y la fecha de hoy.", texto = "" },
+  { numero = 8, nombre = "Su nombre.", texto = """Abre **Mi contraseña**, **Cambiar de persona** y **Salir** \
+(capítulo @[abrir-y-entrar]).""" },
+]
+
+# ---------------------------------------------------------------------------------------------------- la ayuda
+[[tema]]
+id = "ayuda-de-la-pantalla"
+titulo = "Abrir la ayuda de la pantalla"
+para_que = """Cada pantalla tiene su ayuda: lo que se hace en ella, en corto, y sus teclas. Se lee sin dejar lo que \
+está haciendo."""
+donde = "Cualquier pantalla, junto al título"
+
+# Solo el título y el botón de ayuda (del marco común de las pantallas); el cuerpo de la pantalla y la barra de arriba
+# no se muestran. El número va arriba del botón: a la izquierda está el título, a la derecha la tecla y abajo el puntero.
+[[tema.figura]]
+id = "ayuda-boton"
+pantalla = "/movimientos"
+ocultar = [".pagina-interior > .pagina-cuerpo", ".encabezado-acciones", ".superior"]
+recorte = ".encabezado-titulo"
+margen = [40, 96, 34, 14]
+leyenda = "El botón de ayuda (?), junto al título de la pantalla."
+
+[[tema.figura.marca]]
+en = ".btn-ayuda"
+tipo = "clic"
+punta = [0.84, 0.82]              # un botón sin texto: la punta abajo a la derecha, para que no tape el signo
+lado = "arriba"
+
+[[tema.figura.marca]]
+en = ".btn-ayuda"
+tipo = "tecla"
+tecla = "F1"
+numero = 0
+
+# La cabeza del panel de ayuda y su buscador (el texto de cada tema es de la fase B y no se muestra). El panel va
+# pegado a la esquina de la ventana, y ahí no hay lugar para el número ni para la tecla: solo en la captura, se baja
+# 40 px y se corre 64 px a la izquierda, más angosto (440 px, como en una pantalla chica) y sin sombra. La pantalla de
+# atrás no se muestra: queda el fondo del programa.
+[[tema.figura]]
+id = "ayuda-panel"
+pantalla = "/movimientos"
+acciones = [
+  { clic = ".btn-ayuda" },
+  { esperar = ".panel-lateral iframe" },
+  { pausa = 1.2 },
+  { js = """const s = document.createElement('style'); s.textContent = \
+'.panel-lateral{top:40px!important;right:64px!important;width:440px!important;box-shadow:none!important}'; \
+document.head.appendChild(s);""" },
+  { pausa = 0.6 },
+]
+ocultar = [".pagina", ".lateral", ".superior"]
+recorte = ".panel-lateral-cabeza"
+margen = [40, 64, 64, 16]
+leyenda = "La parte de arriba del panel de ayuda."
+
+[[tema.figura.marca]]
+en = ".panel-lateral-cabeza button[aria-label='Cerrar la ayuda']"
+tipo = "clic"
+punta = [0.82, 0.8]               # un botón sin texto: la punta abajo a la derecha, para que no tape la X
+lado = "arriba"
+
+[[tema.figura.marca]]
+en = ".panel-lateral-cabeza button[aria-label='Cerrar la ayuda']"
+tipo = "tecla"
+tecla = "Esc"
+numero = 0
+
+[[tema.bloque]]
+pasos = ["Haga clic en el botón de ayuda (?), junto al título de la pantalla, o presione la tecla [[F1]]."]
+figura = "ayuda-boton"
+
+[[tema.bloque]]
+texto = """Se abre el panel de ayuda a la derecha, con el tema de esa pantalla. Con el panel abierto puede seguir \
+escribiendo en la pantalla. En **Caja del día**, [[F1]] es de la caja: use el botón de ayuda (?)."""
+
+[[tema.bloque]]
+pasos = ["Para cerrar el panel, haga clic en la X o presione la tecla [[Esc]]."]
+figura = "ayuda-panel"
+
+[[tema.bloque]]
+texto = """En el panel, **Otros temas** lleva a los demás temas y **Ver toda la ayuda** abre la pantalla **Ayuda**, con \
+todos los temas y un buscador. Ahí, **Acerca del programa** dice la versión del programa y cuándo se hizo la última \
+copia de seguridad; a la administradora le dice además en qué carpeta están los datos."""
+
+# ---------------------------------------------------------------------------------------------- avisos y preguntas
+[[tema]]
+id = "avisos-y-preguntas"
+titulo = "Atender los avisos y las preguntas del programa"
+para_que = """El programa confirma con un aviso lo que acaba de pasar y pregunta antes de algo que no conviene hacer \
+por equivocación."""
+donde = "Cualquier pantalla"
+
+[[tema.figura]]
+id = "aviso-guardar"
+pantalla = "/ayuda"
+acciones = [{ tecla = "Ctrl+S" }, { esperar = "#avisos .toast" }, { pausa = 0.3 }]
+recorte = "#avisos .toast"
+margen = 16
+# En /ayuda el aviso sube arriba (abajo taparía enlaces): sin la barra de arriba no asoma el «Ctrl+B» del buscador
+ocultar = [".pagina-interior", ".superior"]
+leyenda = "El aviso que sale al presionar [[Ctrl+S]]."
+
+[[tema.figura]]
+id = "pregunta-descartar"
+pantalla = "/ayuda"
+acciones = [
+  { clic = ".superior-usuario" },
+  { clic = "#menu-usuario .menu-opcion >> Mi contraseña" },
+  { esperar = "#dlg-miclave-actual" },
+  { escribir = "frase", en = "#dlg-miclave-actual" },
+  { tecla = "Esc" },
+  { esperar = ".dialogo.confirmacion button >> Seguir escribiendo" },
+  { pausa = 0.3 },
+]
+foco = true
+velo_liso = true
+recorte = ".dialogo.confirmacion"
+margen = 22
+leyenda = "La pregunta que sale al cerrar un cuadro con algo escrito."
+
+# El ícono, la pregunta y lo que pasa si dice que sí: un solo recuadro (el ícono y los textos van en un mismo bloque)
+[[tema.figura.marca]]
+en = ".dialogo.confirmacion .confirmacion-icono"
+tipo = "zona"
+
+# Los dos botones, sin recuadro: así el único marco que se ve en ellos es el anillo del foco del botón que viene
+# marcado (un recuadro en el botón rojo, pegado a ese anillo, haría creer que los dos vienen marcados)
+[[tema.figura.marca]]
+en = ".dialogo.confirmacion [data-principal]"
+tipo = "zona"
+recuadro = false
+
+[[tema.figura.marca]]
+en = ".dialogo.confirmacion button >> Seguir escribiendo"
+tipo = "zona"
+recuadro = false
+
+[[tema.bloque]]
+subtitulo = "Avisos"
+
+[[tema.bloque]]
+texto = """Los avisos salen abajo a la izquierda; si ahí taparían un botón, un campo o una cifra, salen más arriba. Se \
+van solos a los 8 segundos; mientras el mouse está encima, se quedan. Cuando lo que acaba de hacer se puede deshacer, \
+el aviso trae **Deshacer**."""
+
+[[tema.bloque]]
+figura = "aviso-guardar"
+
+[[tema.bloque]]
+subtitulo = "Preguntas antes de algo delicado"
+
+[[tema.bloque]]
+figura = "pregunta-descartar"
+zonas = [
+  { numero = 1, nombre = "La pregunta", texto = "y lo que pasa si dice que sí." },
+  { numero = 2, nombre = "El botón que lo hace.", texto = "" },
+  { numero = 3, nombre = "El botón para no hacerlo.", texto = """En esta pregunta viene marcado: si presiona la tecla \
+[[Enter]] sin mirar, no se descarta nada.""" },
+]
+
+[[tema.bloque]]
+texto = """La tecla [[Esc]] también responde que no. Lea siempre la pregunta antes de responder.
+
+Algunas preguntas traen un campo para escribir el motivo, que queda en el historial; por ejemplo, la de anular un \
+movimiento. Un movimiento anulado no se borra: queda tachado y no suma."""
+
+# ------------------------------------------------------------------------------------------- imprimir o guardar en PDF
+[[tema]]
+id = "imprimir-o-guardar-pdf"
+titulo = "Imprimir o guardar en PDF"
+para_que = """Los documentos del programa (la hoja de la caja, el informe del mes, el estado de cuenta, los recibos y \
+los comprobantes) se ven primero como una hoja, y desde ahí se imprimen o se guardan en PDF."""
+donde = "El botón **Imprimir** de cada pantalla"
+
+# La cabeza de la hoja de la caja de ayer (D2). La hoja carta entera no se leería: solo su parte de arriba.
+[[tema.figura]]
+id = "02-documento"
+pantalla = "/imprimir/caja/{ayer}"
+recorte = ".doc-cabeza"
+ancho = 160                       # letra de 10 px: a escala natural no se leería
+leyenda = "La parte de arriba de la hoja de la caja, como se ve antes de imprimirla."
+
+[[tema.figura]]
+id = "02-imprimir"
+pantalla = "/imprimir/caja/{ayer}"
+recorte = ".doc-barra .fin"
+margen = [12, 56, 30, 40]
+leyenda = "**Imprimir**, arriba a la derecha de la hoja."
+
+# Sin tecla dibujada: el botón ya muestra Ctrl+P y a su derecha está el borde de la ventana
+[[tema.figura.marca]]
+en = ".doc-barra .fin button"
+tipo = "clic"
+numero = 2
+
+[[tema.bloque]]
+pasos = [
+  """En la pantalla, haga clic en **Imprimir** o presione [[Ctrl+P]]. En **Caja del día**, **Imprimir** está en \
+**Más**, arriba a la derecha. Se abre el documento como una hoja.""",
+]
+
+[[tema.bloque]]
+figura = "02-documento"
+
+[[tema.bloque]]
+pasos = [
+  "Revise el documento y haga clic en **Imprimir**, arriba a la derecha, o presione [[Ctrl+P]].",
+  """Se abre el cuadro de impresión. Elija la impresora o, para tener el documento en un archivo, **Guardar como \
+PDF**.""",
+  "En ese cuadro, haga clic en **Imprimir**, o en **Guardar** si eligió **Guardar como PDF**.",
+]
+figura = "02-imprimir"
+
+[[tema.bloque]]
+texto = """Arriba de la hoja, una nota dice el papel: carta para la hoja de la caja, el informe del mes, el estado de \
+cuenta, la relación de entregas y la lista de movimientos; media carta para el recibo de pago y el comprobante de \
+egreso. **Volver**, arriba a la izquierda, regresa a la pantalla de antes."""

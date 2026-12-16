@@ -1,0 +1,70 @@
+{
+ "id": "11-instalar-sin-permiso",
+ "pantalla": "/",
+ "url_final": "/",
+ "titulo_pagina": "Instalar Contabilidad",
+ "fecha": "2026-12-09T20:46:44",
+ "huella": "iee66e39dc7e5d70",
+ "ventana": {
+  "ancho": 760,
+  "alto": 560,
+  "escala": 2
+ },
+ "programa": "instalador",
+ "recorte": {
+  "x": 250,
+  "y": 172,
+  "w": 488,
+  "h": 122
+ },
+ "png": "11-instalar-sin-permiso.png",
+ "png_px": [
+  976,
+  244
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 14,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [],
+ "renglones": [
+  [
+   53,
+   21,
+   269.1,
+   18,
+   14
+  ],
+  [
+   53,
+   43,
+   409.9,
+   18,
+   14
+  ],
+  [
+   53,
+   63,
+   371.5,
+   18,
+   14
+  ],
+  [
+   53,
+   83,
+   261.4,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   23,
+   20,
+   20,
+   20
+  ]
+ ]
+}

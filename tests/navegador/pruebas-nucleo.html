@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>Pruebas del núcleo de interacción (solo para desarrollo)</title>
+<!--
+  SOLO PARA DESARROLLO. Pruebas automáticas de las funciones puras de app.js (dinero, fechas, atajos, pedidos...).
+  El programa no la sirve (no está en /static) y no lleva datos. El servidor de demostración del espacio de trabajo
+  (tools\serve_demo.py) monta esta carpeta en /desarrollo; con él en marcha, ábrala en:
+      http://127.0.0.1:<puerto>/desarrollo/pruebas-nucleo.html
+  La página escribe el resultado en la tabla y en window.__resultado ({total, fallas}); así la lee la prueba de
+  Edge sin ventana (scratchpad\trabajo\interaccion\prueba_nucleo.py). Los diálogos, el teclado y la pistola se prueban
+  en una pantalla real con teclas y ratón de verdad (misma carpeta).
+-->
+<link rel="stylesheet" href="/static/css/sistema.css">
+<script src="/static/js/app.js"></script>
+<style>
+  body { padding: 24px; background: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td, th { border-bottom: 1px solid #ddd; padding: 4px 8px; text-align: left; vertical-align: top; }
+  .mal { color: #b3261e; font-weight: 700; }
+  .bien { color: #1d6b3a; }
+  code { font-family: Consolas, monospace; white-space: pre-wrap; }
+  h1 { font-size: 20px; margin-bottom: 12px; }
+  #resumen { margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<h1>Pruebas del núcleo de interacción</h1>
+<p id="resumen">Corriendo…</p>
+<table><thead><tr><th>Prueba</th><th>Esperado</th><th>Obtenido</th></tr></thead><tbody id="filas"></tbody></table>
+<script>
+(async function () {
+  'use strict';
+  const NB = String.fromCharCode(0xA0), MENOS = String.fromCharCode(0x2212);
+  const filas = document.getElementById('filas');
+  const resultado = { total: 0, fallas: [] };
+  const ver = v => (typeof v === 'string' ? JSON.stringify(v) : JSON.stringify(v));
+  function igual(nombre, obtenido, esperado) {
+    resultado.total += 1;
+    const ok = JSON.stringify(obtenido) === JSON.stringify(esperado);
+    if (!ok) resultado.fallas.push({ nombre, esperado, obtenido });
+    const tr = document.createElement('tr');
+    const td = t => { const c = document.createElement('td'); const k = document.createElement('code'); k.textContent = t; c.appendChild(k); return c; };
+    tr.append(td(nombre), td(ver(esperado)), td(ver(obtenido)));
+    tr.className = ok ? 'bien' : 'mal';
+    filas.appendChild(tr);
+  }
+  const cierto = (nombre, v) => igual(nombre, !!v, true);
+
+  // ---------------------------------------------------------------- dinero
+  igual('pesos(1234567)', pesos(1234567), '$' + NB + '1.234.567');
+  igual('pesos(-19000)', pesos(-19000), MENOS + NB + '$' + NB + '19.000');
+  igual('pesos(0)', pesos(0), '$' + NB + '0');
+  igual('pesos(null)', pesos(null), '');
+  igual('pesos(undefined)', pesos(undefined), '');
+  igual('pesos("12.700")', pesos('12.700'), '$' + NB + '12.700');
+  igual('pesos(999)', pesos(999), '$' + NB + '999');
+  igual('pesos(12.6) redondea', pesos(12.6), '$' + NB + '13');
+  igual('numero(1234)', numero(1234), '1.234');
+  igual('numero(-5)', numero(-5), MENOS + '5');
+  igual('numero(null)', numero(null), '');
+  igual('numero(1000000)', numero(1000000), '1.000.000');
+  const casos = [
+    ['12.700', 12700], ['12700', 12700], ['$ 12.700', 12700], ['$12.700', 12700], ['12.700,50', 12700],
+    ['1.234.567,00', 1234567], ['-5.000', -5000], [MENOS + ' $ 5.000', -5000], ['(5.000)', -5000], ['12,700', 12700],
+    ['1,234,567.89', 1234567], ['1.234.567', 1234567], ['0', 0], ['', 0], ['abc', 0], ['  15 000 ', 15000],
+    ['COP 15.000', 15000], ['15.000,', 15000], ['15.', 15], ['007', 7],
+  ];
+  for (const [t, v] of casos) igual('aEntero(' + JSON.stringify(t) + ')', aEntero(t, { avisar: false }), v);
+  igual('aEntero(12.6)', aEntero(12.6), 13);
+  igual('aEntero(NaN)', aEntero(NaN), 0);
+  igual('[«1», «2»].map(aEntero)', ['1', '2.000'].map(aEntero), [1, 2000]);
+  const c1 = leerPesos('12.700,50');
+  igual('leerPesos centavos: valor', c1.valor, 12700);
+  igual('leerPesos centavos: aviso', c1.aviso, 'Se ignoraron los centavos: el valor queda en $' + NB + '12.700.');
+  igual('leerPesos 1.234.567,00 sin aviso', leerPesos('1.234.567,00').aviso, '');
+  igual('leerPesos puntos raros', leerPesos('1.23.456').aviso, 'Revise los puntos del valor: se entendió $' + NB + '123.456.');
+  igual('leerPesos letras', leerPesos('12a').valor, null);
+  igual('leerPesos letras: aviso', leerPesos('12a').aviso, 'Escriba el valor solo con números, por ejemplo 12.000.');
+  igual('leerPesos 1e5', leerPesos('1e5').valor, null);
+  igual('leerPesos demasiado grande', leerPesos('99999999999999').aviso, 'El valor es demasiado grande. Revise que esté bien escrito.');
+  igual('leerPesos vacío', leerPesos('  ').vacio, true);
+  igual('plural(1)', plural(1, 'guía', 'guías'), '1 guía');
+  igual('plural(3)', plural(3, 'guía', 'guías'), '3 guías');
+  igual('plural(0)', plural(0, 'guía', 'guías'), '0 guías');
+  igual('plural(1234)', plural(1234, 'guía', 'guías'), '1.234 guías');
+  igual('plural sin número', plural(2, 'crédito', 'créditos', false), 'créditos');
+  igual('_dineroEscrito 1234567', _dineroEscrito('1234567', false).texto, '1.234.567');
+  igual('_dineroEscrito 12,5', _dineroEscrito('12,5', false), { texto: '12,5', valor: 12 });
+  igual('_dineroEscrito negativo', _dineroEscrito('-5000', true), { texto: '-5.000', valor: -5000 });
+  igual('_dineroEscrito sin negativos', _dineroEscrito('-5000', false), { texto: '5.000', valor: 5000 });
+  igual('_dineroEscrito vacío', _dineroEscrito('', false), { texto: '', valor: null });
+  igual('_dineroEscrito ceros', _dineroEscrito('000123', false).texto, '123');
+
+  // ---------------------------------------------------------------- fechas
+  const d = new Date();
+  const hoyLocal = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  igual('hoyISO() es la fecha local', hoyISO(), hoyLocal);
+  igual('sumarDias -1', sumarDias('2025-05-28', -1), '2025-05-27');
+  igual('sumarDias bisiesto', sumarDias('2024-02-28', 1), '2024-02-29');
+  igual('sumarDias fin de año', sumarDias('2025-12-31', 1), '2026-01-01');
+  igual('sumarDias fecha imposible', sumarDias('2025-02-30', 1), '');
+  igual('fechaCorta', fechaCorta('2025-05-28'), '28/05/2025');
+  igual('fechaCorta con hora', fechaCorta('2025-05-28 14:00:00'), '28/05/2025');
+  igual('fechaCorta año 0025', fechaCorta('0025-05-28'), '28/05/0025');
+  igual('fechaLarga', fechaLarga('2025-05-28'), 'miércoles 28 de mayo de 2025');
+  igual('fechaTitulo', fechaTitulo('2025-08-26'), 'Martes 26 de agosto de 2025');
+  igual('marcaTiempo tarde', marcaTiempo('2026-12-06 14:04:33'), '6 dic 2026, 2:04' + NB + 'p.' + NB + 'm.');
+  igual('marcaTiempo medianoche', marcaTiempo('2026-12-06 00:05:00'), '6 dic 2026, 12:05' + NB + 'a.' + NB + 'm.');
+  igual('marcaTiempo mediodía', marcaTiempo('2026-12-06 12:00:00'), '6 dic 2026, 12:00' + NB + 'p.' + NB + 'm.');
+  igual('marcaTiempo sin hora', marcaTiempo('2026-12-06'), '6 dic 2026');
+  igual('nombreMes(5)', nombreMes(5), 'mayo');
+  igual('leerFecha 28/05/2025', leerFecha('28/05/2025'), '2025-05-28');
+  igual('leerFecha 28-5-25', leerFecha('28-5-25'), '2025-05-28');
+  igual('leerFecha 280525', leerFecha('280525'), '2025-05-28');
+  igual('leerFecha 28052025', leerFecha('28052025'), '2025-05-28');
+  igual('leerFecha ISO', leerFecha('2025-05-28'), '2025-05-28');
+  igual('leerFecha 31/02/2025', leerFecha('31/02/2025'), '');
+  igual('fechaRazonable 2025-05-28', fechaRazonable('2025-05-28'), true);
+  igual('fechaRazonable 0025-05-28', fechaRazonable('0025-05-28'), false);
+  igual('fechaRazonable 1999-12-31', fechaRazonable('1999-12-31'), false);
+  igual('fechaRazonable 2000-01-01', fechaRazonable('2000-01-01'), true);
+  const unAnio = new Date(); unAnio.setFullYear(unAnio.getFullYear() + 1);
+  const isoUnAnio = unAnio.getFullYear() + '-' + String(unAnio.getMonth() + 1).padStart(2, '0') + '-' + String(unAnio.getDate()).padStart(2, '0');
+  igual('fechaRazonable un año adelante', fechaRazonable(isoUnAnio), true);
+  igual('fechaRazonable un año y un día', fechaRazonable(sumarDias(isoUnAnio, 1)), false);
+  igual('fechaRazonable 2025-02-30', fechaRazonable('2025-02-30'), false);
+  igual('revisarFecha 0025', revisarFecha('0025-05-28'), 'Revise el año de la fecha: 28/05/0025');
+  igual('revisarFecha vacía', revisarFecha(''), 'Escriba la fecha.');
+  igual('revisarFecha buena', revisarFecha('2025-05-28'), '');
+  let avisoDia = null;
+  const quitar = cambioDeDia((hoy, antes) => { avisoDia = [hoy, antes]; });
+  _Dia.hoy = '2020-01-01';
+  igual('cambioDeDia avisa', revisarDia(), true);
+  igual('cambioDeDia: fechas', avisoDia, [hoyISO(), '2020-01-01']);
+  igual('cambioDeDia: sin cambio no avisa', revisarDia(), false);
+  quitar();
+
+  // ---------------------------------------------------------------- tipos de movimiento
+  igual('etiquetaTipo entrega', etiquetaTipo({ tipo: 'egreso', categoria_clave: 'propietaria' }), 'Entrega');
+  igual('etiquetaTipo gasto', etiquetaTipo({ tipo: 'egreso', categoria_clave: 'servicios' }), 'Gasto');
+  igual('etiquetaTipo pago de crédito', etiquetaTipo({ tipo: 'ingreso', categoria_clave: 'recaudo' }), 'Pago de crédito');
+  igual('etiquetaTipo venta', etiquetaTipo({ tipo: 'ingreso', categoria_clave: 'envios' }), 'Venta');
+  igual('etiquetaTipo crédito', etiquetaTipo({ tipo: 'ingreso', es_credito: 1 }), 'Crédito');
+  igual('etiquetaTipo crédito pagado', etiquetaTipo({ tipo: 'ingreso', es_credito: 1, cobrado_en: '2025-05-28' }), 'Crédito pagado');
+  igual('etiquetaTipo traslado', etiquetaTipo({ tipo: 'transferencia' }), 'Traslado');
+  igual('claseTipo crédito', claseTipo({ tipo: 'ingreso', es_credito: 1 }), 'estado estado-alerta');
+  igual('claseTipo pago de crédito', claseTipo({ tipo: 'ingreso', categoria_clave: 'recaudo' }), 'estado estado-activo');
+
+  // ---------------------------------------------------------------- pedidos
+  const t1 = tokenEnvio(), t2 = tokenEnvio();
+  cierto('tokenEnvio con forma de UUID', /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(t1));
+  cierto('tokenEnvio lo acepta el servidor', /^[0-9A-Za-z_.:\-]{8,100}$/.test(t1));
+  cierto('tokenEnvio distinto cada vez', t1 !== t2);
+  const original = Crypto.prototype.randomUUID;
+  try {
+    delete Crypto.prototype.randomUUID;
+    const t3 = tokenEnvio();
+    cierto('tokenEnvio sin randomUUID (equipo de la red sin https)', /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(t3));
+  } finally {
+    Crypto.prototype.randomUUID = original;
+  }
+  const p1 = ultimoPedido('prueba'), p2 = ultimoPedido('prueba'), p3 = ultimoPedido('otra');
+  igual('ultimoPedido: el viejo ya no vale', p1.vigente(), false);
+  igual('ultimoPedido: el nuevo vale', p2.vigente(), true);
+  igual('ultimoPedido: otra clave no se mezcla', p3.vigente(), true);
+  try { await api('/static/no-existe.json'); igual('api 404', 'sin error', 'error'); }
+  catch (e) {
+    igual('api 404: status', e.status, 404);
+    igual('api 404: clase', e instanceof ErrorApi, true);
+    igual('api 404: frase', e.message, 'No se encontró lo que busca.');
+  }
+  try { await api('http://127.0.0.1:9/nada'); igual('api sin red', 'sin error', 'error'); }
+  catch (e) {
+    igual('api sin red: frase', e.message, 'No hay conexión con el programa. Ciérrelo y ábralo de nuevo.');
+    igual('api sin red: status', e.status, 0);
+  }
+  // 401 de mentira: la página casi siempre se abre con una sesión iniciada, y con sesión el programa no responde 401
+  const fetchOriginal = window.fetch;
+  window.fetch = async () => new Response(JSON.stringify({ detail: 'Su sesión terminó. Vuelva a entrar.' }),
+                                          { status: 401, headers: { 'Content-Type': 'application/json' } });
+  try { await api('/api/mi-clave', { method: 'POST', body: { actual: 'x', nueva: 'y' }, sesion: false }); igual('api 401', 'sin error', 'error'); }
+  catch (e) {
+    igual('api 401: status', e.status, 401);
+    igual('api 401: marcado como sesión', e.sesion, true);
+  }
+  finally { window.fetch = fetchOriginal; }
+  // unico: el pedido anterior con la misma clave se cancela y termina como .viejo
+  const a = api('/static/js/app.js?x=1', { unico: 'u' }).then(() => 'llegó', e => (e.viejo ? 'viejo' : 'error ' + e.message));
+  const b = api('/static/js/app.js?x=2', { unico: 'u' }).then(() => 'llegó', e => 'error ' + e.message);
+  igual('api unico: el anterior queda viejo', await a, 'viejo');
+  igual('api unico: el último llega', await b, 'llegó');
+
+  // ---------------------------------------------------------------- atajos y resaltado
+  igual('Atajos.normalizar orden', Atajos.normalizar('shift+ctrl+b'), 'Ctrl+Shift+B');
+  igual('Atajos.normalizar Esc', Atajos.normalizar('escape'), 'Esc');
+  igual('Atajos.normalizar F5', Atajos.normalizar('f5'), 'F5');
+  igual('Atajos.deEvento Ctrl+B', Atajos.deEvento(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true })), 'Ctrl+B');
+  igual('Atajos.deEvento Ctrl+Shift+B', Atajos.deEvento(new KeyboardEvent('keydown', { key: 'B', ctrlKey: true, shiftKey: true })), 'Ctrl+Shift+B');
+  igual('Atajos.deEvento ?', Atajos.deEvento(new KeyboardEvent('keydown', { key: '?', shiftKey: true })), '?');
+  const s1 = document.createElement('span');
+  _resaltar(s1, 'Acme Service Montaña SAS', 'acme montana');
+  igual('resaltar sin tildes', s1.innerHTML, '<b>Acme</b> Service <b>Montaña</b> SAS');
+  const s2 = document.createElement('span');
+  _resaltar(s2, '<b>no es HTML</b>', 'html');
+  igual('resaltar no interpreta HTML', s2.textContent, '<b>no es HTML</b>');
+  const s3 = document.createElement('span');
+  _pintarPesos(s3, -19000);
+  igual('x-pesos negativo', s3.textContent, MENOS + NB + '$19.000');
+  _pintarPesos(s3, null);
+  igual('x-pesos sin dato', s3.textContent, '—');
+
+  // ---------------------------------------------------------------- urlEstado
+  history.replaceState(null, '', location.pathname + '?desde=2025-05-01&pagina=3&todas=1');
+  igual('urlEstado.leer', urlEstado.leer({ desde: '', pagina: 1, todas: false, q: '' }), { desde: '2025-05-01', pagina: 3, todas: true, q: '' });
+  urlEstado.escribir({ desde: '2025-05-02', pagina: 1, todas: false, q: 'legal' }, { pagina: 1 });
+  igual('urlEstado.escribir', location.search, '?desde=2025-05-02&q=legal');
+  history.replaceState(null, '', location.pathname);
+
+  // ---------------------------------------------------------------- aviso de centavos de aEntero
+  // (sin \s: en JavaScript \s también es el espacio no separable de las cifras)
+  const textosAvisos = () => [...document.querySelectorAll('#avisos .toast .toast-texto')].map(t => t.textContent.replace(/[ \t\r\n]+/g, ' ').trim());
+  const cerrarAvisos = () => document.querySelectorAll('#avisos .toast').forEach(t => t._aviso && t._aviso.cerrar());
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+  // Sin ventana, Edge puede atrasar los relojes hasta un segundo: se espera a que aparezca (o 2,5 s si no debe aparecer)
+  const hasta = async (fn, ms = 3000) => { const fin = Date.now() + ms; while (!fn() && Date.now() < fin) await esperar(50); return fn(); };
+  aEntero('12.7'); aEntero('12.70'); aEntero('12.700');          // escribiendo «12.700»: no es un valor con centavos
+  aEntero('4.500,50'); aEntero('4.500,50'); aEntero('4.500,50');   // tres veces el mismo (una expresión que se recalcula)
+  igual('aEntero: el aviso espera un momento', textosAvisos().length, 0);
+  await hasta(() => textosAvisos().length > 0);
+  await esperar(300);
+  let ta = textosAvisos();
+  igual('aEntero avisa los centavos una sola vez', ta, ['Se ignoraron los centavos: el valor queda en $' + NB + '4.500.']);
+  igual('aEntero no avisa mientras se escribe «12.700»', ta.some(t => t.includes('$' + NB + '12.')), false);
+  aEntero('4.500,50');
+  await esperar(2500);
+  igual('aEntero no repite el mismo aviso enseguida', textosAvisos().length, 1);
+  cerrarAvisos();
+  aEntero('7.300,5');
+  await hasta(() => textosAvisos().length > 0);
+  igual('aEntero: avisa «7.300,5»', textosAvisos().length, 1);
+  aEntero('7.300,50');            // siguió escribiendo: el aviso anterior se va y sale el nuevo
+  igual('aEntero: si el texto siguió creciendo, el aviso anterior se va', textosAvisos().length, 0);
+  await hasta(() => textosAvisos().length > 0);
+  ta = textosAvisos();
+  igual('aEntero: y sale el del texto nuevo', ta.length === 1 && ta[0].includes('$' + NB + '7.300.'), true);
+  cerrarAvisos();
+  aEntero('3.400,5'); aEntero('3.400,'); aEntero('3.400');        // borró los centavos: no avisa
+  aEntero('2.500,50'); aEntero('2'); aEntero('');                 // otro campo («2», vacío) no cancela este aviso
+  await hasta(() => textosAvisos().length > 0);
+  igual('aEntero: borrar los centavos cancela; otro campo no', textosAvisos(), ['Se ignoraron los centavos: el valor queda en $' + NB + '2.500.']);
+  cerrarAvisos();
+  aEntero('9.999,99', { avisar: false });
+  await esperar(2500);
+  igual('aEntero(texto, {avisar: false}) no avisa', textosAvisos().length, 0);
+
+  // ---------------------------------------------------------------- atajos: prioridad y botones con el atajo escrito
+  const llamadas = [];
+  const q1 = Atajos.registrar({ tecla: 'F9', descripcion: 'de todo el programa', _base: true, accion: () => llamadas.push('base') });
+  igual('Atajos: el de todo el programa vale si la pantalla no tiene', Atajos._buscar('F9').descripcion, 'de todo el programa');
+  const q2 = Atajos.registrar({ tecla: 'F9', descripcion: 'de la pantalla', accion: () => llamadas.push('pantalla') });
+  const q3 = Atajos.registrar({ tecla: 'F9', descripcion: 'de todo el programa, registrado después', _base: true, accion: () => {} });
+  igual('Atajos: el de la pantalla gana aunque el de todo el programa se registre después', Atajos._buscar('F9').descripcion, 'de la pantalla');
+  igual('Atajos.lista(): la descripción de la pantalla', Atajos.lista().find(x => x.tecla === 'F9').descripcion, 'de la pantalla');
+  q1(); q2(); q3();
+  const zonaBotones = document.createElement('div');
+  zonaBotones.innerHTML = '<button type="button" id="bt-1" aria-keyshortcuts="Control+Shift+M"><svg></svg>Marcar todo<span class="tecla">Ctrl+Mayús+M</span></button>'
+    + '<button type="button" id="bt-2" aria-keyshortcuts="Enter">Registrar</button>'
+    + '<button type="button" id="bt-3" aria-keyshortcuts="F8" disabled>Inactivo</button>'
+    + '<button type="button" id="bt-4" aria-keyshortcuts="Alt+R" aria-label="Revisar el día"></button>'
+    + '<button type="button" id="bt-5" aria-keyshortcuts="Control+Z">Deshacer</button><input id="bt-campo" value="texto">';
+  document.body.appendChild(zonaBotones);
+  let pulsado = [];
+  zonaBotones.addEventListener('click', e => pulsado.push(e.target.closest('button').id));
+  const enviarTecla = (opciones, destino = document.body) => {
+    const ev = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...opciones });
+    destino.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  igual('botón con atajo escrito: Ctrl+Mayús+M lo pulsa', [enviarTecla({ key: 'M', ctrlKey: true, shiftKey: true }), pulsado], [true, ['bt-1']]);
+  pulsado = [];
+  enviarTecla({ key: 'F8' });
+  igual('botón con atajo escrito: inactivo no se pulsa', pulsado, []);
+  enviarTecla({ key: 'Enter' });
+  igual('botón con atajo escrito: Enter no es atajo de botón', pulsado, []);
+  enviarTecla({ key: 'r', altKey: true });
+  igual('botón con atajo escrito: Alt+R', pulsado, ['bt-4']);
+  pulsado = [];
+  igual('botón con atajo escrito: Ctrl+Z escribiendo en un campo con texto es del campo',
+    [enviarTecla({ key: 'z', ctrlKey: true }, document.getElementById('bt-campo')), pulsado], [false, []]);
+  enviarTecla({ key: 'z', ctrlKey: true });
+  igual('botón con atajo escrito: Ctrl+Z fuera de los campos lo pulsa', pulsado, ['bt-5']);
+  const enLista = Atajos.lista().filter(x => x.grupo === 'En esta pantalla').map(x => [x.tecla, x.descripcion]);
+  igual('Atajos.lista() trae los botones con atajo escrito', enLista,
+    [['Ctrl+Shift+M', 'Marcar todo'], ['Alt+R', 'Revisar el día'], ['Ctrl+Z', 'Deshacer']]);
+  const q4 = Atajos.registrar({ tecla: 'Alt+R', accion: () => llamadas.push('registrado') });
+  pulsado = [];
+  enviarTecla({ key: 'r', altKey: true });
+  igual('el atajo registrado gana al botón con el mismo atajo', [pulsado, llamadas.slice(-1)], [[], ['registrado']]);
+  q4();
+  zonaBotones.remove();
+  igual('Edge: Ctrl+H, Ctrl+J y Ctrl+U no llegan a Edge', ['h', 'j', 'u'].map(k => enviarTecla({ key: k, ctrlKey: true })), [true, true, true]);
+  enviarTecla({ key: 'p', ctrlKey: true });
+  igual('Ctrl+P sin documento en la pantalla: lo dice (no imprime la pantalla)', textosAvisos(), ['Esta pantalla no tiene un documento para imprimir']);
+  cerrarAvisos();
+
+  // ---------------------------------------------------------------- avisos (sin _dialogos.html: crea su contenedor)
+  const av = avisar('Prueba de aviso', { detalle: 'segunda línea', ms: 0 });
+  const cont = document.getElementById('avisos');
+  igual('avisar: contenedor con aria-live', cont && cont.getAttribute('aria-live'), 'polite');
+  avisar('Prueba de aviso', { detalle: 'segunda línea', ms: 0 });
+  igual('avisar: el repetido no se duplica', cont.children.length, 1);
+  avisar('dos', { ms: 0 }); avisar('tres', { ms: 0 }); avisar('cuatro', { tipo: 'error', ms: 0 });
+  igual('avisar: como mucho tres', cont.children.length, 3);
+  igual('avisar: error con role=alert', cont.lastElementChild.getAttribute('role'), 'alert');
+  av.cerrar();
+  [...cont.children].forEach(x => x._aviso && x._aviso.cerrar());
+  igual('avisar: se cierran', cont.children.length, 0);
+  const at = avisar('tipo alerta', { tipo: 'alerta', ms: 0 });
+  igual('avisar(…, alerta) es atención', at.elemento.classList.contains('toast-alerta'), true);
+  at.cerrar();
+
+  window.__resultado = resultado;
+  const r = document.getElementById('resumen');
+  r.textContent = resultado.fallas.length ? `${resultado.fallas.length} de ${resultado.total} pruebas fallaron` : `Las ${resultado.total} pruebas pasan`;
+  r.className = resultado.fallas.length ? 'mal' : 'bien';
+})().catch(e => { window.__resultado = { total: 0, fallas: [{ nombre: 'error al correr', obtenido: String(e && e.stack || e) }] }; });
+</script>
+</body>
+</html>

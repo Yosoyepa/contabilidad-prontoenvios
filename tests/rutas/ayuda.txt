@@ -1,0 +1,5 @@
+# Rutas de app/web/ayuda.py. Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /ayuda                              pagina_ayuda
+GET     /ayuda/{tema}                       pagina_ayuda_tema
+GET     /ayuda/manual-de-uso.pdf            manual_de_uso
+POST    /api/ayuda/abrir-manual             abrir_manual

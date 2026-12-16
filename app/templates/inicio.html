@@ -1,0 +1,385 @@
+{#- ======================================================================================================
+    Inicio: el día y su caja, la puesta en marcha (solo la administradora), pendientes, el mes frente a los mismos
+    días del mes anterior, la gráfica de 30 días y tres listas (saldos, clientes que más deben, gastos del mes).
+    Diseño: diseno/libro/inicio.html (IN1–IN10). Componente: Alpine.data('inicio') en js/inicio.js.
+
+    Los datos llegan con la página en #datos-inicio (app/services/tablero.py; null si el cálculo falló: la pantalla
+    los pide y ofrece «Reintentar») y se vuelven a pedir al volver a la ventana, al cambiar el día y cuando otra
+    parte avisa que guardó algo. Solo salen las secciones que la persona puede ver (F15): sin «informes», el día y
+    sus pendientes; los saldos piden además «bancos» y los clientes, «cartera».
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import cargando, fallo, vacio -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block pagina_clase %}inicio{% endblock %}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/inicio.css') }}">{% endblock %}
+
+{% block scripts %}<script src="{{ estatico('js/inicio.js') }}"></script>{% endblock %}
+
+{#- La hora de las cifras: la pone la hoja con el evento inicio-cifras (el encabezado queda fuera de su x-data) #}
+{% block encabezado_nota %}
+<span class="nota actualizado" x-data="{ texto: '', cargando: false }"
+      @inicio-cifras.window="texto = $event.detail.texto; cargando = $event.detail.cargando"
+      x-show="texto" x-cloak>
+  <span class="giro" aria-hidden="true" x-show="cargando"></span><span x-text="texto"></span>
+</span>
+{% endblock %}
+
+{% block acciones %}
+<button class="btn btn-texto" type="button" x-data @click="$event.detail < 2 && $dispatch('inicio-actualizar')"
+        title="Volver a pedir las cifras">{{ icono('refrescar') }}Actualizar</button>
+{%- if permisos.informes %}
+<button class="btn btn-texto" type="button" data-imprimir aria-keyshortcuts="Control+P" x-data
+        @click="$dispatch('inicio-imprimir')">{{ icono('imprimir') }}Imprimir el informe del mes<span class="tecla">Ctrl+P</span></button>
+{%- endif %}
+{% endblock %}
+
+{% block contenido %}
+{%- set ver_informes = permisos.informes -%}
+{%- set ver_saldos = permisos.informes and permisos.bancos -%}
+{%- set ver_deben = permisos.informes and permisos.cartera -%}
+{%- set n_listas = (1 if ver_saldos else 0) + (1 if ver_deben else 0) + (1 if ver_informes else 0) -%}
+<script type="application/json" id="datos-inicio">{{ datos|tojson }}</script>
+
+<div class="inicio-hojas" x-data="inicio" x-cloak data-admin="{{ 'si' if es_admin else 'no' }}"
+     @inicio-actualizar.window="actualizar(true)" @inicio-imprimir.window="imprimirMes()">
+
+  {#- Sin datos todavía (el cálculo de la página falló): cargando o «Reintentar» #}
+  <section class="hoja" x-show="!d" aria-label="Cifras de Inicio">
+    <template x-if="!d && carga.lento">{{ cargando('Cargando las cifras…') }}</template>
+    <template x-if="!d && carga.error">
+      {{ fallo('No se pudieron cargar las cifras de Inicio', atributos={'@click': 'cargar()'}) }}
+    </template>
+  </section>
+
+  {#- ---------------------------------------------------------------------------------------------- Hoy #}
+  <section class="hoja" aria-labelledby="t-hoy" x-show="d">
+    <div class="seccion">
+      <div class="hoy-cabeza">
+        <h2 id="t-hoy">Hoy</h2>
+        <span class="estado" :class="estadoCaja.clase"><span x-text="estadoCaja.texto"></span>
+          <small x-show="estadoCaja.nota" x-text="estadoCaja.nota"></small></span>
+        <div class="fin">
+          {#- Accesos de siempre (se conservan de la pantalla anterior): buscar una guía y registrar un pago de crédito #}
+          <a class="btn btn-texto" href="/guias">{{ icono('buscar-guia') }}Buscar guía</a>
+          <a class="btn btn-texto" href="/cartera">{{ icono('cartera') }}Registrar un pago de crédito</a>
+          <a class="btn btn-secundario" href="/caja?cerrar=1" x-show="botones.cerrar === 'secundario'">{{ icono('candado') }}Cerrar caja</a>
+          <a class="btn btn-secundario" href="/caja" x-show="botones.seguir === 'secundario'">{{ icono('caja') }}Seguir en la caja</a>
+          <a class="btn btn-secundario" href="/caja" x-show="botones.ver">{{ icono('caja') }}Ver la caja</a>
+          <a class="btn btn-primario" href="/caja" x-show="botones.abrir">{{ icono('caja') }}Abrir la caja de hoy</a>
+          <a class="btn btn-primario" href="/caja" x-show="botones.seguir === 'principal'">{{ icono('caja') }}Seguir en la caja</a>
+          <a class="btn btn-primario" href="/caja?cerrar=1" x-show="botones.cerrar === 'principal'">{{ icono('candado') }}Cerrar caja</a>
+        </div>
+      </div>
+      <dl class="franja" aria-label="Cifras de hoy">
+        <div><dt>Vendido</dt><dd><span x-pesos="dia.vendido"></span></dd><dd class="franja-nota" x-text="notasDia.vendido"></dd></div>
+        <div><dt>De contado</dt><dd><span x-pesos="dia.contado"></span></dd><dd class="franja-nota" x-text="notasDia.contado"></dd></div>
+        <div><dt>A crédito</dt><dd><span x-pesos="dia.credito"></span></dd><dd class="franja-nota" x-text="notasDia.credito"></dd></div>
+        <div><dt>Pagos de créditos</dt><dd><span x-pesos="dia.pagos_creditos"></span></dd><dd class="franja-nota" x-text="notasDia.pagos"></dd></div>
+        <div><dt>Gastos</dt><dd><span x-pesos="dia.gastos"></span></dd><dd class="franja-nota" x-text="notasDia.gastos"></dd></div>
+        <div><dt>Entregas</dt><dd><span x-pesos="dia.entregas"></span></dd><dd class="franja-nota" x-text="notasDia.entregas"></dd></div>
+        <div class="franja-final"><dt x-text="dia.cierre ? 'Quedó en caja' : 'Efectivo esperado'">Efectivo esperado</dt>
+          <dd><span class="din-total" x-pesos="dia.cierre ? dia.cierre.queda_en_caja : dia.efectivo_esperado"></span></dd>
+          <dd class="franja-nota" x-text="notasDia.final"></dd></div>
+      </dl>
+    </div>
+    {#- Partes que no se pudieron calcular (tablero.errores): se dice, en vez de mostrarlas vacías #}
+    <div class="seccion" x-show="textoFallas" role="status">
+      <p class="al-dia es-alerta">{{ icono('alerta') }}<span x-text="textoFallas"></span>
+        <button class="btn btn-texto btn-s" type="button" @click="actualizar(true)">{{ icono('refrescar') }}Reintentar</button></p>
+    </div>
+    {#- Primer día (la base no tiene ningún movimiento): los pasos de la operación diaria, como la bienvenida de antes #}
+    <div class="seccion" x-show="primerDia" aria-labelledby="t-empezar">
+      <div class="seccion-cabeza">
+        <h2 id="t-empezar">Para empezar</h2>
+        <span class="nota">todavía no hay movimientos registrados</span>
+      </div>
+      <div class="empezar-cuerpo">
+        <ol class="pasos empezar">
+          <li aria-current="step"><div>Abra la caja de hoy<small>Escriba con cuánto efectivo empieza el día: es la base.</small></div></li>
+          <li><div>Registre cada guía<small>Pásela con la pistola y elija la forma de pago. Los gastos y las entregas se anotan en la misma caja.</small></div></li>
+          <li><div>Cierre la caja al terminar<small>Cuente el efectivo: el programa le dice si cuadra y cuánto queda para mañana.</small></div></li>
+        </ol>
+        {%- if es_admin %}
+        <p class="empezar-importar" x-show="!verPuesta">{{ icono('importar') }}<span>Si tiene la historia en los libros de
+          Excel, tráigala desde <a href="/importar">Importar Excel</a>.</span></p>
+        {%- endif %}
+      </div>
+    </div>
+  </section>
+
+  {#- ------------------------------------------------------------------------ Pendientes y el mes #}
+  <div class="hoja" :class="verMes && 'columnas columnas-5-7'" x-show="d">
+    <section class="seccion" aria-labelledby="t-pendientes">
+      <div class="seccion-cabeza">
+        <h2 id="t-pendientes">Pendientes</h2>
+        <span class="nota" x-show="pendientes.total" x-text="plural(pendientes.total, 'por hacer', 'por hacer')"></span>
+      </div>
+      <ul class="pendientes" x-show="pendientes.items.length">
+        <template x-for="p in pendientesVisibles" :key="p.clave">
+          <li class="pendiente">
+            <span class="punto" :class="p.nivel === 'baja' ? '' : 'punto-alerta'" aria-hidden="true"></span>
+            <div>
+              <p class="pendiente-titulo" x-text="p.titulo"></p>
+              <p class="pendiente-nota" x-show="p.detalle" x-text="p.detalle"></p>
+            </div>
+            <template x-if="p.enlace"><a class="btn btn-secundario btn-s" :href="p.enlace"
+               x-text="p.texto_enlace || 'Ver'" :aria-label="(p.texto_enlace || 'Ver') + ': ' + p.titulo"></a></template>
+          </li>
+        </template>
+      </ul>
+      <button class="btn btn-texto btn-s ver-todos" type="button" x-show="pendientesOcultos" @click="todosPendientes = true"
+              x-text="'Ver los otros ' + plural(pendientesOcultos, 'pendiente', 'pendientes')"></button>
+      <p class="al-dia" x-show="!pendientes.items.length && !pendientes.error">{{ icono('bien') }}<span><strong>Todo al día.</strong>
+        No hay nada pendiente.</span></p>
+      <p class="al-dia es-alerta" x-show="pendientes.error">{{ icono('alerta') }}<span>No se pudieron revisar los pendientes.</span>
+        <button class="btn btn-texto btn-s" type="button" @click="actualizar(true)">{{ icono('refrescar') }}Reintentar</button></p>
+    </section>
+
+    {%- if ver_informes %}
+    <section class="seccion seccion-plana" aria-labelledby="t-mes" x-show="verMes">
+      <div class="seccion-cabeza">
+        <h2 id="t-mes" x-text="tituloMes">Este mes</h2>
+        <span class="nota" x-text="notaMes"></span>
+        <div class="fin"><a class="btn btn-texto btn-s" :href="enlaceInforme" href="/informes">Informe del mes{{ icono('siguiente') }}</a></div>
+      </div>
+      <table class="tabla comparativo" x-show="mesConDatos">
+        <thead>
+          <tr>
+            <th class="operador" aria-label="Operación"></th>
+            <th scope="col">Concepto</th>
+            <th class="der c-mes" scope="col" x-text="capital(mes.nombre_mes)"></th>
+            <th class="der c-mes" scope="col" x-show="hayAnterior" x-text="capital(mes.nombre_mes_anterior)"></th>
+            <th class="der c-var" scope="col" x-show="hayAnterior">Variación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="f in mes.comparativo" :key="f.clave">
+            <tr :class="{ 'fila-subtotal': f.tipo === 'subtotal', 'fila-total': f.tipo === 'total', 'aparte': f.tipo === 'aparte' }">
+              <td class="operador" x-text="f.operador"></td>
+              <td :class="f.tipo === 'aparte' && notaCredito ? 'celda-2' : ''"><span x-text="f.concepto"></span>
+                <small x-show="f.tipo === 'aparte' && notaCredito" x-text="notaCredito"></small></td>
+              <td class="der"><span :class="f.tipo === 'total' && 'din-total'" x-pesos="f.actual"></span></td>
+              <td class="der" x-show="hayAnterior"><span x-pesos="f.anterior"></span></td>
+              <td class="der var" x-show="hayAnterior" x-text="textoVariacion(f.variacion)"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <template x-if="!mesConDatos">
+        {{ vacio('Sin movimientos este mes', 'Las ventas, los gastos y la utilidad del mes salen aquí desde el primer registro.', ico='calendario') }}
+      </template>
+    </section>
+    {%- endif %}
+  </div>
+
+  {%- if es_admin %}
+  {#- ------------------------------------------------------------------- Puesta en marcha (F06)
+      Después de Pendientes y el mes: a 1366×697 lo de todos los días va arriba (diseño: «arriba se ven Hoy,
+      Pendientes y el mes»); el primer día, sin el mes, queda igual a la vista. #}
+  <section class="hoja" id="puesta-en-marcha" tabindex="-1" aria-labelledby="t-puesta" x-show="d && verPuesta">
+    <div class="seccion">
+      <div class="seccion-cabeza">
+        <h2 id="t-puesta">Puesta en marcha</h2>
+        <span class="nota" x-text="notaPuesta"></span>
+        <div class="fin">
+          <button class="btn btn-texto btn-s" type="button" @click="ocultarPuesta(true)"
+                  title="Se vuelve a abrir desde Ayuda">Ocultar</button>
+        </div>
+      </div>
+      <ol class="pasos puesta-pasos">
+        <template x-for="p in puesta.pasos" :key="p.clave">
+          <li :class="p.hecho && 'es-hecho'" :aria-current="p.clave === puesta.siguiente ? 'step' : false">
+            <div>
+              <span class="oculto-visual" x-text="p.hecho ? 'Hecho:' : 'Falta:'"></span>
+              <span x-text="p.titulo"></span>
+              <small x-text="p.detalle"></small>
+            </div>
+            <div class="paso-fin">
+              {#- aria-disabled y no disabled: un botón que se deshabilita pierde el foco (se iría al principio).
+                  El segundo clic de un doble clic no cuenta: la respuesta llega antes y lo devolvería a como estaba #}
+              <button class="btn btn-texto btn-s" type="button" x-show="textoMarca(p)" x-text="textoMarca(p)"
+                      :aria-disabled="pasoOcupado === p.clave" @click="$event.detail < 2 && marcarPaso(p)"></button>
+              <a class="btn btn-s" :class="p.hecho ? 'btn-texto' : 'btn-secundario'" :href="p.enlace"
+                 x-text="p.texto_enlace" :aria-label="p.texto_enlace + ': ' + p.titulo"></a>
+            </div>
+          </li>
+        </template>
+      </ol>
+    </div>
+  </section>
+  {%- endif %}
+
+  {%- if ver_informes %}
+  {#- ------------------------------------------------------------------------ Gráfica de 30 días #}
+  <section class="hoja" aria-labelledby="t-grafica" x-show="d && !primerDia && verParte('serie')">
+    <div class="seccion seccion-plana">
+      <div class="seccion-cabeza">
+        <h2 id="t-grafica">Vendido y gastos por día</h2>
+        <span class="nota" x-text="notaSerie"></span>
+        <div class="fin">
+          <div class="leyenda" x-show="diasConDatos && modoVista === 'grafica'">
+            <span><i></i>Vendido <b><span x-pesos="totalSerie.vendido"></span></b></span>
+            <span><i class="g"></i>Gastos del negocio <b><span x-pesos="totalSerie.gastos"></span></b></span>
+          </div>
+          <button class="btn btn-texto btn-s" type="button" x-show="diasConDatos" @click="$event.detail < 2 && cambiarVista()"
+                  x-text="modoVista === 'grafica' ? 'Ver como tabla' : 'Ver como gráfica'"></button>
+        </div>
+      </div>
+      <div class="grafica-cuerpo" x-show="diasConDatos && modoVista === 'grafica'">
+        <p class="lectura" aria-live="polite">
+          <strong x-text="lectura.titulo"></strong>
+          <template x-if="lectura.n">
+            <span>Vendido <span x-pesos="lectura.vendido"></span></span>
+          </template>
+          <template x-if="lectura.n">
+            <span>Gastos <span x-pesos="lectura.gastos"></span></span>
+          </template>
+          <span class="sin" x-show="!lectura.n">Sin movimientos</span>
+        </p>
+        <div class="grafica">
+          <div class="grafica-eje-y" aria-hidden="true" x-ref="eje"></div>
+          <svg height="264" x-ref="grafica" role="group" :aria-label="etiquetaGrafica"
+               @keydown="teclaGrafica($event)" @mouseleave="encima = null"></svg>
+        </div>
+      </div>
+      <div class="desplaza tabla-dias" x-show="diasConDatos && modoVista === 'tabla'" tabindex="0" role="region"
+           aria-label="Vendido y gastos por día">
+        <table class="tabla tabla-fija tabla-compacta">
+          <thead>
+            <tr>
+              <th scope="col">Día</th>
+              <th class="cifra" scope="col">Vendido</th>
+              <th class="cifra" scope="col">De contado</th>
+              <th class="cifra" scope="col">A crédito</th>
+              <th class="cifra" scope="col">Gastos del negocio</th>
+              <th class="cifra" scope="col">Registros</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="x in diasTabla" :key="x.fecha">
+              <tr>
+                <td><template x-if="navegable(x)"><a :href="enlaceDia(x)" x-text="nombreDia(x.fecha)"></a></template>
+                  <template x-if="!navegable(x)"><span x-text="nombreDia(x.fecha)"></span></template></td>
+                <td class="cifra"><span x-pesos="x.vendido"></span></td>
+                <td class="cifra"><span x-pesos="x.ventas"></span></td>
+                <td class="cifra"><span x-pesos="x.creditos"></span></td>
+                <td class="cifra"><span x-pesos="x.gastos"></span></td>
+                <td class="cifra" x-text="numero(x.n)"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <template x-if="!diasConDatos">
+        {{ vacio('Sin movimientos en los últimos 30 días', 'La gráfica sale con las primeras ventas registradas.', ico='informes') }}
+      </template>
+    </div>
+  </section>
+  {%- endif %}
+
+  {%- if n_listas %}
+  {#- -------------------------------------------- Saldos, clientes que más deben y gastos del mes
+      Cada lista con verParte(): si se quitó el permiso con la pantalla abierta o su cálculo falló, no sale vacía #}
+  {%- set listas_visibles = (["verParte('saldos')"] if ver_saldos else []) + (["verParte('cartera')"] if ver_deben else [])
+                            + (["verParte('mes')"] if ver_informes else []) %}
+  <div class="hoja{{ ' columnas columnas-3' if n_listas == 3 else (' columnas' if n_listas == 2 else '') }}"
+       x-show="d && !primerDia && ({{ listas_visibles|join(' || ') }})">
+    {%- if ver_saldos %}
+    <section class="seccion" aria-labelledby="t-saldos" x-show="verParte('saldos')">
+      <div class="seccion-cabeza">
+        <h2 id="t-saldos">Saldos de las cuentas</h2>
+        <div class="fin"><a class="btn btn-texto btn-s" href="/cuentas">Bancos y Nequi{{ icono('siguiente') }}</a></div>
+      </div>
+      <ul class="lista-cifras" x-show="saldos.length">
+        <template x-for="c in saldos" :key="c.id">
+          <li :class="c.sin_partida && 'sin-saldo'">
+            <div>
+              <span x-text="c.nombre"></span>
+              <small><span x-text="notaCuenta(c)"></span><template x-if="c.sin_partida && esAdmin"><span> · <a
+                href="/cuentas?saldos=partida">Configurar</a></span></template></small>
+              <small x-show="cuadreCuenta(c)" x-text="cuadreCuenta(c)"></small>
+            </div>
+            <span x-pesos="c.sin_partida ? null : c.saldo"></span>
+          </li>
+        </template>
+        <li class="total" x-show="totalSaldos.n > 1">
+          <div>Total en las cuentas<small x-show="totalSaldos.sin" x-text="totalSaldos.sin"></small></div>
+          <span x-pesos="totalSaldos.valor"></span>
+        </li>
+      </ul>
+      <p class="lista-vacia" x-show="!saldos.length">No hay cuentas activas.</p>
+    </section>
+    {%- endif %}
+
+    {%- if ver_deben %}
+    <section class="seccion" aria-labelledby="t-deben" x-show="verParte('cartera')">
+      <div class="seccion-cabeza">
+        <h2 id="t-deben">Clientes que más deben</h2>
+        <div class="fin"><a class="btn btn-texto btn-s" href="/cartera">Cartera{{ icono('siguiente') }}</a></div>
+      </div>
+      <p class="nota nota-cartera" x-show="cartera.total"><span x-pesos="cartera.total"></span> por cobrar en total<span
+         x-text="cartera.n_clientes ? ' · ' + plural(cartera.n_clientes, 'cliente', 'clientes') : ''"></span></p>
+      <ul class="lista-cifras" x-show="cartera.clientes.length || cartera.sin_cliente">
+        <template x-for="c in cartera.clientes" :key="c.tercero_id">
+          <li>
+            <div><a :href="'/cartera?cliente=' + c.tercero_id" x-text="c.nombre"></a><small x-text="notaCliente(c)"></small></div>
+            <span x-pesos="c.valor"></span>
+          </li>
+        </template>
+        <template x-if="cartera.sin_cliente">
+          <li class="aparte">
+            <div>Créditos sin cliente<small x-text="notaSinCliente"></small></div>
+            <span class="accion"><span x-pesos="cartera.sin_cliente.valor"></span><a class="btn btn-secundario btn-s"
+              href="/cartera?cliente=0" aria-label="Revisar los créditos sin cliente">Revisar</a></span>
+          </li>
+        </template>
+      </ul>
+      <p class="al-dia" x-show="!cartera.total">{{ icono('bien') }}<span>No hay créditos por cobrar.</span></p>
+    </section>
+    {%- endif %}
+
+    {%- if ver_informes %}
+    <section class="seccion" aria-labelledby="t-gastos" x-show="verParte('mes')">
+      <div class="seccion-cabeza">
+        <h2 id="t-gastos" x-text="'Gastos de ' + (mes.nombre_mes || 'este mes')">Gastos del mes</h2>
+        {%- if permisos.movimientos %}
+        <div class="fin"><a class="btn btn-texto btn-s" :href="enlaceGastos(null)" href="/movimientos">Movimientos{{ icono('siguiente') }}</a></div>
+        {%- endif %}
+      </div>
+      <ul class="lista-cifras" x-show="mes.categorias_egreso.length">
+        <template x-for="c in mes.categorias_egreso" :key="c.categoria_id ?? ('sin-' + c.categoria)">
+          <li>
+            <div>
+              {%- if permisos.movimientos %}
+              <a :href="enlaceGastos(c)" x-text="c.categoria"></a>
+              {%- else %}
+              <span x-text="c.categoria"></span>
+              {%- endif %}
+              <small x-text="notaCategoria(c)"></small>
+            </div>
+            <span x-pesos="c.valor"></span>
+          </li>
+        </template>
+        <li x-show="mes.categorias_resto.n">
+          <div>Otras categorías<small x-text="plural(mes.categorias_resto.n, 'categoría', 'categorías')"></small></div>
+          <span x-pesos="mes.categorias_resto.valor"></span>
+        </li>
+        <li class="total">
+          <div>Gastos del negocio<small x-text="mes.totales.retiros ? 'sin las entregas a la propietaria' : ''"></small></div>
+          <span x-pesos="mes.totales.gastos"></span>
+        </li>
+      </ul>
+      <p class="lista-vacia" x-show="!mes.categorias_egreso.length" x-text="'No hay gastos del negocio en ' + (mes.nombre_mes || 'este mes') + '.'"></p>
+    </section>
+    {%- endif %}
+  </div>
+  {%- endif %}
+
+  {%- if ver_informes %}
+  <p class="inicio-pie" x-show="d && d.ultimo_movimiento && permisos.informes" x-text="textoPie"></p>
+  {%- endif %}
+</div>
+{% endblock %}

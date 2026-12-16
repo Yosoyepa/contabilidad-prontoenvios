@@ -1,0 +1,13 @@
+# Rutas de app/web/informes.py. Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /informes                           pagina_informes
+GET     /api/informes/mensual               informe_mensual
+GET     /api/informes/mensual.xlsx          informe_mensual_xlsx
+GET     /api/informes/mensual/revision      informe_revision
+GET     /api/informes/anual                 informe_anual
+GET     /api/informes/anual.xlsx            informe_anual_xlsx
+GET     /api/informes/anios                 informe_anios
+GET     /api/informes/comparativo           informe_comparativo
+GET     /api/informes/beneficiarios         informe_beneficiarios
+GET     /api/informes/comprobantes          informe_comprobantes
+GET     /imprimir/informe/{anio}/{mes}      imprimir_informe
+GET     /imprimir/entregas                  imprimir_entregas

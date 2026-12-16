@@ -1,0 +1,730 @@
+{#- ======================================================================================================
+    Importar Excel (solo administración: el cajero vuelve a Inicio). Trae los libros de la oficina al programa sin
+    cambiarlos: Control de caja diaria, Ingresos y egresos del mes y los reportes de guías de Certipostal.
+
+    A la izquierda, los pasos (1 Elegir los archivos · 2 Revisar · 3 Resultado) y «Importaciones hechas»; a la derecha,
+    el paso, con su cabeza, su cuerpo que se desplaza y, abajo y siempre a la vista, la acción del paso.
+      1. Archivos sueltos (botón o soltarlos en cualquier parte de la ventana) o una carpeta (cuadro de Windows, las
+         carpetas de siempre o la última usada). Cada archivo dice su tipo, cuándo se guardó y si ya se importó.
+         «Importar N archivos» abre un diálogo con el orden, el avance por archivo y «Detener».
+      2. Un archivo a la vez: cifras, avisos, hojas (fecha que se corrige con un clic, casilla para traerla o no),
+         ventas descartadas y las opciones poco usadas, plegadas.
+      3. Lo que se importó y lo que sigue: movimientos, saldos iniciales y depurar la cartera.
+    Comportamiento: static/js/importar.js. Estilos: css/paginas/importar.css.
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, boton_icono, cargando -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/importar.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ estatico('js/importar.js') }}"></script>{% endblock %}
+{% block pagina_clase %}pagina-fija{% endblock %}
+
+{% block contenido %}
+<div class="imp disp-pasos" x-data="importar"
+     @dragenter.window="alEntrarArrastre($event)" @dragover.window="alArrastrar($event)"
+     @dragleave.window="alSalirArrastre($event)" @drop.window="alSoltar($event)" @dragend.window="arrastre = 0">
+
+  {#- ================================================================= los pasos, a la izquierda #}
+  <nav class="hoja imp-nav" aria-label="Pasos para importar">
+    <ol class="pasos imp-pasos">
+      <template x-for="p in pasos()" :key="p.n">
+        <li :aria-current="paso === p.n ? 'step' : null" :class="{ 'es-hecho': p.hecho, 'es-inactivo': !p.puede }">
+          <button type="button" class="imp-paso" :disabled="!p.puede" @click="irAlPaso(p.n)">
+            <span class="oculto-visual" x-show="p.hecho">Hecho:</span><span x-text="p.titulo"></span><small x-text="p.nota"></small>
+          </button>
+        </li>
+      </template>
+    </ol>
+    <button type="button" class="imp-hechas" :aria-current="paso === 'hechas' ? 'step' : null" @click="irAlPaso('hechas')">
+      {{- icono('reloj') }}<span class="imp-hechas-texto"><span>Importaciones hechas</span><small x-text="notaNavHechas()"></small></span>
+    </button>
+    <div class="imp-ultima" x-show="ultima()" x-cloak>
+      <div class="imp-ultima-caja">
+        <p class="rotulo">Última importación</p>
+        <p class="imp-ultima-archivo" :title="ultima() ? ultima().archivo : null" x-text="ultima() ? ultima().archivo : ''"></p>
+        <p class="nota" x-text="ultima() ? marcaTiempo(ultima().creado_en) + (ultima().deshecha ? ' · deshecha' : '') : ''"></p>
+      </div>
+    </div>
+  </nav>
+
+  {#- ================================================================= el paso, a la derecha #}
+  <section class="hoja imp-panel" aria-labelledby="imp-titulo">
+
+    {#- --------------------------------------------------------------------------- 1. elegir los archivos #}
+    <template x-if="paso === 1">
+      <div class="imp-caja">
+        <div class="imp-cabeza">
+          <div class="imp-cabeza-texto">
+            <h2 id="imp-titulo" tabindex="-1">Elija los archivos</h2>
+            <p class="nota">El programa solo lee los archivos. Nada se duplica, y una importación se puede deshacer mientras no cambie un mes cerrado.</p>
+            <button class="btn btn-texto btn-s imp-desplegar" type="button" @click="verTipos = !verTipos" aria-controls="imp-tipos"
+                    :aria-expanded="verTipos ? 'true' : 'false'">Qué archivos se pueden importar<span class="imp-flecha" :class="{ 'es-abierta': verTipos }">{{ icono('abajo') }}</span></button>
+            <ul class="imp-tipos" id="imp-tipos" x-show="verTipos" x-cloak>
+              <li><strong>Control de caja diaria</strong> (.xlsx): una hoja por día con las guías, el efectivo, Nequi, los créditos y los gastos.</li>
+              <li><strong>Ingresos y egresos del mes</strong> (.xlsm o .xlsx): las hojas de cada día, «control bancos» y «cuentas por cobrar».</li>
+              <li><strong>Reporte de Certipostal</strong> (.csv o su copia en Excel): completa el catálogo de guías con destino, remitente y destinatario. No registra ventas.</li>
+              <li>No sirven los .xls de Excel 97-2003 (ábralos en Excel y guárdelos como .xlsx) ni los libros con contraseña.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="imp-cuerpo desplaza">
+          <div class="soportes-zona imp-zona" :class="{ 'es-encima': arrastrando(), 'es-compacta': lote.length > 0 }">
+            <div class="imp-zona-texto">
+              {{- icono('subir') }}
+              <div>
+                <p class="imp-zona-titulo" x-text="lote.length ? 'Suelte aquí más archivos' : 'Suelte aquí los libros de Excel y los reportes'"></p>
+                <p class="nota" x-show="!lote.length">Uno o varios a la vez: .xlsx, .xlsm o .csv. O elíjalos:</p>
+              </div>
+            </div>
+            <div class="imp-zona-acciones">
+              {{ boton('Elegir archivos…', 'secundario', ico='documento', atributos={'@click': 'elegirArchivos()', ':disabled': 'ocupado()'}) }}
+              <button class="btn btn-secundario" type="button" @click="buscarCarpeta()" :disabled="carpeta.cargando || ocupado()"
+                      :class="{ 'es-cargando': carpeta.cargando }"><span class="giro" aria-hidden="true" x-show="carpeta.cargando"></span><span x-show="!carpeta.cargando">{{ icono('carpeta') }}</span>Elegir carpeta…</button>
+              <label class="casilla casilla-s"><input type="checkbox" x-model="subcarpetas"><span>Con sus subcarpetas</span></label>
+            </div>
+            <div class="imp-sugeridas" x-show="!lote.length && carpetasRapidas().length" x-cloak>
+              <span class="nota">Buscar en</span>
+              <template x-for="s in carpetasRapidas()" :key="s.ruta">
+                <button class="btn btn-texto btn-s" type="button" :title="s.ruta" @click="listarCarpeta(s.ruta)" :disabled="carpeta.cargando || ocupado()">
+                  {{- icono('carpeta') }}<span x-text="s.texto"></span></button>
+              </template>
+            </div>
+            <p class="imp-buscando" role="status" x-show="carpeta.cargando" x-cloak><span class="giro" aria-hidden="true"></span><span x-text="'Buscando libros en «' + nombreCarpeta(carpetaLeyendo) + '»…'"></span></p>
+          </div>
+          <input type="file" multiple accept=".xlsx,.xlsm,.csv,.xls" hidden x-ref="archivos" tabindex="-1"
+                 @change="agregarArchivos($event.target.files); $event.target.value = ''">
+
+          <template x-if="lote.length">
+            <table class="tabla tabla-fija tabla-compacta imp-tabla imp-tabla-lote">
+              <thead>
+                <tr>
+                  <th scope="col" class="imp-c-marca"><label class="casilla"><input type="checkbox" :checked="todosMarcados()"
+                      x-effect="$el.indeterminate = algunoMarcado() && !todosMarcados()" @change="marcarTodos()"
+                      :disabled="!importables().length || ocupado()" aria-label="Marcar todos los archivos"></label></th>
+                  <th scope="col">Archivo</th>
+                  <th scope="col" class="imp-c-guardado">Guardado</th>
+                  <th scope="col" class="imp-c-estado">Estado</th>
+                  <th scope="col" class="imp-c-acciones"><span class="oculto-visual">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="x in lote" :key="x.id">
+                  <tr :class="{ 'imp-fila-apagada': !importable(x) && x.estado !== 'importado' && x.estado !== 'leyendo' }">
+                    <td class="imp-c-marca"><label class="casilla"><input type="checkbox" x-model="x.marcado" :disabled="!importable(x) || ocupado()"
+                        :aria-label="'Importar ' + x.nombre"></label></td>
+                    <td class="celda-2 imp-nombre" :title="x.ruta || x.nombre"><span x-text="x.nombre"></span><small x-text="notaArchivo(x)"></small></td>
+                    <td class="imp-guardado num" x-text="x.fecha ? marcaTiempo(x.fecha) : '—'"></td>
+                    <td class="celda-2 corta" :title="estadoArchivo(x).nota || null">
+                      <span class="estado" :class="claseEstado(estadoArchivo(x).tipo)" x-text="estadoArchivo(x).texto"></span><small x-show="estadoArchivo(x).nota" x-text="estadoArchivo(x).nota"
+                        :class="{ 'imp-nota-larga': ['error', 'no_reconocido', 'fallo'].includes(x.estado) }"></small></td>
+                    <td class="imp-c-acciones">
+                      <button class="btn btn-texto btn-s" type="button" x-show="importable(x) || x.estado === 'importado'" @click="revisar(x)"
+                              :disabled="ocupado()">Revisar</button>
+                      <button class="btn btn-icono btn-texto btn-s" type="button" @click="quitar(x)" :disabled="x.estado === 'importando' || x.estado === 'en_espera'"
+                              :aria-label="'Quitar ' + x.nombre + ' de la lista'" title="Quitar de la lista">{{ icono('cerrar') }}</button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </template>
+        </div>
+
+        <div class="imp-pie" x-show="lote.length" x-cloak>
+          <p class="imp-pie-texto" aria-live="polite" x-text="resumenLista()"></p>
+          <div class="fin">
+            <button class="btn btn-texto" type="button" @click="vaciarLista()" :disabled="ocupado()">Vaciar la lista</button>
+            <button class="btn btn-secundario" type="button" @click="revisarPrimero()" :disabled="!marcados().length || ocupado() || leyendo()">Revisar uno por uno</button>
+            <button class="btn btn-primario" type="button" @click="abrirCorrida()" :disabled="!marcados().length || ocupado() || leyendo()"
+                    x-text="textoImportarLista()">Importar</button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    {#- --------------------------------------------------------------------------- 2. revisar un archivo #}
+    <template x-if="paso === 2 && item">
+      <div class="imp-caja">
+        <div class="imp-cabeza">
+          <div class="imp-cabeza-texto">
+            <h2 id="imp-titulo" tabindex="-1" class="imp-titulo-archivo" :title="item.nombre" x-text="item.nombre"></h2>
+            <p class="nota" x-text="notaRevision()"></p>
+          </div>
+          <div class="fin" x-show="pv && !esReporte()">
+            <button class="btn btn-texto" type="button" @click="verOpciones = !verOpciones" aria-controls="imp-opciones"
+                    :aria-expanded="verOpciones ? 'true' : 'false'">{{ icono('configuracion') }}Opciones de importación<span class="imp-flecha" :class="{ 'es-abierta': verOpciones }">{{ icono('abajo') }}</span></button>
+          </div>
+        </div>
+
+        <div class="imp-cuerpo desplaza" id="imp-cuerpo-revision">
+          <template x-if="!pv && vista.lento">{{ cargando('Leyendo el libro… los libros grandes tardan unos segundos.') }}</template>
+          <template x-if="!pv && vista.error && !vista.cargando">
+            <div class="fallo" role="alert">
+              {{- icono('error') }}
+              <div>
+                <h3>No se pudo leer el archivo</h3>
+                <p x-text="vista.error"></p>
+                <div class="vacio-acciones">
+                  <button class="btn btn-secundario" type="button" @click="vistaPrevia()">{{ icono('refrescar') }}Reintentar</button>
+                  <button class="btn btn-texto" type="button" @click="irAlPaso(1)">Volver a la lista</button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <template x-if="pv">
+            <div class="imp-revision">
+              <div class="imp-avisos">
+                <template x-if="errorImportar">
+                  <div class="aviso aviso-error" role="alert">{{ icono('error') }}<div class="aviso-cuerpo"><p><strong>No se importó.</strong> <span x-text="errorImportar"></span></p></div></div>
+                </template>
+                <template x-if="vista.error && !vista.cargando">
+                  <div class="aviso aviso-error" role="alert">{{ icono('error') }}<div class="aviso-cuerpo"><p x-text="'No se pudieron actualizar las cifras. ' + vista.error"></p></div>
+                    <div class="aviso-acciones"><button class="btn btn-secundario btn-s" type="button" @click="vistaPrevia()">Reintentar</button></div></div>
+                </template>
+                <template x-if="faltanCuentas()">
+                  <div class="aviso aviso-error" role="alert">{{ icono('error') }}<div class="aviso-cuerpo"><p x-text="textoCuentas()"></p></div>
+                    <div class="aviso-acciones"><button class="btn btn-secundario btn-s" type="button" @click="elegirCuentas()">Elegir las cuentas</button></div></div>
+                </template>
+                <template x-if="avisosCandado().length">
+                  <div class="aviso aviso-info imp-aviso-candado" role="status">{{ icono('candado') }}<div class="aviso-cuerpo">
+                    <template x-for="(a, i) in avisosCandado()" :key="i"><p x-text="a"></p></template></div></div>
+                </template>
+                <template x-if="pv.ya_importado">
+                  <div class="aviso aviso-info" role="status">{{ icono('info') }}<div class="aviso-cuerpo"><p x-text="textoYaImportado()"></p></div></div>
+                </template>
+                <template x-if="avisosParaVer().length">
+                  <div class="aviso aviso-alerta imp-aviso-lista" role="status">
+                    {{- icono('alerta') }}
+                    <div class="aviso-cuerpo">
+                      <p x-text="textoAvisos()"></p>
+                      <ul class="imp-lista-avisos" id="imp-avisos-archivo" x-show="verAvisos" x-cloak>
+                        <template x-for="(a, i) in avisosParaVer()" :key="i"><li x-text="a"></li></template>
+                      </ul>
+                    </div>
+                    <div class="aviso-acciones"><button class="btn btn-texto btn-s" type="button" @click="verAvisos = !verAvisos" aria-controls="imp-avisos-archivo"
+                        :aria-expanded="verAvisos ? 'true' : 'false'" x-text="verAvisos ? 'Ocultar los avisos' : 'Ver los avisos'"></button></div>
+                  </div>
+                </template>
+              </div>
+
+              {#- cifras de lo que entra #}
+              <template x-if="!esReporte()">
+                <dl class="franja imp-franja" :class="{ 'imp-viejo': pendiente || vista.cargando }" aria-label="Lo que se importaría">
+                  <div><dt>Días</dt><dd x-text="numero(totales().dias_distintos ?? totales().dias)"></dd>
+                    <dd class="franja-nota" x-text="plural(totales().movimientos || 0, 'movimiento', 'movimientos')"></dd></div>
+                  <div><dt>Recibido</dt><dd><span x-pesos="totales().ingresos || 0"></span></dd><dd class="franja-nota">de contado y pagos de créditos</dd></div>
+                  <div><dt>A crédito</dt><dd><span x-pesos="totales().creditos || 0"></span></dd><dd class="franja-nota">queda en Cartera</dd></div>
+                  <div><dt>Gastos</dt><dd><span x-pesos="(totales().egresos || 0) - (totales().entregas || 0)"></span></dd><dd class="franja-nota">sin las entregas</dd></div>
+                  <div x-show="totales().entregas"><dt>Entregas</dt><dd><span x-pesos="totales().entregas || 0"></span></dd><dd class="franja-nota">a la propietaria</dd></div>
+                </dl>
+              </template>
+              <template x-if="esReporte()">
+                <div class="imp-reporte">
+                  <dl class="franja imp-franja" aria-label="Guías del reporte">
+                    <div><dt>Guías en el reporte</dt><dd x-text="numero(pv.guias_plataforma)"></dd><dd class="franja-nota" x-text="impRango(pv.guias_desde, pv.guias_hasta) || 'sin fecha'"></dd></div>
+                    <div><dt>Nuevas</dt><dd x-text="numero(pv.guias_nuevas || 0)"></dd><dd class="franja-nota">no estaban en el catálogo</dd></div>
+                    <div><dt>Ya estaban</dt><dd x-text="numero(pv.guias_existentes || 0)"></dd><dd class="franja-nota">se actualizan sus datos</dd></div>
+                    <div><dt>Valor de las guías</dt><dd><span x-pesos="pv.valor_guias || 0"></span></dd><dd class="franja-nota">según el reporte</dd></div>
+                  </dl>
+                  <p class="imp-explica">El reporte completa el catálogo de guías: destino, remitente, destinatario y valor de cada una. No registra ventas ni cambia la caja; sirve para «Buscar guía» y para comparar con lo registrado.</p>
+                </div>
+              </template>
+              {#- las guías del reporte, para reconocerlo antes de traerlo #}
+              <template x-if="esReporte() && (pv.muestra || []).length">
+                <div class="imp-muestra">
+                  <div class="imp-muestra-cabeza">
+                    <h3>Guías del reporte</h3>
+                    <p class="nota" x-show="pv.guias_plataforma > pv.muestra.length"
+                       x-text="'Las primeras ' + numero(pv.muestra.length) + ' de ' + numero(pv.guias_plataforma) + '.'"></p>
+                  </div>
+                  <table class="tabla tabla-fija tabla-compacta imp-tabla imp-tabla-muestra">
+                    <thead>
+                      <tr><th scope="col" class="imp-c-guia">Guía</th><th scope="col" class="imp-c-mfecha">Fecha</th><th scope="col">Destino</th>
+                        <th scope="col">Destinatario</th><th scope="col" class="cifra imp-c-valor">Valor</th><th scope="col" class="imp-c-catalogo">Catálogo</th></tr>
+                    </thead>
+                    <tbody>
+                      <template x-for="g in pv.muestra" :key="g.guia">
+                        <tr>
+                          <td class="num" x-text="g.guia"></td>
+                          <td class="num" x-text="g.fecha ? fechaCorta(g.fecha) : '—'"></td>
+                          <td class="corta" :title="g.destino || null" x-text="g.destino || '—'"></td>
+                          <td class="corta" :title="g.destinatario || null" x-text="g.destinatario || '—'"></td>
+                          <td class="cifra"><span x-pesos="g.valor || 0"></span></td>
+                          <td><span class="estado" :class="g.nueva ? 'estado-activo' : ''" x-text="g.nueva ? 'Nueva' : 'Ya estaba'"></span></td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+
+              {#- opciones poco usadas #}
+              <div class="imp-opciones" id="imp-opciones" x-show="verOpciones && !esReporte()" x-cloak>
+                <div class="campo imp-op-modo">
+                  <span class="campo-rotulo" aria-hidden="true">Días que cambiaron en el libro después de importarlos</span>
+                  <fieldset class="segmentado segmentado-s">
+                    <legend class="oculto-visual">Días que cambiaron en el libro después de importarlos</legend>
+                    <label class="segmento"><input type="radio" name="imp-modo" value="omitir" :checked="op.modo_duplicados === 'omitir'" @change="cambiarModo('omitir')"><span data-t="Dejarlos como están"><span>Dejarlos como están</span></span></label>
+                    <label class="segmento"><input type="radio" name="imp-modo" value="reemplazar" :checked="op.modo_duplicados === 'reemplazar'" @change="cambiarModo('reemplazar')"><span data-t="Reemplazar los días que cambiaron"><span>Reemplazar los días que cambiaron</span></span></label>
+                  </fieldset>
+                  <p class="campo-ayuda">Un día con trabajo hecho en el programa, o que vino de un libro más nuevo, no se reemplaza si no lo marca.</p>
+                </div>
+                <div class="imp-op-periodo" x-show="esMensual()">
+                  <div class="campo">
+                    <label for="imp-mes">Mes del libro</label>
+                    <select class="entrada entrada-s" id="imp-mes" @change="cambiarMes($event.target.value)">
+                      <option value="" disabled :selected="!mesLibro()">Elija el mes</option>
+                      <template x-for="m in meses()" :key="m[0]"><option :value="m[0]" x-text="m[1]" :selected="m[0] === Number(mesLibro())"></option></template>
+                    </select>
+                  </div>
+                  <div class="campo">
+                    <label for="imp-anio">Año</label>
+                    <input class="entrada entrada-s num imp-anio" id="imp-anio" type="text" inputmode="numeric" maxlength="4" :value="anioLibro()"
+                           @change="cambiarAnio($event.target.value)" @keydown.enter.prevent="cambiarAnio($event.target.value)">
+                  </div>
+                </div>
+                <div class="campo imp-op-anio" x-show="hayFechasDeducidas()">
+                  <label for="imp-anio-base">Año de las hojas que no lo dicen</label>
+                  <input class="entrada entrada-s num imp-anio" id="imp-anio-base" type="text" inputmode="numeric" maxlength="4" placeholder="Deducido"
+                         :value="op.anio || ''" @change="cambiarAnio($event.target.value)" @keydown.enter.prevent="cambiarAnio($event.target.value)">
+                </div>
+                <div class="imp-op-cuentas">
+                  <p class="campo-rotulo">Cuenta del programa para cada columna del libro</p>
+                  <div class="imp-cuentas">
+                    <template x-for="c in cuentasLibro()" :key="c[0]">
+                      <div class="campo">
+                        <label :for="'imp-cuenta-' + c[0]" x-text="c[1]"></label>
+                        <select class="entrada entrada-s" :id="'imp-cuenta-' + c[0]" @change="cambiarCuenta(c[0], $event.target.value)"
+                                :aria-invalid="faltaCuenta(c[0]) ? 'true' : null">
+                          <option value="" disabled :selected="!cuentaElegida(c[0])">Elija una cuenta</option>
+                          <template x-for="o in cuentasParaElegir(c[0])" :key="o.id"><option :value="o.id" x-text="o.nombre" :selected="o.id === cuentaElegida(c[0])"></option></template>
+                        </select>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </div>
+
+              {#- hojas del archivo #}
+              <template x-if="!esReporte()">
+                <div class="imp-hojas">
+                  <div class="pestanas imp-pestanas" role="tablist" aria-label="Hojas del archivo">
+                    <template x-for="p in pestanasDias()" :key="p[0]">
+                      <button class="pestana" type="button" role="tab" :id="'imp-pestana-' + p[0]" aria-controls="imp-panel-dias"
+                              :aria-selected="filtro === p[0] ? 'true' : 'false'" :tabindex="filtro === p[0] ? '0' : '-1'" @click="ponerFiltro(p[0])"
+                              @keydown.right.prevent="moverPestana(pestanasDias(), filtro, 1, f => ponerFiltro(f))"
+                              @keydown.left.prevent="moverPestana(pestanasDias(), filtro, -1, f => ponerFiltro(f))">
+                        <span class="pestana-nombre" :data-t="p[1]"><span x-text="p[1]"></span></span><span class="cuenta" x-text="numero(p[2])"></span></button>
+                    </template>
+                  </div>
+                  <div id="imp-panel-dias" role="tabpanel" :aria-labelledby="'imp-pestana-' + filtro">
+                    <template x-if="filtro !== 'descartadas' && !diasVisibles().length">
+                      <div class="vacio">{{ icono('bien') }}<h3 x-text="vacioDias().titulo"></h3><p x-text="vacioDias().texto"></p></div>
+                    </template>
+                    <template x-if="filtro !== 'descartadas' && diasVisibles().length">
+                      <table class="tabla tabla-fija tabla-compacta imp-tabla imp-tabla-dias" :class="{ 'imp-viejo': pendiente || vista.cargando }">
+                        <thead>
+                          <tr>
+                            <th scope="col" class="imp-c-marca"><label class="casilla"><input type="checkbox" :checked="todosDiasMarcados()"
+                                x-effect="$el.indeterminate = algunDiaMarcado() && !todosDiasMarcados()" @change="marcarTodosDias()"
+                                :disabled="!elegiblesVisibles() || importando" aria-label="Marcar o desmarcar las hojas"
+                                title="Marca las hojas que se traen solas; las que cambiaron en el libro se marcan una por una"></label></th>
+                            <th scope="col">Hoja</th>
+                            <th scope="col" class="imp-c-fecha">Fecha</th>
+                            <th scope="col" class="cifra imp-c-valor">Recibido</th>
+                            <th scope="col" class="cifra imp-c-valor">A crédito</th>
+                            <th scope="col" class="cifra imp-c-valor">Gastos</th>
+                            <th scope="col" class="imp-c-estado">Estado</th>
+                            <th scope="col" class="imp-c-mas"><span class="oculto-visual">Detalle</span></th>
+                          </tr>
+                        </thead>
+                        <template x-for="d in diasVisibles()" :key="d.clave">
+                          <tbody class="imp-dia">
+                            <tr :class="{ 'imp-fila-aviso': conAvisos(d), 'imp-fila-fuera': !marcado(d), 'es-abierta': !!abiertos[d.clave] }">
+                              <td class="imp-c-marca"><label class="casilla" :title="porQueNoSeMarca(d) || null"><input type="checkbox" :checked="marcado(d)"
+                                  :disabled="!puedeMarcar(d) || importando" @change="alternarDia(d)" :aria-label="'Importar la hoja ' + d.hoja"></label></td>
+                              <td class="celda-2 corta" :title="d.hoja"><span x-text="d.hoja"></span><small x-text="notaHoja(d)"></small></td>
+                              <td class="imp-c-fecha">
+                                <template x-if="editor.clave !== d.clave">
+                                  <button type="button" class="imp-fecha" :class="{ 'es-falta': !fechaDe(d), 'es-dudosa': ['deducida', 'corregida'].includes(notaFecha(d)) }"
+                                          :data-clave="d.clave" @click="editarFecha(d)" :disabled="d.mes_cerrado || !d.n_movimientos || importando"
+                                          :aria-label="'Fecha de la hoja ' + d.hoja + ': ' + textoFecha(d) + (notaFecha(d) ? ', ' + notaFecha(d) : '') + '. Cambiarla'"
+                                          title="Cambiar la fecha"><span class="num" x-text="textoFecha(d)"></span><small x-show="notaFecha(d)" x-text="notaFecha(d)"></small></button>
+                                </template>
+                                <template x-if="editor.clave === d.clave">
+                                  <input class="entrada entrada-s num imp-editor" id="imp-editor-fecha" type="text" x-fecha="editor.valor"
+                                         :aria-label="'Fecha de la hoja ' + d.hoja + ' (dd/mm/aaaa)'"
+                                         @keydown.enter.prevent="aplicarFecha(d, false)" @keydown.escape.prevent.stop="cancelarFecha()"
+                                         @blur="aplicarFecha(d, true)">
+                                </template>
+                              </td>
+                              <td class="cifra"><span x-pesos="d.ingresos"></span></td>
+                              <td class="cifra"><span x-pesos="d.creditos"></span></td>
+                              <td class="cifra"><span x-pesos="d.egresos - d.entregas"></span></td>
+                              <td class="corta" :title="estadoDia(d).nota || null"><span class="estado" :class="claseEstado(estadoDia(d).tipo)" x-text="estadoDia(d).texto"></span></td>
+                              <td class="imp-c-mas">
+                                <button class="btn btn-icono btn-texto btn-s imp-abrir" type="button" x-show="tieneDetalle(d)" @click="alternarDetalle(d)"
+                                        :aria-expanded="abiertos[d.clave] ? 'true' : 'false'" :aria-label="'Detalle de la hoja ' + d.hoja" title="Ver el detalle">
+                                  <span class="imp-flecha" :class="{ 'es-abierta': !!abiertos[d.clave] }">{{ icono('abajo') }}</span></button>
+                              </td>
+                            </tr>
+                            <tr class="imp-detalle" x-show="abiertos[d.clave]" x-cloak>
+                              <td></td>
+                              <td colspan="7">
+                                <div class="imp-detalle-caja">
+                                  <ul class="imp-detalle-lista">
+                                    <template x-for="(t, i) in detalleDia(d)" :key="i"><li x-text="t"></li></template>
+                                  </ul>
+                                  <dl class="imp-comparar" x-show="d.antes">
+                                    <div><dt>En el programa</dt><dd x-text="textoAntes(d)"></dd></div>
+                                    <div><dt>En el archivo</dt><dd x-text="textoArchivoDia(d)"></dd></div>
+                                  </dl>
+                                  <div x-show="op.fechas[d.clave]">
+                                    <button class="btn btn-texto btn-s imp-volver-fecha" type="button" @click="volverFechaLibro(d)">{{ icono('deshacer') }}Volver a la fecha del libro</button>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </template>
+                      </table>
+                    </template>
+
+                    <template x-if="filtro === 'descartadas'">
+                      <div>
+                        <p class="imp-nota-tabla">Ventas que no se traen porque su guía ya está registrada con el mismo valor, en el programa o en otra hoja de este archivo. Si una es otra venta de verdad, tráigala.</p>
+                        <p class="imp-traidas" x-show="op.incluir_filas.length" x-cloak>
+                          <span x-text="'Se traen de todas formas: ' + plural(op.incluir_filas.length, 'venta', 'ventas') + '.'"></span>
+                          <button class="btn btn-texto btn-s" type="button" @click="noTraerDescartadas()">No traerlas</button></p>
+                        <template x-if="!pv.descartadas.length">
+                          <div class="vacio">{{ icono('bien') }}<h3>No quedan ventas descartadas</h3><p>Las que eligió traer se importan con las demás.</p></div>
+                        </template>
+                        <template x-if="pv.descartadas.length">
+                          <table class="tabla tabla-fija tabla-compacta imp-tabla imp-tabla-descartadas">
+                            <thead>
+                              <tr><th scope="col" class="imp-c-guia">Guía</th><th scope="col" class="cifra imp-c-valor">Valor</th><th scope="col" class="imp-c-hoja">Hoja</th>
+                                <th scope="col">Dónde está</th><th scope="col" class="imp-c-traer"><span class="oculto-visual">Traer</span></th></tr>
+                            </thead>
+                            <tbody>
+                              <template x-for="x in pv.descartadas" :key="x.ref + '|' + x.guia + '|' + x.valor">
+                                <tr>
+                                  <td class="num" x-text="x.guia"></td>
+                                  <td class="cifra"><span x-pesos="x.valor"></span></td>
+                                  <td class="celda-2 corta" :title="x.hoja"><span x-text="x.hoja"></span><small x-text="fechaCorta(x.fecha) + (x.credito ? ' · a crédito' : '')"></small></td>
+                                  <td class="corta gris" :title="x.donde" x-text="x.donde"></td>
+                                  <td class="imp-c-traer"><button class="btn btn-texto btn-s" type="button" @click="traerDescartada(x)"
+                                      :disabled="op.incluir_filas.includes(x.ref) || importando" :aria-label="'Traer la venta de la guía ' + x.guia">Traer</button></td>
+                                </tr>
+                              </template>
+                            </tbody>
+                          </table>
+                        </template>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+
+        <div class="imp-pie">
+          <button class="btn btn-texto" type="button" @click="irAlPaso(1)" :disabled="importando">{{ icono('anterior') }}Volver a la lista</button>
+          <p class="imp-pie-texto" aria-live="polite" x-text="textoPie()"></p>
+          <div class="fin">
+            <button class="btn btn-primario" type="button" @click="importarRevisado()" :disabled="!puedeImportar()" :aria-busy="importando ? 'true' : null"
+                    :class="{ 'es-cargando': importando }"><span class="giro" aria-hidden="true" x-show="importando"></span><span x-text="textoBotonImportar()">Importar</span></button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    {#- --------------------------------------------------------------------------- 3. resultado #}
+    <template x-if="paso === 3 && resultado">
+      <div class="imp-caja">
+        <div class="imp-cabeza">
+          <div class="imp-cabeza-texto">
+            <h2 id="imp-titulo" tabindex="-1" x-text="tituloResultado()"></h2>
+            <p class="nota imp-titulo-archivo" x-text="notaResultado()"></p>
+          </div>
+        </div>
+        <div class="imp-cuerpo desplaza">
+          <div class="imp-resultado">
+            <div class="aviso aviso-alerta" role="status" x-show="resultado.tipo === 'lote' && resultado.detenido" x-cloak>
+              {{- icono('alerta') }}<div class="aviso-cuerpo"><p x-text="'Se detuvo antes de terminar: ' + plural(resultado.faltan, 'archivo quedó', 'archivos quedaron') + ' en la lista, sin importar.'"></p></div>
+            </div>
+            <template x-if="hayLibroEnResultado()">
+              <dl class="franja imp-franja" aria-label="Lo que se importó">
+                <div><dt>Días</dt><dd x-text="numero(diasResultado())"></dd><dd class="franja-nota" x-text="plural(sumaResultado('movimientos'), 'movimiento', 'movimientos')"></dd></div>
+                <div><dt>Recibido</dt><dd><span x-pesos="sumaResultado('ingresos')"></span></dd><dd class="franja-nota">de contado y pagos de créditos</dd></div>
+                <div><dt>A crédito</dt><dd><span x-pesos="sumaResultado('creditos')"></span></dd><dd class="franja-nota" x-text="plural(sumaResultado('n_creditos'), 'crédito', 'créditos')"></dd></div>
+                <div><dt>Gastos</dt><dd><span x-pesos="sumaResultado('egresos') - sumaResultado('entregas')"></span></dd><dd class="franja-nota">sin las entregas</dd></div>
+                <div x-show="sumaResultado('entregas')"><dt>Entregas</dt><dd><span x-pesos="sumaResultado('entregas')"></span></dd><dd class="franja-nota">a la propietaria</dd></div>
+                <div x-show="hayReporteEnResultado()"><dt>Guías</dt><dd x-text="numero(sumaResultado('guias_plataforma'))"></dd><dd class="franja-nota" x-text="textoGuiasNuevas()"></dd></div>
+              </dl>
+            </template>
+            <template x-if="!hayLibroEnResultado() && hayReporteEnResultado()">
+              <dl class="franja imp-franja" aria-label="Guías importadas">
+                <div><dt>Guías</dt><dd x-text="numero(sumaResultado('guias_plataforma'))"></dd><dd class="franja-nota">en el catálogo</dd></div>
+                <div><dt>Nuevas</dt><dd x-text="numero(sumaResultado('guias_nuevas'))"></dd><dd class="franja-nota">no estaban</dd></div>
+                <div><dt>Actualizadas</dt><dd x-text="numero(sumaResultado('guias_actualizadas'))"></dd><dd class="franja-nota">ya estaban</dd></div>
+              </dl>
+            </template>
+            <p class="imp-omitidos" x-show="textoAdemas()" x-text="textoAdemas()"></p>
+            <p class="imp-omitidos" x-show="resultado.tipo === 'uno' && textoOmitidos(resultado.r)" x-text="resultado.tipo === 'uno' ? textoOmitidos(resultado.r) : ''"></p>
+
+            <template x-if="resultado.tipo === 'lote'">
+              <table class="tabla tabla-compacta imp-tabla imp-tabla-lote-resultado">
+                <thead><tr><th scope="col">Archivo</th><th scope="col" class="imp-c-trajo">Qué trajo</th><th scope="col" class="imp-c-estado">Estado</th></tr></thead>
+                <tbody>
+                  <template x-for="x in resultado.items" :key="x.id">
+                    <tr>
+                      <td class="celda-2 imp-nombre" :title="x.nombre"><span x-text="x.nombre"></span><small x-text="x.plantilla ? tipoDe(x.plantilla) : ''"></small></td>
+                      <td class="celda-2 corta" :title="notaTrajo(x) || null"><span x-text="x.r ? textoResumen(x.r) : '—'"></span><small x-show="notaTrajo(x)" x-text="notaTrajo(x)"></small></td>
+                      <td class="celda-2 corta" :title="x.mensaje || null"><span class="estado" :class="x.estado === 'importado' ? 'estado-bien' : 'estado-error'" x-text="x.estado === 'importado' ? 'Importado' : 'No se importó'"></span><small x-show="x.mensaje" x-text="x.mensaje"></small></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </template>
+
+            <template x-if="avisosResultado().length">
+              <div class="aviso aviso-alerta imp-aviso-lista" role="status">
+                {{- icono('alerta') }}
+                <div class="aviso-cuerpo">
+                  <p x-text="textoAvisosResultado()"></p>
+                  <ul class="imp-lista-avisos" id="imp-avisos-resultado" x-show="verAvisosResultado" x-cloak>
+                    <template x-for="(a, i) in avisosResultado()" :key="i"><li x-text="a"></li></template>
+                  </ul>
+                </div>
+                <div class="aviso-acciones"><button class="btn btn-texto btn-s" type="button" @click="verAvisosResultado = !verAvisosResultado" aria-controls="imp-avisos-resultado"
+                    :aria-expanded="verAvisosResultado ? 'true' : 'false'" x-text="verAvisosResultado ? 'Ocultar los avisos' : 'Ver los avisos'"></button></div>
+              </div>
+            </template>
+
+            <template x-if="siguientes().length">
+              <div class="imp-sigue">
+                <h3>Lo que sigue</h3>
+                <ul class="pendientes">
+                  <template x-for="s in siguientes()" :key="s.url">
+                    <li class="pendiente"><span class="punto punto-activo" aria-hidden="true"></span>
+                      <div><p class="pendiente-titulo" x-text="s.titulo"></p><p class="pendiente-nota" x-text="s.nota"></p></div>
+                      <a class="btn btn-secundario btn-s" :href="s.url" x-text="s.boton"></a></li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div class="imp-pie">
+          <button class="btn btn-texto" type="button" x-show="resultado.tipo === 'uno'" @click="deshacerResultado()">{{ icono('deshacer') }}Deshacer esta importación</button>
+          <div class="fin">
+            <button class="btn" type="button" :class="siguienteArchivo() ? 'btn-secundario' : 'btn-primario'" @click="importarOtros()">Importar otros archivos</button>
+            <button class="btn btn-primario" type="button" x-show="faltanDeLaLista()" @click="abrirCorrida()"
+                    x-text="'Importar ' + (faltanDeLaLista() === 1 ? 'el que falta' : 'los ' + numero(faltanDeLaLista()) + ' que faltan')"></button>
+            <button class="btn btn-primario imp-boton-siguiente" type="button" x-show="siguienteArchivo() && !faltanDeLaLista()" @click="revisarSiguiente()"
+                    :title="siguienteArchivo() ? 'Revisar ' + siguienteArchivo().nombre : null">Revisar el siguiente archivo</button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    {#- --------------------------------------------------------------------------- importaciones hechas #}
+    <template x-if="paso === 'hechas'">
+      <div class="imp-caja">
+        <div class="imp-cabeza">
+          <div class="imp-cabeza-texto">
+            <h2 id="imp-titulo" tabindex="-1">Importaciones hechas</h2>
+            <p class="nota" x-text="notaHechas()"></p>
+          </div>
+          <div class="fin">
+            {{ boton('Abrir la carpeta de las copias', 'fantasma', ico='carpeta', atributos={'@click': "mostrarCarpeta('importaciones')",
+                     'title': 'El programa guarda una copia de cada archivo que se importa'}) }}
+          </div>
+        </div>
+        <div class="pestanas imp-pestanas imp-pestanas-hist" role="tablist" aria-label="Importaciones" x-show="historial.length">
+          <template x-for="p in pestanasHist()" :key="p[0]">
+            <button class="pestana" type="button" role="tab" :id="'imp-pestana-' + p[0]" aria-controls="imp-panel-hist"
+                    :aria-selected="filtroHist === p[0] ? 'true' : 'false'" :tabindex="filtroHist === p[0] ? '0' : '-1'" @click="ponerFiltroHist(p[0])"
+                    @keydown.right.prevent="moverPestana(pestanasHist(), filtroHist, 1, f => ponerFiltroHist(f))"
+                    @keydown.left.prevent="moverPestana(pestanasHist(), filtroHist, -1, f => ponerFiltroHist(f))">
+              <span class="pestana-nombre" :data-t="p[1]"><span x-text="p[1]"></span></span><span class="cuenta" x-text="numero(p[2])"></span></button>
+          </template>
+        </div>
+        <div class="imp-cuerpo desplaza" id="imp-panel-hist" :role="historial.length ? 'tabpanel' : null" :aria-labelledby="historial.length ? 'imp-pestana-' + filtroHist : null">
+          <template x-if="hist.lento && !historial.length">{{ cargando('Cargando las importaciones…') }}</template>
+          <template x-if="hist.error && !historial.length">
+            <div class="fallo" role="alert">
+              {{- icono('error') }}
+              <div><h3>No se pudieron cargar las importaciones</h3><p x-text="hist.error"></p>
+                <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargarHistorial()">{{ icono('refrescar') }}Reintentar</button></div></div>
+            </div>
+          </template>
+          <template x-if="hist.listo && !hist.error && !historial.length">
+            <div class="vacio">{{ icono('reloj') }}<h3>Todavía no se ha importado nada</h3><p>Lo que importe aparece aquí, con lo que trajo y su «Deshacer».</p>
+              <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="irAlPaso(1)">Elegir los archivos</button></div></div>
+          </template>
+          <template x-if="historial.length">
+            <table class="tabla tabla-fija tabla-compacta imp-tabla imp-tabla-hist">
+              <thead>
+                <tr><th scope="col">Archivo</th><th scope="col" class="imp-c-trajo">Qué trajo</th><th scope="col" class="imp-c-hestado">Estado</th>
+                  <th scope="col" class="imp-c-hacciones"><span class="oculto-visual">Acciones</span></th></tr>
+              </thead>
+              <tbody>
+                <template x-for="h in historialVisible()" :key="h.id">
+                  <tr :class="{ 'fila-anulada': h.deshecha }">
+                    <td class="celda-2 imp-nombre" :title="tituloHist(h)"><span class="tachar" x-text="h.archivo"></span><small x-text="notaHist(h)"></small></td>
+                    <td class="celda-2 corta" :title="queTrajo(h).nota || null"><span x-text="queTrajo(h).texto"></span><small x-show="queTrajo(h).nota" x-text="queTrajo(h).nota"></small></td>
+                    <td class="celda-2">
+                      <span class="estado" :class="h.deshecha ? '' : 'estado-bien'" x-text="h.deshecha ? 'Deshecha' : 'Vigente'"></span>
+                      <small x-show="h.n_advertencias"><button class="imp-enlace" type="button" @click="abrirDetalle(h, 'avisos')"
+                          x-text="'Ver ' + plural(h.n_advertencias, 'aviso', 'avisos')"></button></small>
+                    </td>
+                    <td class="imp-c-hacciones">
+                      <a class="btn btn-texto btn-s" x-show="puedeVerMovimientos(h)" :href="puedeVerMovimientos(h) ? urlMovimientos(h) : null"
+                         :title="puedeVerMovimientos(h) ? 'Los movimientos que trajo este archivo, ' + impRango(h.resumen.desde, h.resumen.hasta).toLowerCase() : null">Ver movimientos</a><button
+                         class="btn btn-texto btn-s" type="button" x-show="!h.deshecha" @click="abrirDetalle(h, 'deshacer')">Deshacer</button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </template>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  {#- al arrastrar archivos sobre la ventana fuera del paso 1 #}
+  <div class="imp-soltar" x-show="arrastrando() && paso !== 1" x-cloak aria-hidden="true">
+    <div class="imp-soltar-caja">{{ icono('subir') }}<p>Suelte los archivos para agregarlos a la lista</p></div>
+  </div>
+
+  {#- ================================================================= importar la lista #}
+  <div class="velo" hidden x-dialogo="corrida.abierto" x-dialogo:opciones="{ cerrar: () => cerrarCorrida(), fondo: false }">
+    <div class="dialogo dialogo-ancho imp-corrida" aria-labelledby="imp-corrida-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="imp-corrida-titulo"><span x-text="tituloCorrida()"></span><small x-text="notaCorrida()"></small></h2>
+        <span x-show="corrida.estado !== 'corriendo'">{{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}</span>
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="imp-corrida-texto" x-show="corrida.estado === 'listo'">
+          <p>Lo que ya está en el programa no se duplica. Los días que piden revisión (cambiaron en el libro o la hoja es una copia) quedan por fuera: tráigalos después con «Revisar» en ese archivo.</p>
+          <p class="nota">Van en el orden que conviene: los libros del más nuevo al más viejo y los reportes del más viejo al más nuevo.</p>
+        </div>
+        <div class="imp-avance-caja" x-show="corrida.estado !== 'listo'">
+          <progress class="imp-avance" :value="corrida.hechos" :max="corrida.items.length || 1" :aria-label="'Avance: ' + corrida.hechos + ' de ' + corrida.items.length"></progress>
+          <p aria-live="polite" x-text="textoAvance()"></p>
+        </div>
+        <ol class="imp-cola">
+          <template x-for="(x, i) in corrida.items" :key="x.id">
+            <li :class="{ 'es-actual': corrida.estado === 'corriendo' && i === corrida.actual }">
+              <span class="imp-cola-n num" x-text="i + 1"></span>
+              <span class="imp-cola-nombre"><span x-text="x.nombre"></span><small x-text="notaArchivo(x)"></small></span>
+              <span class="imp-cola-estado" :title="estadoArchivo(x).nota || null"><span class="estado" :class="claseEstado(estadoArchivo(x).tipo)" x-text="estadoArchivo(x).texto"></span>
+                <small x-show="['importado', 'fallo'].includes(x.estado)" x-text="estadoArchivo(x).nota"></small></span>
+            </li>
+          </template>
+        </ol>
+      </div>
+      <div class="dialogo-pie">
+        <template x-if="corrida.estado === 'listo'">
+          <div class="imp-pie-botones">
+            {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+            <button class="btn btn-primario" type="button" data-principal @click="correrLote()" x-text="'Importar ' + plural(corrida.items.length, 'archivo', 'archivos')"></button>
+          </div>
+        </template>
+        <template x-if="corrida.estado === 'corriendo'">
+          <div class="imp-pie-botones">
+            <p class="nota" x-show="corrida.detener">Se detiene al terminar el archivo que se está importando.</p>
+            <button class="btn btn-secundario" type="button" @click="detenerLote()" :disabled="corrida.detener" data-foco-inicial>Detener</button>
+          </div>
+        </template>
+        <template x-if="corrida.estado === 'terminado' || corrida.estado === 'detenido'">
+          <div class="imp-pie-botones">
+            {{ boton('Cerrar', 'secundario', atributos={'data-cerrar': ''}) }}
+            <button class="btn btn-primario" type="button" data-principal @click="verResultadoLote()">Ver el resultado</button>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  {#- ================================================================= deshacer y avisos de una importación #}
+  <div class="velo" hidden x-dialogo="det.abierto">
+    <div class="dialogo imp-det" :class="{ 'dialogo-ancho': det.modo === 'avisos' }" aria-labelledby="imp-det-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="imp-det-titulo"><span x-text="tituloDetalle()"></span><small x-text="det.h ? det.h.archivo : ''"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <template x-if="!det.d && det.carga.lento">{{ cargando('Contando lo que trajo…') }}</template>
+        <template x-if="!det.d && det.carga.error && !det.carga.cargando">
+          <div class="fallo" role="alert">{{ icono('error') }}<div><h3>No se pudo traer la importación</h3><p x-text="det.carga.error"></p>
+            <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="reintentarDetalle()">{{ icono('refrescar') }}Reintentar</button></div></div></div>
+        </template>
+
+        <template x-if="det.d && det.modo === 'deshacer'">
+          <div class="imp-det-cuerpo">
+            <p x-text="textoDeshacer()"></p>
+            <template x-if="det.d.plantilla !== 'reporte_plataforma' && trajoAlgo(det.d)">
+              <dl class="cifras cifras-rayadas imp-det-cifras">
+                <div><dt>Días<small x-text="impRango(det.d.desde, det.d.hasta).toLowerCase()"></small></dt><dd x-text="numero(det.d.dias_distintos ?? det.d.dias)"></dd></div>
+                <div><dt>Movimientos</dt><dd x-text="numero(det.d.movimientos)"></dd></div>
+                <div class="sangria"><dt>Recibido</dt><dd><span x-pesos="det.d.ingresos"></span></dd></div>
+                <div class="sangria"><dt>A crédito<small x-show="det.d.n_creditos" x-text="plural(det.d.n_creditos, 'crédito', 'créditos') + (det.d.creditos_cobrados ? ', ' + numero(det.d.creditos_cobrados) + (det.d.creditos_cobrados === 1 ? ' ya pagado' : ' ya pagados') : '')"></small></dt><dd><span x-pesos="det.d.creditos"></span></dd></div>
+                <div class="sangria"><dt>Gastos y entregas</dt><dd><span x-pesos="det.d.egresos"></span></dd></div>
+                <div><dt>Cierres de caja</dt><dd x-text="numero(det.d.cierres)"></dd></div>
+                <div x-show="det.d.cierres_conservados"><dt>Cierres rehechos en Caja<small>se conservan como están</small></dt><dd x-text="numero(det.d.cierres_conservados)"></dd></div>
+                <div x-show="det.d.anulados"><dt>Anulados en el programa<small>se quitan también</small></dt><dd x-text="numero(det.d.anulados)"></dd></div>
+                <div x-show="det.d.soportes"><dt>Soportes adjuntos<small>quedan como soportes de su día</small></dt><dd x-text="numero(det.d.soportes)"></dd></div>
+              </dl>
+            </template>
+            <template x-if="det.d.plantilla === 'reporte_plataforma'">
+              <dl class="cifras cifras-rayadas imp-det-cifras">
+                <div><dt>Guías del reporte<small x-text="impRango(det.d.guias_desde, det.d.guias_hasta).toLowerCase()"></small></dt><dd x-text="numero(det.d.guias_plataforma)"></dd></div>
+              </dl>
+            </template>
+            <template x-if="det.d.pagos_que_se_anulan">
+              <div class="aviso aviso-alerta" role="status">{{ icono('alerta') }}<div class="aviso-cuerpo"><p x-text="(det.d.pagos_que_se_anulan === 1 ? 'También se anula ' : 'También se anulan ') + plural(det.d.pagos_que_se_anulan, 'pago registrado', 'pagos registrados') + ' en Cartera por ' + pesos(det.d.valor_pagos_que_se_anulan) + (det.d.pagos_que_se_anulan === 1 ? ': pagaba' : ': pagaban') + ' créditos que se quitan. Queda anotado el motivo.'"></p></div></div>
+            </template>
+            <template x-if="det.d.ventas_que_recuperan_categoria">
+              <div class="aviso aviso-alerta" role="status">{{ icono('alerta') }}<div class="aviso-cuerpo"><p x-text="plural(det.d.ventas_que_recuperan_categoria, 'venta unida', 'ventas unidas') + ' con sus créditos en «Depurar la cartera» ' + (det.d.ventas_que_recuperan_categoria === 1 ? 'vuelve' : 'vuelven') + ' a su categoría de antes.'"></p></div></div>
+            </template>
+            <template x-if="!det.d.puede_deshacer">
+              <div class="aviso aviso-error" role="alert">{{ icono('candado') }}<div class="aviso-cuerpo"><p x-text="det.d.deshecha ? 'Esta importación ya se deshizo.' : (det.d.mes_cerrado || 'No se puede deshacer.')"></p></div></div>
+            </template>
+          </div>
+        </template>
+
+        <template x-if="det.d && det.modo === 'avisos'">
+          <div class="imp-det-cuerpo">
+            <p class="nota" x-text="'Importado el ' + marcaTiempo(det.d.creado_en) + (det.d.usuario ? ' por ' + det.d.usuario : '') + '. Ninguno impidió importar.'"></p>
+            <template x-if="!det.d.advertencias.length"><p>Esta importación no dejó avisos.</p></template>
+            <ul class="imp-lista-avisos imp-lista-avisos-dialogo">
+              <template x-for="(a, i) in det.d.advertencias" :key="i"><li x-text="a"></li></template>
+            </ul>
+          </div>
+        </template>
+      </div>
+      <div class="dialogo-pie">
+        <template x-if="det.modo === 'deshacer'">
+          <div class="imp-pie-botones">
+            {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': '', 'data-foco-inicial': ''}) }}
+            <button class="btn btn-peligro-lleno" type="button" @click="deshacerImportacion()" :disabled="!det.d || !det.d.puede_deshacer || det.enviando"
+                    :class="{ 'es-cargando': det.enviando }"><span class="giro" aria-hidden="true" x-show="det.enviando"></span>Deshacer la importación</button>
+          </div>
+        </template>
+        <template x-if="det.modo === 'avisos'">
+          <div class="imp-pie-botones">
+            {{ boton('Cerrar', 'secundario', atributos={'data-cerrar': '', 'data-foco-inicial': ''}) }}
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

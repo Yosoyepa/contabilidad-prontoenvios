@@ -1,0 +1,322 @@
+{
+ "id": "08-movimientos",
+ "pantalla": "/movimientos",
+ "url_final": "/movimientos?tipo=gasto&desde=2026-12-01&hasta=2026-12-09&q=almuerzo",
+ "titulo_pagina": "Movimientos · Prontoenvíos",
+ "fecha": "2026-12-09T20:44:31",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 216,
+  "y": 96,
+  "w": 839,
+  "h": 138
+ },
+ "png": "08-movimientos.png",
+ "png_px": [
+  1678,
+  276
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".mv-periodo-boton",
+   "en_plantilla": ".mv-periodo-boton",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 41,
+    "y": 53,
+    "w": 172,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    135.6,
+    69.8
+   ]
+  },
+  {
+   "en": "#mv-pestana-gasto",
+   "en_plantilla": "#mv-pestana-gasto",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": "abajo",
+   "caja": {
+    "x": 207.53,
+    "y": 1,
+    "w": 71.8,
+    "h": 40
+   },
+   "radio": 0,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    252.05,
+    28
+   ]
+  },
+  {
+   "en": "#mv-buscar",
+   "en_plantilla": "#mv-buscar",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 41,
+    "y": 93,
+    "w": 380,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    132.59,
+    109
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   41.8,
+   11,
+   39.0,
+   18,
+   14
+  ],
+  [
+   87.7,
+   12,
+   7.2,
+   15,
+   12
+  ],
+  [
+   120.1,
+   11,
+   55,
+   18,
+   14
+  ],
+  [
+   182.3,
+   12,
+   7.2,
+   15,
+   12
+  ],
+  [
+   213.5,
+   11,
+   46.6,
+   18,
+   14
+  ],
+  [
+   266.1,
+   12,
+   7.2,
+   15,
+   12
+  ],
+  [
+   298.5,
+   11,
+   57.8,
+   18,
+   14
+  ],
+  [
+   363.6,
+   12,
+   7.2,
+   15,
+   12
+  ],
+  [
+   396.2,
+   11,
+   55,
+   18,
+   14
+  ],
+  [
+   458.6,
+   12,
+   7.2,
+   15,
+   12
+  ],
+  [
+   491.4,
+   11,
+   60.7,
+   18,
+   14
+  ],
+  [
+   559.8,
+   12,
+   7.2,
+   15,
+   12
+  ],
+  [
+   733.2,
+   12.5,
+   74.8,
+   16,
+   13
+  ],
+  [
+   72,
+   61,
+   54.2,
+   16,
+   13
+  ],
+  [
+   460,
+   101,
+   61.8,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   35,
+   1,
+   65.9,
+   40
+  ],
+  [
+   112.9,
+   1,
+   82.6,
+   40
+  ],
+  [
+   207.5,
+   1,
+   71.8,
+   40
+  ],
+  [
+   291.3,
+   1,
+   85.5,
+   40
+  ],
+  [
+   388.8,
+   1,
+   83.0,
+   40
+  ],
+  [
+   483.8,
+   1,
+   89.2,
+   40
+  ],
+  [
+   702.2,
+   4.5,
+   116.8,
+   32
+  ],
+  [
+   711.2,
+   12.5,
+   16,
+   16
+  ],
+  [
+   41,
+   53,
+   172,
+   32
+  ],
+  [
+   50,
+   61,
+   16,
+   16
+  ],
+  [
+   186,
+   61,
+   16,
+   16
+  ],
+  [
+   221,
+   53,
+   164,
+   32
+  ],
+  [
+   393,
+   53,
+   196,
+   32
+  ],
+  [
+   597,
+   53,
+   140,
+   32
+  ],
+  [
+   41,
+   93,
+   380,
+   32
+  ],
+  [
+   385,
+   93,
+   32,
+   32
+  ],
+  [
+   393,
+   101,
+   16,
+   16
+  ],
+  [
+   429,
+   93,
+   103.8,
+   32
+  ],
+  [
+   438,
+   101,
+   16,
+   16
+  ]
+ ]
+}

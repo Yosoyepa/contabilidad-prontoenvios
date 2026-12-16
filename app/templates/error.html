@@ -1,0 +1,43 @@
+{#- Página de error (404, 500 y otras). Variables: codigo, titulo, mensaje (app/web/errores.py).
+    Con sesión se ve dentro del programa (menú a la mano); sin sesión, como página suelta de marca. -#}
+{%- extends "base.html" if usuario else "_suelta.html" -%}
+{%- set codigo = codigo if codigo is defined and codigo else 500 -%}
+{%- set mensaje = mensaje if mensaje is defined and mensaje else 'Algo salió mal en el programa.' -%}
+
+{% block titulo %}{{ titulo or 'Algo salió mal' }}{% endblock %}
+
+{#- Dentro del programa: el título va en el encabezado y el mensaje en una hoja -#}
+{% block ayuda %}{% endblock %}
+
+{% block contenido %}
+{%- if usuario %}
+<section class="hoja">
+  <div class="fallo{{ ' fallo-neutro' if codigo == 404 }}" role="alert">
+    {{ icono('alerta' if codigo == 404 else 'error') }}
+    <div>
+      <h2 class="oculto-visual">{{ titulo }}</h2>
+      <p>{{ mensaje }}</p>
+      <p class="error-codigo">Código {{ codigo }}</p>
+      <div class="vacio-acciones">
+        <a class="btn btn-primario" href="/">{{ icono('inicio') }}Volver al inicio</a>
+        {%- if codigo != 404 %}
+        <button class="btn btn-secundario" type="button" onclick="location.reload()">{{ icono('refrescar') }}Reintentar</button>
+        {%- endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{%- else %}
+<header class="ingreso-cabeza">
+  <p class="error-codigo">Código {{ codigo }}</p>
+  <h1>{{ titulo or 'Algo salió mal' }}</h1>
+  <p class="nota">{{ mensaje }}</p>
+</header>
+<div class="error-acciones">
+  <a class="btn btn-primario btn-l" href="/">Volver al inicio</a>
+  {%- if codigo != 404 %}
+  <button class="btn btn-secundario btn-l" type="button" onclick="location.reload()">Reintentar</button>
+  {%- endif %}
+</div>
+{%- endif %}
+{% endblock %}

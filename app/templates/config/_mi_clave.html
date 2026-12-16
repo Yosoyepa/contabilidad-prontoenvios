@@ -1,0 +1,74 @@
+{#- Configuración · Mi contraseña (CF6): la única sección del cajero; también la usa la administradora. Las mismas
+    reglas del diálogo «Mi contraseña» del menú de la persona (mínimo 8 caracteres para administrador, 6 para cajero).
+    Componente miClaveConfig (js/configuracion.js); POST /api/mi-clave {actual, nueva}. -#}
+{%- from "_componentes.html" import boton, encabezado_seccion -%}
+{%- from "_iconos.html" import icono -%}
+{%- set es_admin = usuario and usuario.rol == 'admin' -%}
+
+{%- macro clave(ref, etiqueta, auto, describe='') -%}
+<div class="campo">
+  <label for="cfg-clave-{{ ref }}">{{ etiqueta }}</label>
+  <input class="entrada" id="cfg-clave-{{ ref }}" :type="ver ? 'text' : 'password'" x-ref="{{ ref }}" x-model="{{ ref }}"
+         autocomplete="{{ auto }}" spellcheck="false" maxlength="200" @input="error = ''"
+         :aria-invalid="campo === '{{ ref }}' && error ? 'true' : null"
+         aria-describedby="{{ describe ~ ' ' if describe }}cfg-clave-error">
+</div>
+{%- endmacro -%}
+
+<section class="hoja" x-data="miClaveConfig" aria-labelledby="t-miclave">
+  <form @submit.prevent="guardar()" novalidate>
+    <div class="columnas cfg-columnas-vista">
+      <div class="seccion">
+        {{ encabezado_seccion('Mi contraseña', id='t-miclave') }}
+        <div class="formulario cfg-formulario-clave">
+          {{ clave('actual', 'Contraseña actual', 'current-password') }}
+          <div class="campo">
+            <label for="cfg-clave-nueva">Contraseña nueva</label>
+            <input class="entrada" id="cfg-clave-nueva" :type="ver ? 'text' : 'password'" x-ref="nueva" x-model="nueva"
+                   autocomplete="new-password" spellcheck="false" maxlength="200" @input="error = ''"
+                   :aria-invalid="campo === 'nueva' && error ? 'true' : null"
+                   aria-describedby="cfg-clave-ayuda cfg-clave-error">
+            <p class="campo-ayuda" id="cfg-clave-ayuda">Al menos <span x-text="minimo">{{ datos.minimo }}</span> caracteres.
+              Mejor una frase fácil de recordar que una palabra corta.</p>
+          </div>
+          {{ clave('repetir', 'Repita la contraseña nueva', 'new-password') }}
+          <label class="casilla"><input type="checkbox" x-model="ver"><span>Mostrar la contraseña</span></label>
+          <p class="campo-error" id="cfg-clave-error" role="alert" x-show="error" x-cloak>{{ icono('error') }}<span x-text="error"></span></p>
+        </div>
+      </div>
+
+      <div class="seccion cfg-lado">
+        {{ encabezado_seccion('Su usuario', nivel=3) }}
+        <dl class="datos">
+          <dt>Nombre</dt><dd>{{ usuario.nombre if usuario }}</dd>
+          <dt>Usuario</dt><dd>{{ usuario.usuario if usuario }}</dd>
+          <dt>Rol</dt><dd>{{ 'Administrador' if es_admin else 'Cajero' }}</dd>
+        </dl>
+        <p class="nota">Al cambiarla, si tiene el programa abierto en otro computador, allá tendrá que volver a
+          entrar. Aquí sigue trabajando.</p>
+        {%- if datos.este_computador is not defined or datos.este_computador %}
+        <p class="nota">Nadie puede verla. Si la olvida, se cambia desde este computador con «¿Olvidó su contraseña?»,
+          en la pantalla para entrar
+          {%- if es_admin %}, u otra persona con rol de administrador le pone una nueva en Configuración, en Usuarios y
+          permisos.
+          {%- else %}, o la administradora le pone una nueva en Configuración, en Usuarios y permisos.{% endif %}</p>
+        {%- elif es_admin %}
+        {#- En una caja «¿Olvidó su contraseña?» no restablece (solo en el computador principal) #}
+        <p class="nota">Nadie puede verla. Si la olvida, otra persona con rol de administrador le pone una nueva en
+          Configuración › Usuarios y permisos, o se cambia en el computador principal con «¿Olvidó su contraseña?», en
+          la pantalla para entrar.</p>
+        {%- else %}
+        <p class="nota">Nadie puede verla. Si la olvida, la administradora le pone una nueva en Configuración › Usuarios
+          y permisos.</p>
+        {%- endif %}
+      </div>
+    </div>
+
+    <div class="hoja-pie">
+      <div class="fin">
+        <button class="btn btn-primario" type="submit" :disabled="enviando" :aria-busy="enviando ? 'true' : null">
+          <span class="giro" aria-hidden="true" x-show="enviando" x-cloak></span>Cambiar la contraseña</button>
+      </div>
+    </div>
+  </form>
+</section>

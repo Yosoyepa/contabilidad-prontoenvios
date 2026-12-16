@@ -1,0 +1,1833 @@
+/* ==========================================================================
+   EU Logística del Sur · Contabilidad de oficina
+   Sistema visual «Libro mayor»
+   --------------------------------------------------------------------------
+   La interfaz se compone como un libro contable bien impreso: lienzo de
+   papel, hojas blancas, filetes de 1 px y cifras en tinta azul noche,
+   tabulares y alineadas. La jerarquía la dan la tipografía y los filetes,
+   no las cajas. El turquesa aparece solo en lo activo, en el foco y en la
+   acción principal.
+
+   Medidas de trabajo: ventana maximizada de Edge en modo aplicación.
+   Área útil de 1366 × 697 (oficina) y 1920 × 1009. Módulo de 4 px.
+
+   Reglas de este archivo
+   - Lo comparten todas las pantallas. Lo propio de una pantalla va en
+     css/paginas/<pantalla>.css (bloque «estilos» de la plantilla).
+   - Entre hermanos no hay márgenes: el espacio lo pone el contenedor con gap.
+   - Ningún control mide menos de 32 px de alto fuera de una tabla.
+   - Las plantillas no llevan style="": si falta una clase, se agrega aquí.
+   - Guía de uso: docs/INTERFAZ.md. Todo se ve funcionando en /muestra.
+
+   Índice
+      1. Tipografía
+      2. Tokens
+      3. Base
+      4. Estructura: aplicación, barra lateral, barra superior, página
+      5. Encabezado de página, hoja y secciones
+      6. Texto, cifras e íconos
+      7. Botones
+      8. Campos: texto, fecha, lista, casilla, interruptor, dinero
+      9. Selector de forma de pago y control segmentado
+     10. Pestañas
+     11. Tabla de datos
+     12. Franja de cifras, estado de cuenta y listas con filete
+     13. Estado con punto y marca de atajo
+     14. Aviso en línea y banda de página
+     15. Diálogos
+     16. Aviso flotante
+     17. Menú desplegable
+     18. Buscador global
+     19. Paginación
+     20. Estados: vacío, cargando y error
+     21. Calendario del mes
+     22. Lista de pendientes
+     23. Antigüedad de cartera
+     24. Gráfica
+     25. Disposiciones de página: lista con detalle, formulario y lista, informe, pasos
+     26. Ayuda: columna de lectura y panel lateral
+     27. Pantallas: Ingreso y primer uso
+     28. Documento impreso
+     29. Ventana angosta, pantalla grande e impresión de pantallas
+     30. Página de muestra (/muestra)
+   ========================================================================== */
+
+/* 1. Tipografía ------------------------------------------------------------
+   Instrument Sans, solo Regular (400) y Bold (700). Nada de 500 o 600:
+   el navegador los falsearía. Cifras tabulares con font-variant-numeric.
+   Los archivos están en el programa (static/fonts): no se usa internet. */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-400.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/InstrumentSans-700.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+/* 2. Tokens ----------------------------------------------------------------
+   Contrastes medidos con WCAG 2.x (hoja = blanco; lienzo = #F8F5EF). */
+:root {
+  /* Marca: valores exactos de la guía */
+  --azul-noche: #032E43;
+  --turquesa: #0C7B83;
+  --turquesa-claro: #5FBBC3;          /* solo sobre azul noche */
+  --papel: #F4EFE6;
+  --blanco: #FFFFFF;
+
+  /* Tinta: texto y cifras. Grises derivados del azul noche */
+  --tinta: var(--azul-noche);         /* texto, cifras, títulos · 14,2:1 hoja · 13,1:1 lienzo */
+  --tinta-2: #4A6978;                 /* texto secundario, rótulos · 5,9:1 hoja · 5,4:1 lienzo */
+  --tinta-3: #5E7987;                 /* texto de ejemplo dentro de campos blancos · 4,6:1 hoja.
+                                         Menos de 4,5:1 sobre lienzo y papel: ahí no se usa */
+  --tinta-inactiva: #8EA1AA;          /* deshabilitado (exento de AA) · 2,7:1 */
+
+  /* Filetes */
+  --filete-suave: #E1E6E8;            /* entre renglones */
+  --filete: #C3CDD2;                  /* entre secciones y columnas */
+  --filete-campo: #748C98;            /* borde de controles · 3,5:1 (AA no textual) */
+  --filete-fuerte: var(--tinta);      /* bajo encabezados de columna y sobre totales */
+
+  /* Superficies */
+  --lienzo: #F8F5EF;                  /* fondo de la aplicación: papel aclarado */
+  --lienzo-filete: #DED9D1;           /* borde de las hojas sobre el lienzo */
+  --hoja: var(--blanco);              /* zona de trabajo */
+  --hoja-calida: #FBF9F5;             /* franja de registro, renglón bajo el cursor */
+  --encima: #EDF0F2;                  /* fondo bajo el cursor en menús y botones de texto */
+  --inactivo-fondo: #F0F2F4;          /* control deshabilitado */
+
+  /* Interacción: turquesa */
+  --activo: var(--turquesa);          /* acción principal, foco, elemento activo · 5,0:1 hoja · 4,6:1 lienzo */
+  --activo-encima: #0A6873;           /* acción principal bajo el cursor · 6,5:1 */
+  --activo-pulsado: #095D66;
+  --activo-fondo: #E7F2F3;            /* opción elegida */
+  --activo-suave: #F0F7F8;            /* renglón recién registrado, resultado resaltado */
+  --activo-filete: #AAD1D4;
+
+  /* Semánticos: sobrios y afinados a la paleta. Poco texto y marcas pequeñas */
+  --bien: #33752F;                    /* cuadrada, cerrada, guardado · 5,6:1 */
+  --bien-fondo: #EFF4EE;
+  --bien-filete: #B8CFB6;
+  --alerta: #8F5E00;                  /* sin cerrar, por cobrar, atención · 5,6:1 */
+  --alerta-fondo: #F7F1E6;
+  --alerta-filete: #DCC9A4;
+  --error: #A8321F;                   /* diferencia, error, anular · 6,7:1 */
+  --error-encima: #8F2A1A;
+  --error-fondo: #F8EFED;
+  --error-filete: #E1B7B1;
+
+  /* Barra lateral (sobre azul noche) */
+  --lateral-texto: #C0CBD0;           /* 8,6:1 */
+  --lateral-tenue: #9AABB4;           /* rótulos de grupo · 6,0:1 */
+  --lateral-encima: #0D364B;
+  --lateral-activo: #123B4E;          /* turquesa claro encima · 5,3:1 */
+  --lateral-filete: #1C4356;
+
+  /* Tipografía: escala corta y fija */
+  --fuente: "Instrument Sans", "Segoe UI", Arial, sans-serif;
+  --t-11: 11px;  --l-11: 14px;        /* solo en el documento impreso */
+  --t-12: 12px;  --l-12: 16px;        /* rótulos de columna, notas, atajos */
+  --t-13: 13px;  --l-13: 18px;        /* texto secundario, rótulos de campo */
+  --t-14: 14px;  --l-14: 20px;        /* texto base, celdas, campos */
+  --t-16: 16px;  --l-16: 24px;        /* títulos de sección, totales */
+  --t-20: 20px;  --l-20: 28px;        /* título de página, cifras de franja */
+  --t-28: 28px;  --l-28: 32px;        /* cifra principal (una por pantalla, como mucho) */
+
+  /* Espacios: módulo de 4 px */
+  --e-1: 4px;  --e-2: 8px;  --e-3: 12px; --e-4: 16px; --e-5: 20px;
+  --e-6: 24px; --e-8: 32px; --e-10: 40px; --e-12: 48px; --e-16: 64px;
+
+  /* Radios */
+  --r-1: 2px;                         /* atajos, casillas, barras de gráfica */
+  --r-2: 4px;                         /* campos, botones, hojas */
+  --r-3: 6px;                         /* lo que flota: menús, diálogos, avisos flotantes */
+
+  /* Sombras: solo en lo que flota */
+  --sombra-menu: 0 1px 2px rgba(3, 46, 67, .10), 0 8px 20px rgba(3, 46, 67, .14);
+  --sombra-toast: 0 2px 4px rgba(3, 46, 67, .16), 0 12px 28px rgba(3, 46, 67, .22);
+  --sombra-dialogo: 0 4px 10px rgba(3, 46, 67, .14), 0 28px 64px rgba(3, 46, 67, .28);
+
+  /* Alturas de control. Fuera de una tabla nada mide menos de 32 px */
+  --alto-t: 28px;                     /* solo dentro de una tabla (acciones de fila) */
+  --alto-s: 32px;                     /* barras densas, avisos, paginación */
+  --alto-m: 36px;                     /* control normal: objetivo de clic */
+  --alto-l: 44px;                     /* registro de la caja e ingreso */
+
+  /* Retícula */
+  --lateral-ancho: 216px;
+  --superior-alto: 44px;
+  --encabezado-alto: 52px;
+  --pagina-margen: 20px;              /* del borde del lienzo a la hoja */
+  --hoja-sangria: 20px;               /* del borde de la hoja al texto */
+  --margen-ancho: 360px;              /* columna de sumas de la caja */
+  --ancho-max: 1480px;
+}
+
+/* 3. Base ------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+html { height: 100%; }
+body {
+  margin: 0;
+  min-height: 100%;
+  font: 400 var(--t-14)/var(--l-14) var(--fuente);
+  color: var(--tinta);
+  background: var(--lienzo);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+/* Los títulos no traen el tamaño del navegador: cada lugar pone el suyo de la escala (sección 5 y siguientes) */
+h1, h2, h3, h4 { font-size: inherit; line-height: inherit; font-weight: 700; }
+fieldset { border: 0; min-width: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+table { border-collapse: separate; border-spacing: 0; }
+a { color: var(--activo); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--activo); outline-offset: 2px; }
+a:focus-visible { border-radius: var(--r-1); }
+::selection { background: #BFDDE0; color: var(--tinta); }
+[hidden] { display: none !important; }
+[x-cloak] { display: none !important; }        /* lo que Alpine muestra u oculta, oculto mientras carga */
+.oculto-visual {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* «Ir al contenido»: el primer Tab de cada pantalla. Solo se ve con el foco */
+.saltar {
+  position: fixed; left: 12px; top: 8px; z-index: 100;
+  display: inline-flex; align-items: center;
+  height: var(--alto-m); padding: 0 14px;
+  border-radius: var(--r-2);
+  background: var(--hoja); color: var(--tinta); font-weight: 700;
+  box-shadow: var(--sombra-menu);
+  transform: translateY(-200%);
+}
+.saltar:focus, .saltar:focus-visible { transform: none; text-decoration: none; }
+
+/* 4. Estructura ------------------------------------------------------------ */
+.app {
+  display: grid;
+  grid-template-columns: var(--lateral-ancho) minmax(0, 1fr);
+  grid-template-rows: var(--superior-alto) minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Barra lateral: azul noche de arriba abajo, el logo en negativo con su área de respeto */
+.lateral {
+  grid-column: 1; grid-row: 1 / 3;
+  display: flex; flex-direction: column;
+  background: var(--azul-noche);
+  color: var(--lateral-texto);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.lateral-marca { display: block; padding: 18px 24px 14px; }
+/* 148 px de ancho (mínimo de la guía: 140). El área de respeto, el ancho de la cabeza
+   del colibrí (13 px a este tamaño), queda cubierta por el relleno */
+.lateral-marca img { display: block; width: 148px; height: auto; }
+.lateral-marca:focus-visible { outline-color: var(--turquesa-claro); outline-offset: -4px; }
+.lateral-nav { flex: 1; padding-bottom: var(--e-3); }
+.lateral-grupo {
+  padding: var(--e-3) 24px 0;
+  font-size: var(--t-12); line-height: 24px;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--lateral-tenue);
+}
+.lateral-grupo:first-child { padding-top: var(--e-1); }
+.lateral-nav a {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  height: 36px;
+  padding: 0 24px;
+  color: var(--lateral-texto);
+  text-decoration: none;
+}
+.lateral-nav a:hover, .lateral-nav a.es-encima { background: var(--lateral-encima); color: var(--blanco); }
+.lateral-nav a:focus-visible, .lateral-nav a.es-foco { outline: 2px solid var(--turquesa-claro); outline-offset: -2px; border-radius: 0; }
+.lateral-nav a[aria-current="page"] { background: var(--lateral-activo); color: var(--blanco); font-weight: 700; }
+.lateral-nav a[aria-current="page"]::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--turquesa-claro);
+}
+.lateral-nav a[aria-current="page"] .ico { color: var(--turquesa-claro); }
+.lateral-nav .cuenta { margin-left: auto; font-size: var(--t-12); font-weight: 400; color: var(--lateral-tenue); font-variant-numeric: tabular-nums; }   /* a la derecha del renglón */
+.lateral-pie {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 24px 12px;
+  border-top: 1px solid var(--lateral-filete);
+  font-size: var(--t-12); line-height: var(--l-12);
+  color: var(--lateral-tenue);
+}
+.lateral-pie strong { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--lateral-texto); }
+.lateral-pie .ico { width: 16px; height: 16px; color: var(--turquesa-claro); }
+.lateral-pie span { display: block; padding-left: 22px; }
+/* Copia de hace dos días o más (o ninguna): el ícono de alerta en el ámbar de los avisos sobre azul noche */
+.lateral-pie .es-alerta .ico { color: #E2B866; }
+/* Logo corto (monograma) para la barra plegada de una ventana angosta: ver la sección 29 */
+.lateral-marca .logo-corto { display: none; }
+
+/* Barra superior: buscador global a la izquierda (alineado con la hoja), negocio, fecha y usuario
+   a la derecha. Blanca: se asienta limpia bajo la barra de título gris de Windows */
+.superior {
+  grid-column: 2; grid-row: 1;
+  position: relative; z-index: 20;
+  padding: 0 var(--pagina-margen);
+  background: var(--hoja);
+  border-bottom: 1px solid var(--lienzo-filete);
+}
+.superior-interior {
+  display: flex; align-items: center; gap: var(--e-4);
+  height: 100%;
+  max-width: var(--ancho-max); margin: 0 auto;
+}
+/* min-width: 0 deja que se encoja: con una descripción larga se corta el negocio con «…» (.superior-negocio) y la
+   fecha y el menú de la persona quedan enteros y dentro de la ventana (PE-3) */
+.superior-datos {
+  margin-left: auto; min-width: 0;
+  display: flex; align-items: center; gap: var(--e-3);
+  font-size: var(--t-13); line-height: var(--l-13);
+  color: var(--tinta-2);
+  white-space: nowrap;
+}
+.superior-datos strong { color: var(--tinta); font-weight: 700; }
+.superior-datos .sep { width: 1px; height: 16px; background: var(--filete); flex: none; }
+.superior-negocio { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.superior-fecha { flex: none; }
+.usuario { position: relative; }
+.superior-usuario {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 6px 0 8px; margin-right: -6px;
+  border: 0; border-radius: var(--r-2);
+  background: none; color: var(--tinta);
+  font-size: var(--t-13);
+}
+.superior-usuario:hover, .superior-usuario.es-encima, .superior-usuario[aria-expanded="true"] { background: var(--encima); }
+.superior-usuario:focus-visible { outline-offset: 1px; }
+.superior-usuario .ico { width: 16px; height: 16px; color: var(--tinta-2); }
+.usuario > .menu { position: absolute; right: -6px; top: calc(100% + 6px); }
+.menu-usuario-cabeza { padding: 8px 10px 8px 8px; }
+.menu-usuario-cabeza strong { display: block; font-weight: 700; }
+.menu-usuario-cabeza span { display: block; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.usuario form { margin: 0; }
+
+/* Página: zona de contenido bajo la barra superior. Posicionada (sin z-index: no crea capa) para que lo absoluto
+   sin otro padre posicionado (la casilla escondida de un interruptor, un .oculto-visual) se mida contra la página:
+   medido contra el documento lo alargaba, y un Tab o un scrollIntoView corría la pantalla entera con la barra y el
+   menú y dejaba una franja vacía abajo (PE-1) */
+.pagina {
+  grid-column: 2; grid-row: 2;
+  position: relative;
+  overflow: auto;
+  padding: 0 var(--pagina-margen) var(--e-6);
+  scrollbar-width: thin; scrollbar-color: var(--filete) transparent;
+}
+.pagina-interior { max-width: var(--ancho-max); margin: 0 auto; }
+/* Cuerpo de la página: las hojas una debajo de otra, separadas por el contenedor (gap) */
+.pagina-cuerpo { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
+/* Página fija: no se desplaza; cada zona de la hoja tiene su propio desplazamiento */
+.pagina-fija { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 12px; }
+.pagina-fija .pagina-interior { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+.pagina-fija .pagina-cuerpo { flex: 1; min-height: 0; }
+.pagina-fija .hoja-trabajo { flex: 1; min-height: 0; }
+
+/* 5. Encabezado de página, hoja y secciones -------------------------------- */
+.encabezado {
+  display: flex; align-items: center; gap: var(--e-3);
+  height: var(--encabezado-alto);
+  flex: none;
+}
+.encabezado h1 {
+  font-size: var(--t-20); line-height: var(--l-20); font-weight: 700;
+  letter-spacing: -.01em; white-space: nowrap;
+}
+.encabezado-titulo { display: flex; align-items: center; gap: var(--e-3); min-width: 0; }
+.encabezado-titulo .nota { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* «?» de ayuda junto al título: discreto, abre la ayuda de esta pantalla en el panel lateral */
+.btn-ayuda { width: 32px; height: 32px; padding: 0; color: var(--tinta-2); flex: none; }
+.btn-ayuda:hover { color: var(--tinta); background: var(--encima); }
+.encabezado-acciones { margin-left: auto; display: flex; align-items: center; gap: var(--e-1); flex: none; }
+/* Los botones de texto van juntos (4 px); el secundario o el principal, un poco aparte (12 px) */
+.encabezado-acciones .btn-secundario, .encabezado-acciones .btn-primario { margin-left: var(--e-2); }
+.encabezado-acciones .separador { width: 1px; height: 20px; margin: 0 var(--e-1); background: var(--lienzo-filete); }
+
+/* Hoja: la superficie blanca de cada zona de trabajo. Una por zona, sin sombra.
+   Varias hojas seguidas: van dentro de .pagina-cuerpo, que las separa */
+.hoja {
+  background: var(--hoja);
+  border: 1px solid var(--lienzo-filete);
+  border-radius: var(--r-2);
+}
+.hoja-pie {
+  display: flex; align-items: center; gap: var(--e-2);
+  padding: var(--e-3) var(--hoja-sangria);
+  border-top: 1px solid var(--filete);
+}
+.hoja-pie .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
+.seccion { padding: var(--e-4) var(--hoja-sangria) var(--e-5); min-width: 0; }
+.seccion + .seccion { border-top: 1px solid var(--filete); }
+.seccion-cabeza {
+  display: flex; align-items: baseline; gap: var(--e-3);
+  min-height: 28px; padding-bottom: var(--e-3);   /* su propio aire: sin margen hacia lo que sigue */
+  box-sizing: content-box;
+}
+.seccion-cabeza h2 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; white-space: nowrap; }
+.seccion-cabeza .nota { color: var(--tinta-2); font-size: var(--t-13); }
+.seccion-cabeza .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); align-self: center; }
+.seccion-plana { padding-left: 0; padding-right: 0; padding-bottom: 0; }   /* la tabla llega a los bordes */
+.seccion-plana > .seccion-cabeza { padding: 0 var(--hoja-sangria) var(--e-3); }
+/* Columnas dentro de una hoja, separadas por un filete vertical (no por cajas) */
+.columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.columnas-5-7 { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.columnas-7-5 { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.columnas > * + * { border-left: 1px solid var(--filete); }
+.seccion + .columnas, .columnas + .seccion, .columnas + .columnas { border-top: 1px solid var(--filete); }
+.columnas > .seccion + .seccion { border-top: 0; }
+
+/* 6. Texto, cifras e íconos ------------------------------------------------- */
+.nota { color: var(--tinta-2); font-size: var(--t-13); line-height: var(--l-13); }
+.rotulo {
+  font-size: var(--t-12); line-height: var(--l-12);
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--tinta-2);
+}
+.fuerte { font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+.gris { color: var(--tinta-2); }
+.der { text-align: right; }
+/* Columna de cifras (dinero o cantidades): la MISMA clase en el th y en cada td.
+   Alinea a la derecha, cifras tabulares, sin cortes. El rótulo queda sobre su cifra */
+.cifra { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Dinero: cifras tabulares; el signo de pesos en gris y separado; menos tipográfico (−) */
+.din { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* El signo va en <i>, en tinta-2, separado de la cifra por el margen (el mismo marcado que arma x-pesos de app.js) */
+.din i { font-style: normal; font-weight: 400; color: var(--tinta-2); margin-right: .3em; }
+.din-cero, .din-cero i { color: var(--tinta-2); }
+.din-nada { color: var(--tinta-inactiva); }            /* «—» donde no hay cifra */
+/* Total final: doble subrayado contable bajo la cifra */
+.din-total { display: inline-block; font-weight: 700; padding-bottom: 1px; border-bottom: 3px double var(--tinta); }
+.var { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinta-2); }   /* variación, en tinta */
+/* Ruta de una carpeta o de un archivo (C:\Users\…\Copias): se parte donde haga falta para no salirse de su columna.
+   Sin caracteres invisibles en el texto: lo copiado queda igual a lo escrito (PE-6) */
+.ruta { overflow-wrap: anywhere; }
+
+/* Íconos: un solo juego de trazo, 20 px, 1,5 px, extremos redondeados, sin relleno */
+.ico {
+  width: 20px; height: 20px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round;
+  vertical-align: middle;
+}
+.ico-16 { width: 16px; height: 16px; }
+
+/* 7. Botones --------------------------------------------------------------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2);
+  height: var(--alto-m);
+  padding: 0 14px;
+  border: 1px solid transparent; border-radius: var(--r-2);
+  background: none; color: var(--tinta);
+  font: 400 var(--t-14)/var(--l-14) var(--fuente);
+  white-space: nowrap; text-decoration: none;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.btn:hover { text-decoration: none; }
+.btn > .ico:first-child { margin-left: -2px; }
+.btn:focus-visible, .btn.es-foco { outline: 2px solid var(--activo); outline-offset: 2px; }
+
+/* Primario: la acción principal de la pantalla. Una por pantalla */
+.btn-primario { background: var(--activo); color: var(--blanco); font-weight: 700; }
+.btn-primario:hover, .btn-primario.es-encima { background: var(--activo-encima); }
+.btn-primario:active, .btn-primario.es-pulsado { background: var(--activo-pulsado); }
+
+/* Secundario: contorno de tinta sobre blanco */
+.btn-secundario { background: var(--hoja); border-color: var(--tinta); }
+.btn-secundario:hover, .btn-secundario.es-encima { background: var(--encima); }
+.btn-secundario:active, .btn-secundario.es-pulsado { background: var(--filete-suave); }
+
+/* De texto: acciones de barra, de fila y de sección */
+.btn-texto { padding: 0 10px; }
+.btn-texto:hover, .btn-texto.es-encima { background: var(--encima); }
+.btn-texto:active, .btn-texto.es-pulsado { background: var(--filete-suave); }
+.btn-enlace { color: var(--activo); }               /* solo sobre hoja blanca */
+.btn-enlace:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* De peligro: anular, quitar. Con contorno en la pantalla; lleno solo en la confirmación */
+.btn-peligro { background: var(--hoja); border-color: var(--error); color: var(--error); }
+.btn-peligro:hover, .btn-peligro.es-encima { background: var(--error-fondo); }
+.btn-peligro-lleno { background: var(--error); border-color: var(--error); color: var(--blanco); font-weight: 700; }
+.btn-peligro-lleno:hover, .btn-peligro-lleno.es-encima { background: var(--error-encima); border-color: var(--error-encima); }
+.btn-peligro:focus-visible, .btn-peligro.es-foco,
+.btn-peligro-lleno:focus-visible, .btn-peligro-lleno.es-foco { outline-color: var(--error); }
+
+.btn:disabled, .btn.es-inactivo {
+  background: var(--inactivo-fondo); border-color: transparent; color: var(--tinta-inactiva);
+  cursor: not-allowed;
+}
+.btn-texto:disabled, .btn-texto.es-inactivo { background: none; }
+.btn.es-cargando { cursor: progress; }
+.btn.es-cargando .giro { border-color: rgba(255, 255, 255, .45); border-top-color: var(--blanco); }
+
+/* Tamaños. btn-s: 32 px (28 px solo dentro de una tabla) */
+.btn-s { height: var(--alto-s); padding: 0 10px; gap: 6px; font-size: var(--t-13); }
+.btn-s .ico { width: 16px; height: 16px; }
+.btn-l { height: var(--alto-l); padding: 0 18px; font-size: var(--t-16); }
+.btn-ancho { width: 100%; }
+.btn-icono { width: var(--alto-m); padding: 0; }
+.btn-icono.btn-s { width: var(--alto-s); }
+.btn-icono > .ico:first-child { margin: 0; }
+.tabla .btn-s { height: var(--alto-t); }
+.tabla .btn-icono.btn-s { width: var(--alto-t); }
+.btn .contador { font-size: var(--t-12); color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+/* Giro dentro de un botón que espera (es-cargando): el texto no cambia de lugar */
+.btn .giro { width: 14px; height: 14px; }
+
+/* Pareja de botones unidos (día anterior / día siguiente) */
+.btn-pareja { display: inline-flex; }
+.btn-pareja .btn:not(:first-child) { border-left-width: 0; }
+.btn-pareja .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.btn-pareja .btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.btn-pareja .btn:hover, .btn-pareja .btn:focus-visible { position: relative; z-index: 1; }
+.btn-pareja .btn:disabled { background: var(--hoja); border-color: var(--filete); }
+
+/* 8. Campos ---------------------------------------------------------------- */
+.campo { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+/* Rótulo del campo: 13 px, en tinta secundaria (NOTAS.md, escala: 13 para rótulos de campo). «opcional» a la
+   derecha, más chico. Lo escrito en el campo va en 14 px; la ayuda bajo el campo, en 12 px */
+.campo > label, .campo-rotulo {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-2);
+  font-size: var(--t-13); line-height: 16px;
+  color: var(--tinta-2);
+}
+/* line-height: 1: con el alto de línea heredado (16 px), alinear por la línea base el rótulo de 13 px con «opcional»
+   de 12 px daba un rótulo de 17 px, y el campo opcional quedaba 1 px más abajo que su vecino de fila (PE-4) */
+.campo-rotulo .opcional, .campo > label .opcional { font-size: var(--t-12); line-height: 1; color: var(--tinta-2); }
+.campo-ayuda { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.campo-error {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: var(--t-13); line-height: var(--l-13); color: var(--error);
+}
+.campo-error .ico { width: 16px; height: 16px; position: relative; top: 1px; }   /* a la altura del primer renglón */
+
+.entrada {
+  display: block; width: 100%;
+  height: var(--alto-m);
+  padding: 0 10px;
+  border: 1px solid var(--filete-campo); border-radius: var(--r-2);
+  background: var(--blanco); color: var(--tinta);
+  font: 400 var(--t-14)/var(--l-14) var(--fuente);
+  transition: border-color .12s, box-shadow .12s;
+}
+textarea.entrada { height: auto; min-height: 64px; padding: 8px 10px; resize: vertical; }
+.entrada::placeholder { color: var(--tinta-3); opacity: 1; }
+.entrada:hover, .entrada.es-encima { border-color: var(--tinta); }
+.entrada:focus, .entrada.es-foco {
+  outline: none;
+  border-color: var(--activo);
+  box-shadow: 0 0 0 1px var(--activo);          /* anillo nítido de 2 px, sin resplandor */
+}
+.entrada:disabled, .entrada.es-inactivo {
+  background-color: var(--inactivo-fondo); border-color: var(--filete); color: var(--tinta-inactiva);
+  cursor: not-allowed;
+}
+.entrada:disabled::placeholder, .entrada.es-inactivo::placeholder { color: var(--tinta-inactiva); }
+.entrada.es-error, .entrada[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+.entrada-s { height: var(--alto-s); padding: 0 8px; font-size: var(--t-13); }
+.tabla .entrada-s { height: var(--alto-t); }
+.entrada-l { height: var(--alto-l); padding: 0 12px; font-size: var(--t-20); line-height: var(--l-20); }
+.entrada.num { font-variant-numeric: tabular-nums; }
+
+/* Lista desplegable */
+select.entrada {
+  appearance: none; -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23032E43' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 8l4.5 4.5L14.5 8'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 20px 20px;
+  text-overflow: ellipsis;
+}
+select.entrada:disabled { opacity: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238EA1AA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 8l4.5 4.5L14.5 8'/%3E%3C/svg%3E"); }
+
+/* Campo con ícono, prefijo o sufijo */
+.entrada-grupo { position: relative; display: block; }
+.entrada-grupo > .ico, .entrada-grupo > .prefijo {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--tinta-2); pointer-events: none;
+}
+.entrada-grupo > .ico + .entrada { padding-left: 38px; }
+.entrada-grupo > .sufijo { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; }
+.entrada-grupo > .sufijo .tecla { margin-right: 4px; }
+.entrada-grupo:has(> .sufijo) > .entrada { padding-right: 40px; }
+.entrada-grupo > .entrada-l ~ .ico { left: 12px; }
+.entrada-grupo > .ico:has(+ .entrada-l) { left: 12px; }
+.entrada-grupo > .ico + .entrada-l { padding-left: 42px; }
+
+/* Fecha: texto con el formato de la oficina y botón de calendario */
+.campo-fecha > .entrada { padding-right: 40px; font-variant-numeric: tabular-nums; }
+
+/* Dinero: signo de pesos fijo a la izquierda, cifra tabular a la derecha */
+.campo-dinero > .prefijo { font-size: var(--t-14); }
+.campo-dinero > .entrada { padding-left: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.campo-dinero > .entrada-s { padding-left: 22px; }
+.campo-dinero > .entrada-s ~ .prefijo { left: 8px; font-size: var(--t-13); }
+.campo-dinero > .entrada-l { padding-left: 30px; }
+.campo-dinero > .entrada-l ~ .prefijo { left: 12px; font-size: var(--t-16); }
+.campo-dinero > .entrada:disabled ~ .prefijo { color: var(--tinta-inactiva); }
+
+/* Casilla y opción */
+.casilla { display: inline-flex; align-items: center; gap: var(--e-2); cursor: pointer; line-height: var(--l-14); }
+/* Una casilla como campo de un formulario: el texto junto a la casilla (no repartido como el rótulo con «opcional») */
+.campo > label.casilla { align-self: flex-start; align-items: center; justify-content: flex-start; font-size: var(--t-14); line-height: var(--l-14); color: var(--tinta); }
+.casilla input {
+  appearance: none; -webkit-appearance: none;
+  width: 16px; height: 16px; margin: 0; flex: none;
+  border: 1px solid var(--filete-campo); border-radius: var(--r-1);
+  background: var(--blanco) center / 16px 16px no-repeat;
+  cursor: pointer;
+}
+.casilla input[type="radio"] { border-radius: 50%; }
+.casilla input:hover, .casilla input.es-encima { border-color: var(--tinta); }
+.casilla input:checked {
+  border-color: var(--activo); background-color: var(--activo);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23FFFFFF' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.75 8.25l2.75 2.75 5.75-6'/%3E%3C/svg%3E");
+}
+.casilla input[type="radio"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3' fill='%23FFFFFF'/%3E%3C/svg%3E");
+}
+.casilla input[type="checkbox"]:indeterminate {
+  border-color: var(--activo); background-color: var(--activo);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23FFFFFF' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+}
+.casilla input:focus-visible, .casilla input.es-foco { outline: 2px solid var(--activo); outline-offset: 2px; }
+.casilla input:disabled { background-color: var(--inactivo-fondo); border-color: var(--filete); cursor: not-allowed; }
+.casilla input:disabled:checked { background-color: var(--tinta-inactiva); border-color: var(--tinta-inactiva); }
+.casilla input.es-error, .casilla input[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+.casilla:has(input:disabled) { color: var(--tinta-inactiva); cursor: not-allowed; }
+.casilla-s { font-size: var(--t-13); line-height: 16px; }
+
+/* Interruptor: para lo que se enciende y se apaga (Registro rápido, copia automática) */
+.interruptor { display: inline-flex; align-items: center; gap: var(--e-2); cursor: pointer; line-height: var(--l-14); user-select: none; }
+.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.interruptor-pista {
+  position: relative; flex: none;
+  width: 28px; height: 16px;
+  border: 1px solid var(--filete-campo); border-radius: 8px;
+  background: var(--blanco);
+  transition: background-color .12s, border-color .12s;
+}
+.interruptor-pista::after {
+  content: ""; position: absolute; left: 2px; top: 2px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--filete-campo);
+  transition: transform .12s, background-color .12s;
+}
+.interruptor:hover .interruptor-pista, .interruptor.es-encima .interruptor-pista { border-color: var(--tinta); }
+.interruptor input:checked + .interruptor-pista { background: var(--activo); border-color: var(--activo); }
+.interruptor input:checked + .interruptor-pista::after { transform: translateX(12px); background: var(--blanco); }
+.interruptor input:focus-visible + .interruptor-pista,
+.interruptor.es-foco .interruptor-pista { outline: 2px solid var(--activo); outline-offset: 2px; }
+.interruptor input:disabled + .interruptor-pista { background: var(--inactivo-fondo); border-color: var(--filete); }
+.interruptor input:disabled + .interruptor-pista::after { background: var(--filete); }
+.interruptor input:disabled:checked + .interruptor-pista { background: var(--tinta-inactiva); border-color: var(--tinta-inactiva); }
+.interruptor input:disabled:checked + .interruptor-pista::after { background: var(--blanco); }
+.interruptor:has(input:disabled) { color: var(--tinta-inactiva); cursor: not-allowed; }
+.interruptor-s { font-size: var(--t-13); line-height: 16px; }
+
+/* Rejilla de formulario */
+.formulario { display: grid; gap: var(--e-4) var(--e-4); }
+.formulario-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.formulario-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.formulario .todo { grid-column: 1 / -1; }
+/* Campo de dos columnas (en .formulario-3, dos de las tres). Solo el final: el inicio queda libre, así que se combina
+   con una clase que fija dónde empieza (.editor-fila empieza renglón) en vez de anularla (PE-7) */
+.formulario .doble { grid-column-end: span 2; }
+
+/* 9. Selector de forma de pago -------------------------------------------- *
+   Control segmentado de una sola fila; la tecla va delante del nombre.        */
+.pagos { display: inline-flex; flex: none; }
+.pago {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 7px;
+  height: var(--alto-m);
+  padding: 0 11px 0 7px;
+  margin-left: -1px;
+  border: 1px solid var(--filete-campo); border-radius: 0;
+  background: var(--blanco); color: var(--tinta);
+  font: 400 var(--t-14)/var(--l-14) var(--fuente);
+  white-space: nowrap;
+}
+.pago:first-child { margin-left: 0; border-radius: var(--r-2) 0 0 var(--r-2); }
+.pago:last-child { border-radius: 0 var(--r-2) var(--r-2) 0; }
+/* El nombre reserva el ancho de la negrita para que nada se mueva al elegir */
+.pago-nombre { display: inline-grid; }
+.pago-nombre::after { content: attr(data-t); grid-area: 1 / 1; font-weight: 700; visibility: hidden; height: 0; overflow: hidden; }
+.pago-nombre > span { grid-area: 1 / 1; }
+.pago:hover, .pago.es-encima { border-color: var(--tinta); z-index: 1; }
+.pago[aria-checked="true"], .pago.es-activo {
+  z-index: 2;
+  border-color: var(--activo);
+  box-shadow: inset 0 0 0 1px var(--activo);
+  background: var(--activo-fondo);
+  font-weight: 700;
+}
+.pago[aria-checked="true"] .tecla, .pago.es-activo .tecla { border-color: var(--activo); background: var(--blanco); color: var(--tinta); }
+.pago:focus-visible, .pago.es-foco { outline: 2px solid var(--activo); outline-offset: 2px; z-index: 3; }
+.pago:disabled, .pago.es-inactivo {
+  background: var(--inactivo-fondo); border-color: var(--filete); color: var(--tinta-inactiva);
+  cursor: not-allowed; z-index: 0;
+}
+.pago:disabled .tecla, .pago.es-inactivo .tecla { color: var(--tinta-inactiva); border-color: var(--filete); background: none; }
+.pagos.es-error .pago { border-color: var(--error); }
+
+/* Control segmentado: elegir una de pocas opciones (Día · Mes · Año; Todos · Ingresos · Gastos).
+   Por dentro son radios de verdad: las flechas del teclado ya funcionan sin programar nada.
+   <fieldset class="segmentado"><legend class="oculto-visual">…</legend>
+     <label class="segmento"><input type="radio" name="…" value="…" checked><span data-t="Día"><span>Día</span></span></label> … */
+.segmentado { display: inline-flex; flex: none; }
+.segmentado legend { float: left; }
+.segmento { position: relative; display: inline-flex; margin-left: -1px; }   /* el filete se comparte */
+.segmento:first-of-type { margin-left: 0; }
+.segmento input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.segmento > span {
+  display: inline-grid; align-items: center;
+  height: var(--alto-m); padding: 0 14px;
+  border: 1px solid var(--filete-campo);
+  background: var(--blanco); color: var(--tinta);
+  white-space: nowrap; cursor: pointer; user-select: none;
+}
+.segmento > span::after { content: attr(data-t); grid-area: 1 / 1; font-weight: 700; visibility: hidden; height: 0; overflow: hidden; }
+.segmento > span > span { grid-area: 1 / 1; }
+.segmento:first-of-type > span { border-radius: var(--r-2) 0 0 var(--r-2); }
+.segmento:last-of-type > span { border-radius: 0 var(--r-2) var(--r-2) 0; }
+.segmento:hover > span { border-color: var(--tinta); position: relative; z-index: 1; }
+.segmento input:checked + span {
+  position: relative; z-index: 2;
+  border-color: var(--activo); box-shadow: inset 0 0 0 1px var(--activo);
+  background: var(--activo-fondo); font-weight: 700;
+}
+.segmento input:focus-visible + span { outline: 2px solid var(--activo); outline-offset: 2px; position: relative; z-index: 3; }
+.segmento input:disabled + span { background: var(--inactivo-fondo); border-color: var(--filete); color: var(--tinta-inactiva); cursor: not-allowed; }
+.segmentado-s .segmento > span { height: var(--alto-s); padding: 0 10px; font-size: var(--t-14); }
+
+/* 10. Pestañas ------------------------------------------------------------- */
+.pestanas { display: flex; gap: var(--e-6); border-bottom: 1px solid var(--filete); }
+.pestana {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 6px;
+  margin: 0 -6px -1px;
+  border: 0; border-bottom: 2px solid transparent;
+  background: none; color: var(--tinta-2);
+  font: 400 var(--t-14)/var(--l-14) var(--fuente);
+  white-space: nowrap;
+}
+.pestana-nombre { display: inline-grid; }
+.pestana-nombre::after { content: attr(data-t); grid-area: 1 / 1; font-weight: 700; visibility: hidden; height: 0; overflow: hidden; }
+.pestana-nombre > span { grid-area: 1 / 1; }
+.pestana:hover, .pestana.es-encima { color: var(--tinta); border-bottom-color: var(--filete); }
+.pestana[aria-selected="true"] { color: var(--tinta); font-weight: 700; border-bottom-color: var(--activo); }
+.pestana:focus-visible, .pestana.es-foco { outline: 2px solid var(--activo); outline-offset: -4px; border-radius: var(--r-2); }
+.pestana:disabled, .pestana.es-inactivo { color: var(--tinta-inactiva); cursor: not-allowed; border-bottom-color: transparent; }
+.pestana .cuenta { font-weight: 400; font-size: var(--t-12); color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.pestana .punto { margin: 0; }
+
+/* 11. Tabla de datos ------------------------------------------------------- */
+.tabla { width: 100%; font-size: var(--t-14); line-height: var(--l-14); }
+.tabla th {
+  height: 32px; padding: 0 12px;
+  text-align: left; white-space: nowrap; vertical-align: middle;
+  font-size: var(--t-12); line-height: var(--l-12); font-weight: 400;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--tinta-2);
+  background: var(--hoja);
+  border-bottom: 1px solid var(--filete-fuerte);
+}
+.tabla td {
+  height: 36px; padding: 0 12px;
+  border-bottom: 1px solid var(--filete-suave);
+  vertical-align: middle;
+}
+.tabla th:first-child, .tabla td:first-child { padding-left: var(--hoja-sangria); }
+.tabla th:last-child, .tabla td:last-child { padding-right: var(--hoja-sangria); }
+.tabla .der, .tabla th.der { text-align: right; }      /* el rótulo se alinea con su cifra */
+.tabla .cifra, .tabla th.cifra { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabla caption { text-align: left; }
+.tabla .cen { text-align: center; }
+.tabla .gris { color: var(--tinta-2); }
+.tabla .corta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
+.tabla .angosta { width: 1%; white-space: nowrap; }
+.tabla .operador { width: 20px; padding-right: 0; color: var(--tinta-2); text-align: center; }
+.tabla tbody tr:hover td, .tabla tbody tr.es-encima td { background: var(--hoja-calida); }
+.tabla tbody tr.es-elegida td { background: var(--activo-suave); }
+.tabla tbody tr.es-elegida td:first-child { box-shadow: inset 3px 0 0 var(--activo); }
+.tabla tbody tr:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; }
+.tabla tbody tr.es-foco td { box-shadow: inset 0 2px 0 var(--activo), inset 0 -2px 0 var(--activo); }
+.tabla tbody tr.es-foco td:first-child { box-shadow: inset 2px 2px 0 var(--activo), inset 0 -2px 0 var(--activo); }
+.tabla tbody tr.es-foco td:last-child { box-shadow: inset -2px 2px 0 var(--activo), inset 0 -2px 0 var(--activo); }
+.tabla tbody tr:last-child td { border-bottom-color: transparent; }
+.tabla a { color: var(--tinta); text-decoration: underline; text-decoration-color: var(--filete); text-underline-offset: 3px; }
+.tabla a:hover { text-decoration-color: var(--tinta); }
+
+/* Densidades: compacta (32 px) para listas largas; libro (32 px y rótulos de 28) en la caja */
+.tabla-compacta td { height: 32px; }
+.tabla-compacta th { height: 28px; }
+.tabla-libro th { height: 28px; }
+.tabla-libro td { height: 32px; }
+
+/* Encabezado y pie fijos dentro de una zona con desplazamiento propio */
+.desplaza { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.desplaza:focus-visible { outline-offset: -2px; }
+.tabla-fija thead th { position: sticky; top: 0; z-index: 2; }
+.tabla-fija tfoot td { position: sticky; bottom: 0; z-index: 2; }
+
+/* Renglón recién registrado: tinta fresca */
+.tabla tbody tr.fila-nueva td { background: var(--activo-suave); }
+.tabla tbody tr.fila-nueva td:first-child { box-shadow: inset 3px 0 0 var(--activo); }
+/* Renglón anulado: tachado y atenuado, nunca oculto */
+.tabla tbody tr.fila-anulada td { color: var(--tinta-inactiva); }
+.tabla tbody tr.fila-anulada td .tachar { text-decoration: line-through; }
+.tabla tbody tr.fila-anulada .din { text-decoration: line-through; color: var(--tinta-inactiva); }
+.tabla tbody tr.fila-anulada .din i { color: inherit; }
+
+/* Subtotal y total: filete de tinta arriba; el total final lleva doble subrayado en la cifra */
+.tabla tr.fila-subtotal td { border-top: 1px solid var(--filete-fuerte); font-weight: 700; }
+.tabla tfoot td, .tabla tr.fila-total td {
+  height: 40px;
+  border-top: 1px solid var(--filete-fuerte); border-bottom: 0;
+  font-weight: 700;
+  background: var(--hoja);
+}
+.tabla tfoot td .nota { font-weight: 400; }
+.tabla tbody:has(+ tfoot) tr:last-child td,
+.tabla tr:has(+ tr.fila-subtotal) td,
+.tabla tr:has(+ tr.fila-total) td,
+.tabla tr:has(+ tr.aparte) td { border-bottom-color: transparent; }   /* el filete de tinta reemplaza al suave */
+.tabla tr.aparte td { border-top: 1px solid var(--filete); }
+
+/* Acciones de fila: visibles al pasar el cursor o con el foco en la fila */
+.fila-acciones { display: inline-flex; gap: 2px; vertical-align: middle; }
+.fila-acciones .btn { color: var(--tinta-2); }
+.fila-acciones .btn:hover { color: var(--tinta); }
+.tabla-acciones-ocultas tbody tr:not(:hover):not(:focus-within):not(.es-encima):not(.es-foco) .fila-acciones { visibility: hidden; }
+
+/* Celda con dos renglones */
+.celda-2 { padding-top: 6px !important; padding-bottom: 6px !important; }
+.celda-2 small { display: block; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+
+/* 12. Franja de cifras, estado de cuenta y listas con filete -------------- *
+   Franja: rótulo arriba, cifra tabular debajo, filetes verticales. Nunca tarjetas. */
+.franja { display: flex; align-items: stretch; flex-wrap: nowrap; }
+.franja > div { padding: 0 var(--e-5); border-left: 1px solid var(--filete); min-width: 0; }
+.franja > div:first-child { padding-left: 0; border-left: 0; }
+.franja dt { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); white-space: nowrap; }
+.franja dd { font-size: var(--t-20); line-height: var(--l-20); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.franja dd i { font-style: normal; font-weight: 400; color: var(--tinta-2); margin-right: .25em; }
+.franja dd.franja-nota { font-size: var(--t-12); line-height: var(--l-12); font-weight: 400; color: var(--tinta-2); }
+/* La cifra que cierra la franja: aparte, a la derecha, con filete de tinta */
+.franja > .franja-final { margin-left: auto; border-left-color: var(--tinta); text-align: right; }
+.franja > .franja-final dd .din-total { border-bottom-width: 3px; }
+/* Compacta: al pie de una hoja de trabajo */
+.franja-compacta > div { padding: 0 var(--e-4); }
+.franja-compacta dt { font-size: var(--t-12); line-height: var(--l-12); }
+.franja-compacta dd { font-size: var(--t-14); line-height: var(--l-14); font-weight: 400; }
+.franja-compacta > .franja-final dd:not(.franja-nota) { font-size: var(--t-16); line-height: 20px; font-weight: 700; }   /* la nota sigue en 12 px (PE-5) */
+
+/* Estado de cuenta: concepto a la izquierda, cifra a la derecha */
+.cifras { display: block; }
+.cifras > div { display: flex; align-items: baseline; gap: var(--e-3); min-height: 28px; padding: 4px 0; }
+.cifras dt { flex: 1; min-width: 0; }
+.cifras dt small { font-size: var(--t-13); color: var(--tinta-2); padding-left: 4px; }
+.cifras dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cifras .sangria dt { padding-left: var(--e-4); }
+/* El aire sobre el filete del subtotal o del total lo da el renglón anterior (sin márgenes) */
+.cifras > div:has(+ .subtotal), .cifras > div:has(+ .total) { padding-bottom: 8px; }
+.cifras .subtotal { border-top: 1px solid var(--filete-fuerte); padding-top: 6px; font-weight: 700; }
+.cifras .total { border-top: 1px solid var(--filete-fuerte); padding-top: 8px; font-weight: 700; font-size: var(--t-16); line-height: var(--l-16); }
+.cifras-rayadas > div + div { border-top: 1px solid var(--filete-suave); }
+.cifras-rayadas > div.subtotal, .cifras-rayadas > div.total { border-top-color: var(--filete-fuerte); }
+
+/* Lista con filete: renglones separados por un filete suave, texto a la izquierda y cifra o
+   acción a la derecha (saldos de cuentas, deudores, últimos movimientos). Nunca tarjetas */
+.lista-cifras li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e-3); align-items: center;
+  min-height: 44px; padding: 5px 0;
+  border-bottom: 1px solid var(--filete-suave);
+}
+.lista-cifras li:first-child { padding-top: 0; min-height: 39px; }
+.lista-cifras small { display: block; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); padding-top: 1px; }
+.lista-cifras .din { text-align: right; }
+/* El total reemplaza el filete suave del renglón anterior por uno fuerte */
+.lista-cifras li:has(+ li.total) { border-bottom: 0; }
+.lista-cifras li.total { border-bottom: 0; border-top: 1px solid var(--filete-fuerte); padding: 8px 0 0; min-height: 0; font-weight: 700; }
+.lista-cifras li.total small { font-weight: 400; }
+.lista-cifras .accion { display: flex; align-items: center; gap: var(--e-3); }
+.actualizado { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 13. Estado con punto y marca de atajo ------------------------------------ */
+.punto { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--tinta-inactiva); vertical-align: 2px; margin-right: 6px; flex: none; }
+.punto-bien { background: var(--bien); }
+.punto-alerta { background: var(--alerta); }
+.punto-error { background: var(--error); }
+.punto-activo { background: var(--activo); }
+
+/* Estado: texto corto con un punto de color. Sin cajas ni píldoras */
+.estado { display: inline-flex; align-items: center; gap: 7px; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta); white-space: nowrap; }
+.estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tinta-inactiva); flex: none; }
+.estado-bien::before { background: var(--bien); }
+.estado-alerta::before { background: var(--alerta); }
+.estado-error::before { background: var(--error); }
+.estado-activo::before { background: var(--activo); box-shadow: 0 0 0 3px var(--activo-fondo); }
+.estado small { font-size: var(--t-13); color: var(--tinta-2); }
+
+/* Marca de atajo de teclado */
+.tecla {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 20px; padding: 0 5px;
+  border: 1px solid var(--filete); border-bottom-width: 2px; border-radius: var(--r-1);
+  background: var(--hoja); color: var(--tinta-2);
+  font: 400 var(--t-12)/1 var(--fuente);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.btn-primario .tecla, .btn-peligro-lleno .tecla { border-color: rgba(255, 255, 255, .5); background: none; color: var(--blanco); }
+.btn:disabled .tecla, .btn.es-inactivo .tecla { border-color: var(--filete); background: none; color: var(--tinta-inactiva); }
+.btn .tecla { margin-right: -4px; }
+.btn-s .tecla { height: 18px; min-width: 20px; padding: 0 4px; font-size: 11px; }
+.toast .tecla { border-color: var(--lateral-filete); background: none; color: var(--lateral-texto); }
+
+/* 14. Aviso en línea y banda de página ------------------------------------- */
+.aviso {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--filete); border-radius: var(--r-2);
+  background: var(--hoja);
+  font-size: var(--t-14); line-height: var(--l-14);
+}
+.aviso > .ico { color: var(--tinta-2); }
+.aviso-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.aviso-cuerpo strong { font-weight: 700; }
+/* Un enlace dentro de un aviso o de una banda va en tinta y subrayado: el turquesa no
+   alcanza 4,5:1 sobre los fondos de color */
+.aviso a, .banda a:not(.btn) { color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; }
+.aviso-acciones { display: flex; gap: var(--e-2); align-self: center; margin: -4px -4px -4px 0; }
+.aviso-info { border-color: var(--activo-filete); background: var(--activo-suave); }
+.aviso-info > .ico { color: var(--activo); }
+.aviso-bien { border-color: var(--bien-filete); background: var(--bien-fondo); }
+.aviso-bien > .ico { color: var(--bien); }
+.aviso-alerta { border-color: var(--alerta-filete); background: var(--alerta-fondo); }
+.aviso-alerta > .ico { color: var(--alerta); }
+.aviso-error { border-color: var(--error-filete); background: var(--error-fondo); }
+.aviso-error > .ico { color: var(--error); }
+
+/* Banda de página: va de borde a borde bajo la barra superior cuando algo cambia el contexto
+   de toda la pantalla (un día que no es hoy, un día cerrado) */
+.banda {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px;
+  margin: 0 calc(-1 * var(--pagina-margen));
+  padding: 6px var(--pagina-margen);
+  background: var(--alerta-fondo);
+  border-bottom: 1px solid var(--alerta-filete);
+  font-size: var(--t-14); line-height: var(--l-14);
+  flex: none;
+}
+.banda-interior { display: flex; align-items: center; gap: 10px; width: 100%; max-width: var(--ancho-max); margin: 0 auto; }
+.banda .ico { color: var(--alerta); }
+.banda p { min-width: 0; }
+.banda strong { font-weight: 700; }
+.banda .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
+.banda-info { background: var(--activo-suave); border-bottom-color: var(--activo-filete); }
+.banda-info .ico { color: var(--activo); }
+/* Día o mes cerrado: la pantalla es de solo lectura. Gris neutro y candado */
+.banda-cerrado { background: var(--encima); border-bottom-color: var(--filete); }
+.banda-cerrado .ico { color: var(--tinta); }
+
+/* 15. Diálogos ------------------------------------------------------------- *
+   Cabeza y pie fijos; solo el cuerpo se desplaza. Foco al primer campo; Enter = acción
+   principal; Escape = Cancelar. En la confirmación destructiva el foco empieza en Cancelar. */
+.velo {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--e-6) var(--e-4);
+  background: rgba(3, 46, 67, .46);
+}
+.dialogo {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 560px; max-height: 100%;
+  background: var(--hoja);
+  border-radius: var(--r-3);
+  box-shadow: var(--sombra-dialogo);
+  overflow: hidden;
+}
+.dialogo-ancho { max-width: 880px; }
+.dialogo-angosto { max-width: 440px; }
+.dialogo-cabeza {
+  display: flex; align-items: center; gap: var(--e-3);
+  flex: none;
+  min-height: 56px;
+  padding: 10px 10px 10px var(--e-5);
+  border-bottom: 1px solid var(--filete);
+}
+.dialogo-cabeza h2 { flex: 1; min-width: 0; font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.dialogo-cabeza h2 small { display: block; font-size: var(--t-13); line-height: var(--l-13); font-weight: 400; color: var(--tinta-2); }
+.dialogo-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: var(--e-4) var(--e-5) var(--e-5); scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.dialogo-pie {
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--e-2);
+  flex: none;
+  padding: var(--e-3) var(--e-5);
+  border-top: 1px solid var(--filete);
+  background: var(--hoja);
+}
+.dialogo-pie .izq { margin-right: auto; }
+/* Confirmación: sin cabeza con filete; título, consecuencia y dos botones */
+.confirmacion .dialogo-cuerpo { padding: var(--e-5) var(--e-5) var(--e-4); display: flex; flex-direction: column; gap: var(--e-2); }
+.confirmacion h2 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.confirmacion .campo { padding-top: var(--e-2); }
+.confirmacion-icono > div { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
+.confirmacion .dialogo-pie { border-top: 0; padding-top: var(--e-1); padding-bottom: var(--e-5); }
+.confirmacion-icono { display: flex; gap: var(--e-3); }
+.confirmacion-icono > .ico { color: var(--error); position: relative; top: 2px; flex: none; }
+/* Visor de soportes (abrirVisor en app.js): la foto o el PDF en un diálogo ancho, casi del alto de la ventana.
+   Si hay varios diálogos abiertos, app.js pone el último encima (z-index en línea). */
+.visor { height: 100%; }
+.visor .dialogo-cuerpo { display: flex; align-items: center; justify-content: center; padding: 0; background: var(--lienzo); }
+.visor-imagen { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.visor-marco { display: block; width: 100%; height: 100%; border: 0; background: var(--hoja); }
+.visor-pie { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+/* Dentro de un diálogo, los estados (cargando, vacío, falla) usan la sangría del diálogo, no la de la hoja */
+.dialogo-cuerpo .cargando, .dialogo-cuerpo .vacio, .dialogo-cuerpo .fallo { padding-left: 0; padding-right: 0; }
+
+/* Soportes (_modales.html y modales.js): arriba, cómo agregar (soltar, subir, foto, escáner, carpeta de escaneos);
+   abajo, lo guardado en una cuadrícula de miniaturas que abren el visor. */
+.soportes-zona {
+  display: flex; flex-direction: column; gap: var(--e-3);
+  padding: var(--e-4);
+  border: 1px dashed var(--filete-campo); border-radius: var(--r-2);
+  background: var(--hoja-calida);
+}
+.soportes-zona.es-encima { border-style: solid; border-color: var(--activo); background: var(--activo-suave); }
+.soportes-guardando { display: flex; align-items: center; gap: var(--e-2); }
+.soportes-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.soportes-carpeta { margin-top: var(--e-4); }
+.soportes-carpeta .seccion-cabeza { align-items: center; padding-bottom: var(--e-2); }
+.soportes-carpeta h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; white-space: nowrap; }
+.soportes-ruta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soportes-carpeta-lista { max-height: 232px; border: 1px solid var(--filete); border-radius: var(--r-2); }
+.soportes-carpeta-lista .tabla th:first-child, .soportes-carpeta-lista .tabla td:first-child { padding-left: var(--e-3); }
+.soportes-carpeta-lista .tabla th:last-child, .soportes-carpeta-lista .tabla td:last-child { padding-right: var(--e-2); }
+.soportes-sin { padding: var(--e-2) 0; }
+.soportes-lista {
+  list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: var(--e-4);
+  margin-top: var(--e-5);
+}
+.soportes-lista > .soporte { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+.soporte-vista {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 4 / 3; overflow: hidden;
+  border: 1px solid var(--filete); border-radius: var(--r-2);
+  background: var(--lienzo); color: var(--tinta-2);
+}
+.soporte-vista:hover { border-color: var(--filete-campo); }
+.soporte-vista img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.soporte-doc { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); font-size: var(--t-12); line-height: var(--l-12); letter-spacing: .06em; }
+.soporte-doc .ico { width: 32px; height: 32px; stroke-width: 1.25; }
+.soporte-pie { display: flex; align-items: center; gap: var(--e-1); min-width: 0; }
+.soporte-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-13); line-height: var(--l-13); }
+.soporte-pie .btn { color: var(--tinta-2); }
+.soporte-pie .btn:hover { color: var(--error); }
+.soportes-vacio { padding-top: var(--e-5); padding-bottom: var(--e-2); }
+
+/* Editor de movimiento: avisos arriba del formulario; la guía empieza renglón (los datos del envío quedan juntos) */
+.editor-aviso { margin-bottom: var(--e-4); }
+.editor-credito { align-self: end; justify-content: center; height: var(--alto-m); }
+.editor-fila { grid-column-start: 1; }
+
+/* 16. Aviso flotante ------------------------------------------------------- *
+   La columna de avisos no recibe clics: solo cada aviso (no tapa el formulario que queda debajo). */
+.toasts { position: fixed; left: calc(var(--lateral-ancho) + var(--pagina-margen)); bottom: 20px; z-index: 60; display: flex; flex-direction: column; gap: var(--e-2); pointer-events: none; }
+/* Con un cuadro abierto (los velos empiezan con hidden y x-dialogo lo quita al abrir), los avisos suben a la esquina
+   de arriba: abajo tapaban el pie del cuadro («Restaurar» del editor a 1366 × 697, PE-2). Arriba a la izquierda, sobre
+   el título del cuadro: arriba a la derecha tapaban la X. Los velos de /muestra no cuentan (están siempre a la vista) */
+body:has(.velo:not([hidden]):not(.muestra-velo)) .toasts { top: 12px; bottom: auto; }
+.toast {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 10px;
+  min-width: 320px; max-width: 520px;
+  min-height: 48px;
+  padding: 8px 6px 8px 14px;
+  border-radius: var(--r-3);
+  background: var(--azul-noche); color: var(--blanco);
+  box-shadow: var(--sombra-toast);
+  font-size: var(--t-14); line-height: var(--l-14);
+}
+.toast > .ico { color: var(--turquesa-claro); }
+.toast-texto { flex: 1; min-width: 0; }
+.toast-texto small { display: block; font-size: var(--t-13); line-height: var(--l-13); color: var(--lateral-texto); }
+.toast .btn { height: 32px; padding: 0 10px; color: var(--turquesa-claro); font-weight: 700; }
+.toast .btn:hover { background: var(--lateral-activo); }
+.toast .btn:focus-visible { outline-color: var(--turquesa-claro); outline-offset: 0; }
+.toast .btn-icono { width: 32px; padding: 0; color: var(--lateral-texto); font-weight: 400; }
+.toast .btn-icono:hover { color: var(--blanco); }
+.toast .separador { width: 1px; height: 20px; background: var(--lateral-filete); }
+.toast-alerta > .ico { color: #E2B866; }
+.toast-error > .ico { color: #F0A698; }
+
+/* 17. Menú desplegable ----------------------------------------------------- */
+.menu {
+  min-width: 232px; padding: 4px;
+  border: 1px solid var(--filete); border-radius: var(--r-3);
+  background: var(--hoja);
+  box-shadow: var(--sombra-menu);
+  z-index: 40;
+}
+.menu-opcion {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; height: 34px; padding: 0 8px;
+  border: 0; border-radius: var(--r-2);
+  background: none; color: var(--tinta);
+  font: 400 var(--t-14)/var(--l-14) var(--fuente); text-align: left; text-decoration: none;
+  white-space: nowrap;
+}
+.menu-opcion .ico { color: var(--tinta-2); }
+.menu-opcion .tecla, .menu-opcion .fin { margin-left: auto; }
+.menu-opcion .fin { font-size: var(--t-12); color: var(--tinta-2); }
+.menu-opcion:hover, .menu-opcion.es-encima { background: var(--encima); text-decoration: none; }
+.menu-opcion:focus-visible, .menu-opcion.es-foco { outline: 2px solid var(--activo); outline-offset: -2px; }
+.menu-opcion[aria-checked="true"] { font-weight: 700; }
+.menu-opcion:disabled, .menu-opcion.es-inactivo, .menu-opcion[aria-disabled="true"] { color: var(--tinta-inactiva); cursor: not-allowed; background: none; }
+.menu-opcion:disabled .ico, .menu-opcion.es-inactivo .ico, .menu-opcion[aria-disabled="true"] .ico { color: var(--tinta-inactiva); }
+.menu-opcion.es-peligro, .menu-opcion.es-peligro .ico { color: var(--error); }
+.menu-opcion.es-peligro:hover { background: var(--error-fondo); }
+/* Separador: un filete de borde a borde del menú, con 4 px de aire arriba y abajo (dibujado, sin márgenes) */
+.menu-separador {
+  height: 9px; margin: 0 -4px;
+  background: linear-gradient(var(--filete-suave), var(--filete-suave)) center / 100% 1px no-repeat;
+}
+.menu-rotulo { padding: 6px 8px 4px; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.menu-nota { padding: 0 8px 6px 38px; margin-top: -4px; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.ancla-menu { position: relative; display: inline-flex; }
+.ancla-menu > .menu { position: absolute; top: calc(100% + 4px); right: 0; }
+
+/* 18. Buscador global ------------------------------------------------------ *
+   En la barra superior. Ctrl+B lo enfoca desde cualquier pantalla. Busca guías (registradas y
+   de los reportes), clientes y movimientos; Enter abre el resultado marcado. */
+.buscador { position: relative; width: 380px; flex: none; }
+.buscador .entrada { height: 32px; padding-left: 36px; padding-right: 64px; background: var(--lienzo); border-color: var(--lienzo-filete); text-overflow: ellipsis; }
+.buscador .entrada:hover { border-color: var(--filete-campo); }
+.buscador .entrada::placeholder { color: var(--tinta-2); }   /* sobre lienzo, tinta-3 no alcanza 4,5:1 */
+.buscador .entrada:focus, .buscador .entrada.es-foco { background: var(--blanco); }
+.buscador .entrada-grupo > .ico { left: 10px; width: 18px; height: 18px; }
+.buscador-lista {
+  position: absolute; left: 0; top: calc(100% + 6px);
+  width: 560px;
+  border: 1px solid var(--filete); border-radius: var(--r-3);
+  background: var(--hoja);
+  box-shadow: var(--sombra-menu);
+  overflow: hidden;
+}
+/* Los grupos se desplazan si no caben en la ventana; el pie («Ver los N movimientos») queda siempre a la vista.
+   64 px = 6 de separación + 34 del pie + 24 de aire abajo. */
+.buscador-resultados { max-height: calc(100vh - var(--superior-alto) - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.buscador-grupo { padding: 6px 4px 4px; }
+.buscador-grupo + .buscador-grupo { border-top: 1px solid var(--filete-suave); }
+.buscador-grupo-cabeza { display: flex; align-items: baseline; gap: var(--e-2); padding: 4px 10px 6px; }
+.buscador-grupo-cabeza h3 { font-size: var(--t-12); line-height: var(--l-12); font-weight: 400; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); }
+.buscador-grupo-cabeza .fin { margin-left: auto; font-size: var(--t-12); color: var(--tinta-2); }
+.resultado {
+  position: relative;
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; align-items: center;
+  min-height: 44px; padding: 4px 10px;
+  border-radius: var(--r-2);
+  color: var(--tinta); text-decoration: none;
+}
+.resultado .ico { color: var(--tinta-2); }
+.resultado-titulo { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resultado-titulo b { font-weight: 700; }
+.resultado-nota { display: block; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resultado .din, .resultado-fin { font-size: var(--t-13); text-align: right; }
+.resultado-fin small { display: block; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.resultado:hover { background: var(--hoja-calida); text-decoration: none; }
+.resultado.es-activo, .resultado[aria-selected="true"] { background: var(--activo-suave); }
+.resultado.es-activo::before, .resultado[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: var(--activo); }
+.buscador-pie {
+  display: flex; align-items: center; gap: var(--e-4);
+  padding: 8px 14px;
+  border-top: 1px solid var(--filete-suave);
+  background: var(--hoja-calida);
+  font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2);
+}
+.buscador-pie span { display: inline-flex; align-items: center; gap: 6px; }
+.buscador-pie .fin { margin-left: auto; }
+
+/* 19. Paginación ----------------------------------------------------------- */
+.paginacion {
+  display: flex; align-items: center; gap: var(--e-3);
+  min-height: 48px;
+  padding: var(--e-2) var(--hoja-sangria);
+  border-top: 1px solid var(--filete);
+  font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2);
+}
+.paginacion strong { color: var(--tinta); font-weight: 400; font-variant-numeric: tabular-nums; }
+.paginacion .paginas { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.paginacion .pag {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 32px; height: 32px; padding: 0 6px;
+  border: 1px solid transparent; border-radius: var(--r-2);
+  background: none; color: var(--tinta);
+  font: 400 var(--t-13)/1 var(--fuente); font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.paginacion .pag:hover, .paginacion .pag.es-encima { background: var(--encima); text-decoration: none; }
+.paginacion .pag[aria-current="page"] { border-color: var(--tinta); font-weight: 700; }
+.paginacion .pag:focus-visible, .paginacion .pag.es-foco { outline: 2px solid var(--activo); outline-offset: 1px; }
+.paginacion .pag:disabled { color: var(--tinta-inactiva); cursor: not-allowed; background: none; }
+.paginacion .hueco { min-width: 20px; text-align: center; color: var(--tinta-2); }
+.paginacion select.entrada { width: auto; height: 32px; font-size: var(--t-13); }
+
+/* 20. Estados: vacío, cargando y error ------------------------------------- *
+   Alineados a la izquierda, con la sangría de la hoja. Una frase y la acción. */
+.vacio {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1);
+  padding: var(--e-6) var(--hoja-sangria) var(--e-8); max-width: 560px;
+}
+.vacio > .ico { width: 24px; height: 24px; color: var(--tinta-2); }
+.vacio > .ico + * { padding-top: var(--e-2); }       /* el icono y el título: 12 px entre los dos */
+.vacio h3 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.vacio p { color: var(--tinta-2); }
+.vacio-acciones { display: flex; gap: var(--e-2); padding-top: var(--e-3); }
+
+.cargando { display: flex; align-items: center; gap: var(--e-2); padding: 10px var(--hoja-sangria); color: var(--tinta-2); font-size: var(--t-13); }
+.giro {
+  display: inline-block; width: 14px; height: 14px; flex: none;
+  border: 1.5px solid var(--filete); border-top-color: var(--activo); border-radius: 50%;
+  animation: giro .8s linear infinite;
+}
+@keyframes giro { to { transform: rotate(360deg); } }
+.hueso { display: inline-block; height: 10px; width: 100%; max-width: 100%; border-radius: var(--r-1); background: var(--filete-suave); vertical-align: middle; }
+.tabla-cargando td { pointer-events: none; }
+.tabla-cargando tbody tr:nth-child(n+3) .hueso { opacity: .7; }
+.tabla-cargando tbody tr:nth-child(n+5) .hueso { opacity: .45; }
+
+/* Falla al cargar: dentro de la hoja, con «Reintentar». (No confundir con .estado-error,
+   que es el punto rojo del estado.) */
+.fallo { display: flex; gap: var(--e-3); padding: var(--e-6) var(--hoja-sangria) var(--e-8); max-width: 620px; }
+.fallo > .ico { width: 24px; height: 24px; color: var(--error); flex: none; }
+.fallo-neutro > .ico { color: var(--tinta-2); }   /* algo que no existe (404): no es una falla del programa */
+.fallo > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); min-width: 0; }
+.fallo h3 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.fallo p { color: var(--tinta-2); }
+.fallo code { font: inherit; font-size: var(--t-12); color: var(--tinta-2); }
+
+/* 21. Calendario del mes --------------------------------------------------- *
+   Cada día dice su estado (punto) y lo vendido. Sirve para elegir el día de la caja. */
+.calendario { display: flex; flex-direction: column; gap: var(--e-3); width: 100%; max-width: 560px; }
+.calendario-cabeza { display: flex; align-items: center; gap: var(--e-2); }
+.calendario-cabeza h3 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; margin-right: auto; }
+.calendario-mes { width: 100%; table-layout: fixed; }
+.calendario-mes th {
+  height: 24px; padding: 0 6px;
+  font-size: var(--t-12); line-height: var(--l-12); font-weight: 400; text-align: left;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2);
+  border-bottom: 1px solid var(--filete-fuerte);
+}
+.calendario-mes td { padding: 0; border-bottom: 1px solid var(--filete-suave); border-left: 1px solid var(--filete-suave); }
+.calendario-mes td:first-child { border-left: 0; }
+.cal-dia {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: space-between;
+  width: 100%; height: 56px; padding: 6px 6px 5px;
+  border: 0; background: none; color: var(--tinta);
+  font: 400 var(--t-13)/var(--l-13) var(--fuente); text-align: left;
+}
+.cal-dia:hover, .cal-dia.es-encima { background: var(--hoja-calida); }
+.cal-dia:focus-visible, .cal-dia.es-foco { outline: 2px solid var(--activo); outline-offset: -2px; }
+.cal-num { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.cal-num .punto { margin: 0; }
+.cal-total { font-size: var(--t-12); line-height: var(--l-12); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cal-total i { font-style: normal; color: var(--tinta-2); margin-right: .25em; }
+.cal-dia.es-vacio .cal-num { color: var(--tinta-2); }
+.cal-dia.es-vacio .cal-total { color: var(--tinta-2); }
+.cal-dia.es-futuro, .cal-dia:disabled { color: var(--tinta-inactiva); cursor: default; background: none; }
+.cal-dia.es-fuera { visibility: hidden; }
+.cal-dia.es-hoy .cal-num b { font-weight: 700; }
+.cal-dia.es-elegido { background: var(--activo-suave); box-shadow: inset 0 0 0 2px var(--activo); }
+.cal-dia .cal-dif { color: var(--error); }
+.calendario-pie { display: flex; align-items: flex-start; gap: var(--e-6); font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.calendario-leyenda { display: flex; flex-wrap: wrap; gap: 6px var(--e-4); }
+.calendario-leyenda span { display: inline-flex; align-items: center; white-space: nowrap; }
+.calendario-total { margin-left: auto; text-align: right; white-space: nowrap; }
+.calendario-total b { display: block; font-size: var(--t-16); line-height: 20px; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.calendario-total b i { font-style: normal; font-weight: 400; color: var(--tinta-2); margin-right: .25em; }
+
+/* 22. Lista de pendientes -------------------------------------------------- *
+   Cada pendiente es una tarea: un verbo, el dato que la justifica y su acción. */
+.pendientes { display: block; }
+.pendiente {
+  display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
+  min-height: 56px; padding: 8px 0;
+  border-bottom: 1px solid var(--filete-suave);
+}
+.pendiente:first-child { padding-top: 0; min-height: 48px; }
+.pendiente:last-child { border-bottom: 0; padding-bottom: 0; min-height: 48px; }
+.pendiente > .punto { width: 7px; height: 7px; margin: 0; align-self: start; position: relative; top: 7px; }   /* a la altura del primer renglón */
+.pendiente-titulo { font-size: var(--t-14); line-height: var(--l-14); }
+.pendiente-nota { display: block; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); padding-top: 1px; }
+.pendiente .btn { min-width: 92px; }   /* todos del mismo ancho: la columna de acciones se lee pareja */
+.pendiente.es-hecho .pendiente-titulo { color: var(--tinta-2); text-decoration: line-through; }
+
+/* 23. Antigüedad de cartera ------------------------------------------------ */
+.antiguedad .c-tramo { width: 14%; }
+.antiguedad td.der, .antiguedad th.der { padding-left: 8px; }
+.antiguedad .c-total { width: 15%; }
+.antiguedad tr.fila-parte td { font-size: var(--t-12); font-weight: 400; color: var(--tinta-2); height: 28px; border-top: 0; border-bottom: 0; }
+.antiguedad .es-vencido { color: var(--tinta); }
+
+/* 24. Gráfica -------------------------------------------------------------- *
+   Una escala, dos series en una sola tinta: ventas en azul noche, gastos al 55 %.
+   Ejes y rejilla de 1 px, recesivos. Lectura del día bajo el cursor o el foco. */
+.grafica { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: var(--e-2); }
+.grafica-eje-y { position: relative; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); font-variant-numeric: tabular-nums; text-align: right; }
+.grafica-eje-y span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.grafica svg { display: block; width: 100%; overflow: visible; }
+.grafica .rejilla { stroke: var(--filete-suave); stroke-width: 1; shape-rendering: crispEdges; }
+.grafica .base { stroke: var(--tinta); stroke-width: 1; shape-rendering: crispEdges; }
+.grafica .b-ventas { fill: var(--tinta); }
+.grafica .b-gastos { fill: var(--filete-campo); }
+.grafica .zona { fill: transparent; }
+.grafica .dia:hover .zona, .grafica .dia:focus-visible .zona, .grafica .dia.es-elegido .zona { fill: rgba(3, 46, 67, .05); }
+.grafica .dia { outline: none; cursor: default; }
+.grafica .marca { stroke: var(--tinta); stroke-width: 1; shape-rendering: crispEdges; }
+.grafica text { font: 400 12px/1 var(--fuente); fill: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.grafica text.hoy { fill: var(--tinta); font-weight: 700; }
+.grafica text.directo { fill: var(--tinta); font-weight: 700; }
+.leyenda { display: flex; align-items: center; gap: var(--e-5); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.leyenda > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.leyenda > span > i { width: 10px; height: 10px; border-radius: var(--r-1); background: var(--tinta); }
+.leyenda > span > i.g { background: var(--filete-campo); }
+.leyenda b { font-weight: 400; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.lectura { display: flex; align-items: baseline; gap: var(--e-4); min-height: 20px; margin: 0 0 var(--e-2) 80px; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.lectura strong { color: var(--tinta); font-weight: 700; }
+.lectura .din { color: var(--tinta); }
+
+/* 25. Disposiciones de página ---------------------------------------------- *
+   Cuatro formas de repartir una pantalla. Todas usan el ancho útil completo a 1366 y se
+   centran con un máximo de 1480 px a 1920: nunca queda una franja vacía a un solo lado.   */
+
+/* Barra de filtros: encima de una lista o de un informe. Campos en línea, alineados abajo */
+.filtros {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-3) var(--e-4);
+  padding: var(--e-3) var(--hoja-sangria);
+  border-bottom: 1px solid var(--filete);
+}
+.filtros .campo { min-width: 160px; }
+.filtros .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
+.seccion + .filtros { border-top: 1px solid var(--filete); }   /* bajo un título de sección */
+
+/* a) Lista con panel de detalle: la lista a la izquierda, el elegido a la derecha (Movimientos,
+      Clientes, Cartera). El panel se queda quieto mientras la lista se desplaza */
+.disp-lista-detalle { display: grid; grid-template-columns: minmax(0, 1fr) var(--detalle-ancho, 400px); gap: var(--e-4); align-items: start; }
+.disp-lista-detalle > .detalle { position: sticky; top: 0; max-height: calc(100vh - var(--superior-alto) - var(--encabezado-alto) - 24px); display: flex; flex-direction: column; overflow: hidden; }
+.detalle-cabeza { display: flex; align-items: flex-start; gap: var(--e-3); padding: var(--e-4) var(--hoja-sangria) var(--e-3); border-bottom: 1px solid var(--filete); }
+.detalle-cabeza h2 { flex: 1; min-width: 0; font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.detalle-cabeza h2 small { display: block; font-size: var(--t-13); line-height: var(--l-13); font-weight: 400; color: var(--tinta-2); }
+.detalle-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: var(--e-4) var(--hoja-sangria); display: flex; flex-direction: column; gap: var(--e-4); }
+.detalle-pie { display: flex; align-items: center; gap: var(--e-2); padding: var(--e-3) var(--hoja-sangria); border-top: 1px solid var(--filete); }
+.detalle-pie .fin { margin-left: auto; display: flex; gap: var(--e-2); }
+/* Datos del elegido: rótulo a la izquierda, valor a la derecha, filete suave entre renglones */
+/* Sin espacio entre columnas: así el filete de cada renglón va de lado a lado sin cortes */
+.datos { display: grid; grid-template-columns: max-content minmax(0, 1fr); }
+.datos dt, .datos dd { padding: 7px 0; border-bottom: 1px solid var(--filete-suave); }
+.datos dt { color: var(--tinta-2); padding-right: var(--e-4); }
+.datos dd { text-align: right; overflow-wrap: anywhere; }
+.datos dd.cifra { white-space: nowrap; }
+
+/* b) Formulario y lista: el formulario fijo a la izquierda y lo registrado a la derecha
+      (Bancos y Nequi, categorías, usuarios) */
+.disp-formulario-lista { display: grid; grid-template-columns: var(--formulario-ancho, 360px) minmax(0, 1fr); gap: var(--e-4); align-items: start; }
+.disp-formulario-lista > .hoja:first-child { position: sticky; top: 0; }
+
+/* c) Informe: filtros arriba y el informe a todo el ancho; las tablas de cifras se leen de
+      izquierda a derecha sin estirarse de más */
+.disp-informe { display: flex; flex-direction: column; gap: var(--e-4); }
+.disp-informe .tabla-informe { width: auto; min-width: 640px; }
+
+/* d) Pasos: la lista de pasos a la izquierda y el paso actual a la derecha (Importar Excel,
+      puesta en marcha). Un solo botón principal por paso */
+.disp-pasos { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--e-4); align-items: start; }
+.pasos { counter-reset: paso; }
+.pasos li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--filete-suave); color: var(--tinta-2); }
+.pasos li::before {
+  counter-increment: paso; content: counter(paso);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border: 1px solid var(--filete-campo); border-radius: 50%;
+  font-size: var(--t-12); font-variant-numeric: tabular-nums; color: var(--tinta-2);
+}
+.pasos li small { display: block; font-size: var(--t-13); line-height: var(--l-13); }
+.pasos li[aria-current="step"] { color: var(--tinta); font-weight: 700; }
+.pasos li[aria-current="step"]::before { background: var(--tinta); border-color: var(--tinta); color: var(--blanco); font-weight: 700; }
+.pasos li[aria-current="step"] small { font-weight: 400; color: var(--tinta-2); }
+.pasos li.es-hecho { color: var(--tinta); }
+.pasos li.es-hecho::before {
+  content: ""; border-color: var(--bien);
+  background: center / 14px 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2333752F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 10.5 3.5 3.5 7.5-8'/%3E%3C/svg%3E");
+}
+.paso-acciones { display: flex; align-items: center; gap: var(--e-2); padding-top: var(--e-4); }
+.paso-acciones .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
+
+/* 26. Ayuda: columna de lectura y panel lateral ----------------------------- *
+   La ayuda se lee como un manual: una columna de 680 px como máximo, buscador arriba,
+   índice al lado y la versión al pie. En el panel lateral (el «?» de cada pantalla) se ve
+   el tema de la pantalla, sin barra lateral, y debajo la lista de los demás temas. */
+.ayuda { display: grid; grid-template-columns: 240px minmax(0, 680px); gap: var(--e-8); align-items: start; }
+.ayuda-indice { position: sticky; top: var(--e-4); display: flex; flex-direction: column; gap: var(--e-3); }
+.ayuda-indice ol { border-top: 1px solid var(--filete); }
+.ayuda-indice a {
+  display: flex; align-items: center; min-height: 36px; padding: 0 var(--e-2);
+  border-bottom: 1px solid var(--filete-suave);
+  color: var(--tinta); text-decoration: none;
+}
+.ayuda-indice a:hover { background: var(--hoja-calida); }
+.ayuda-indice a[aria-current="true"] { font-weight: 700; box-shadow: inset 3px 0 0 var(--activo); }
+.ayuda-columna { display: flex; flex-direction: column; gap: var(--e-6); min-width: 0; }
+.ayuda-buscar { max-width: 480px; }
+.ayuda-tema { display: flex; flex-direction: column; gap: var(--e-3); scroll-margin-top: var(--e-4); }
+/* Filete entre temas a la vista (los ocultos por el buscador o en el panel no cuentan) */
+.ayuda-tema:not([hidden]) ~ .ayuda-tema:not([hidden]) { padding-top: var(--e-6); border-top: 1px solid var(--filete); }
+.texto-ayuda a { text-decoration: underline; text-underline-offset: 3px; }
+/* Texto de manual: 15 px con interlineado amplio, para leer sin cansarse */
+.texto-ayuda { display: flex; flex-direction: column; gap: var(--e-3); font-size: 15px; line-height: 24px; }
+.texto-ayuda h2 { font-size: var(--t-20); line-height: var(--l-20); font-weight: 700; }
+.texto-ayuda h3 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; padding-top: var(--e-2); }
+.texto-ayuda ol, .texto-ayuda ul { display: flex; flex-direction: column; gap: var(--e-2); padding-left: 22px; }
+.texto-ayuda ol { list-style: decimal; }
+.texto-ayuda ul { list-style: disc; }
+.texto-ayuda li::marker { color: var(--tinta-2); }
+.texto-ayuda .tecla { vertical-align: 1px; }
+.texto-ayuda .nota { font-size: var(--t-14); line-height: var(--l-14); }
+.ayuda-pie { padding-top: var(--e-4); border-top: 1px solid var(--filete); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+
+/* Panel lateral: la ayuda abierta encima de la pantalla, a la derecha, sin taparla toda.
+   Lo arma app.js (abrirAyuda) con un iframe de /ayuda/<tema>?panel=1 */
+.panel-lateral {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 55;
+  display: flex; flex-direction: column;
+  width: min(520px, 100vw);
+  background: var(--hoja);
+  border-left: 1px solid var(--filete);
+  box-shadow: var(--sombra-dialogo);
+}
+.panel-lateral-cabeza {
+  display: flex; align-items: center; gap: var(--e-3); flex: none;
+  min-height: 52px; padding: 8px 10px 8px var(--e-5);
+  border-bottom: 1px solid var(--filete);
+}
+.panel-lateral-cabeza h2 { flex: 1; min-width: 0; font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.panel-lateral-cuerpo { flex: 1; min-height: 0; overflow-y: auto; }
+.panel-lateral-cuerpo iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* Página de ayuda dentro del panel (/ayuda?panel=1): sin barra lateral ni superior */
+.en-panel { background: var(--hoja); }
+.en-panel .ayuda-panel { padding: var(--e-5) var(--e-5) var(--e-8); display: flex; flex-direction: column; gap: var(--e-5); }
+.ayuda-en-panel .ayuda-buscar { max-width: none; }
+.ayuda-en-panel .ayuda-indice { position: static; }
+
+/* 27. Pantallas: Ingreso y primer uso -------------------------------------- *
+   Momento de marca: el logo a color sobre papel, el formulario sobre blanco. */
+.ingreso {
+  display: grid; grid-template-columns: minmax(380px, 40%) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--hoja);
+}
+.ingreso-marca {
+  display: flex; flex-direction: column; gap: var(--e-4);
+  padding: 48px 56px 40px;
+  background: var(--papel);
+  border-right: 1px solid var(--lienzo-filete);
+}
+/* Logo horizontal a color: 240 px de ancho, con su área de respeto alrededor */
+.ingreso-marca .logo { display: block; width: 240px; height: auto; margin-left: -6px; }
+.ingreso-producto { font-size: var(--t-16); line-height: var(--l-16); color: var(--tinta-2); }
+/* El negocio, abajo y lejos del logo (margin-top: auto lo empuja al pie; no es espacio entre hermanos) */
+.ingreso-negocio { margin-top: auto; display: flex; flex-direction: column; gap: var(--e-4); }
+.ingreso-negocio strong { display: block; font-size: var(--t-20); line-height: var(--l-20); font-weight: 700; letter-spacing: -.01em; }
+.ingreso-negocio span { display: block; font-size: var(--t-14); line-height: var(--l-14); color: var(--tinta-2); }
+.ingreso-negocio .filete-corto { width: 32px; height: 2px; background: var(--tinta); }
+.ingreso-pasos { padding-top: var(--e-4); counter-reset: paso; max-width: 340px; }
+.ingreso-pasos li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; padding: 10px 0; border-top: 1px solid var(--lienzo-filete); color: var(--tinta-2); }
+.ingreso-pasos li:last-child { border-bottom: 1px solid var(--lienzo-filete); }
+.ingreso-pasos li::before {
+  counter-increment: paso; content: counter(paso);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border: 1px solid var(--filete-campo); border-radius: 50%;
+  font-size: var(--t-12); color: var(--tinta-2); font-variant-numeric: tabular-nums;
+}
+.ingreso-pasos li.es-actual { color: var(--tinta); font-weight: 700; }
+.ingreso-pasos li.es-actual::before { border-color: var(--tinta); background: var(--tinta); color: var(--blanco); font-weight: 700; }
+.ingreso-pasos small { display: block; font-size: var(--t-13); line-height: var(--l-13); font-weight: 400; color: var(--tinta-2); }
+.ingreso-panel { display: flex; flex-direction: column; padding: 40px 64px 32px; min-width: 0; }
+.ingreso-centro { flex: 1; display: flex; align-items: center; justify-content: center; }
+/* El formulario: cabeza (título y nota), aviso, campos y ayuda, separados por el contenedor */
+.ingreso-form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: var(--e-6); }
+.ingreso-cabeza { display: flex; flex-direction: column; gap: var(--e-2); }
+.ingreso-form h1 { font-size: var(--t-28); line-height: var(--l-28); font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
+.ingreso-cabeza .nota { font-size: var(--t-14); line-height: var(--l-14); }
+.ingreso-form form { display: grid; gap: var(--e-4); }
+.ingreso-form .entrada { height: var(--alto-l); padding: 0 12px; font-size: var(--t-16); }
+.ingreso-form .entrada-grupo:has(> .sufijo) > .entrada { padding-right: 48px; }
+.ingreso-form .formulario-2 { gap: var(--e-4); }
+.ingreso-ayuda { padding-top: var(--e-4); border-top: 1px solid var(--filete-suave); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.ingreso-pie { display: flex; justify-content: space-between; gap: var(--e-4); font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.mayus { display: flex; align-items: center; gap: 6px; font-size: var(--t-13); color: var(--alerta); }
+.mayus .ico { width: 16px; height: 16px; }
+.mayus > span { display: inline-flex; align-items: center; gap: 6px; }
+/* Ojo de la contraseña: un botón que se queda oprimido mientras se ve lo escrito */
+.btn-ver-clave .ico + .ico { display: none; }
+.btn-ver-clave[aria-pressed="true"] .ico:first-child { display: none; }
+.btn-ver-clave[aria-pressed="true"] .ico + .ico { display: block; }
+/* Si el campo ya tiene su botón «Mostrar la contraseña», Edge no pone el suyo (dos ojos seguidos al escribir) */
+.entrada-grupo:has(.btn-ver-clave) > input::-ms-reveal { display: none; }
+/* Pasos del primer uso que se leen en el panel de marca */
+.ingreso-pasos li.es-hecho { color: var(--tinta); }
+.ingreso-pasos li.es-hecho::before {
+  content: ""; border-color: var(--bien);
+  background: center / 14px 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2333752F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 10.5 3.5 3.5 7.5-8'/%3E%3C/svg%3E");
+}
+/* Formularios más anchos del primer uso (datos del negocio, saldos) */
+.ingreso-form-ancho { max-width: 560px; }
+/* Botones al pie de un formulario: un poco más de aire arriba. En un paso, «Lo hago después» a la
+   izquierda y el principal a la derecha */
+.ingreso-acciones { display: flex; align-items: center; gap: var(--e-3); padding-top: var(--e-2); }
+.ingreso-acciones .btn-primario:not(.btn-ancho) { margin-left: auto; }
+/* «¿Olvidó su contraseña?»: se despliega en el mismo lugar, sin ventanas nuevas */
+.ingreso-olvido summary {
+  display: inline-flex; align-items: center; min-height: 32px;
+  color: var(--activo); cursor: pointer; list-style: none;
+}
+.ingreso-olvido summary::-webkit-details-marker { display: none; }
+.ingreso-olvido summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ingreso-olvido[open] summary { color: var(--tinta); font-weight: 700; }
+.ingreso-olvido-cuerpo { display: flex; flex-direction: column; gap: var(--e-3); padding-top: var(--e-2); color: var(--tinta-2); font-size: var(--t-14); line-height: var(--l-14); }
+.ingreso-olvido-cuerpo form { display: grid; gap: var(--e-3); }
+.ingreso-olvido-cuerpo .entrada { height: var(--alto-m); font-size: var(--t-14); }
+/* Saldos iniciales: una fila por cuenta, la cifra a la derecha. Fuera de una hoja, la tabla va
+   al ras de los campos del formulario (sin la sangría de la hoja) */
+.saldos-iniciales td .campo-dinero { display: block; width: 160px; margin-left: auto; }
+.saldos-iniciales td .saldo-nota { justify-content: flex-end; margin: 4px 0 6px; text-align: right; white-space: normal; }
+.saldos-iniciales td { height: 48px; }
+.saldos-iniciales th:first-child, .saldos-iniciales td:first-child { padding-left: 0; }
+.saldos-iniciales th:last-child, .saldos-iniciales td:last-child { padding-right: 0; }
+/* Página de error: la marca a la izquierda y el mensaje donde iría el formulario */
+.error-codigo { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); letter-spacing: .06em; text-transform: uppercase; }
+.error-acciones { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+
+/* 28. Documento impreso ---------------------------------------------------- *
+   Cierre de caja en papel carta. En pantalla se ve como hojas sobre la mesa;
+   al imprimir, cada .doc-pagina es una hoja. Cifras tabulares, filetes en tinta. */
+/* La mesa: la barra arriba y las hojas centradas una debajo de otra, separadas por el contenedor */
+.doc-mesa {
+  display: flex; flex-direction: column; align-items: center; gap: 32px;
+  background: #E9EBEC; min-height: 100vh; padding: 0 0 48px;
+}
+.doc-barra {
+  position: sticky; top: 0; z-index: 5;
+  align-self: stretch;
+  display: flex; align-items: center; gap: var(--e-3);
+  height: 52px; padding: 0 24px;
+  background: var(--hoja); border-bottom: 1px solid var(--lienzo-filete);
+}
+.doc-barra .fin { margin-left: auto; display: flex; gap: var(--e-2); align-items: center; }
+.doc-pagina {
+  position: relative;
+  flex: none;
+  width: 8.5in; height: 11in;
+  padding: 12mm 14mm 10mm;
+  background: var(--blanco);
+  color: var(--tinta);
+  box-shadow: 0 1px 3px rgba(3, 46, 67, .12), 0 8px 24px rgba(3, 46, 67, .10);
+  font-size: var(--t-11); line-height: var(--l-11);
+  font-variant-numeric: tabular-nums;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+/* Membrete: logo arriba a la izquierda y, debajo y separado (nunca al lado), el negocio
+   como texto. El título del documento arriba a la derecha; quién cerró, alineado abajo. */
+.doc-cabeza { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; padding-bottom: 10px; border-bottom: 2px solid var(--tinta); }
+.doc-cabeza .logo { display: block; width: 150px; height: auto; margin: -4px 0 0 -4px; }
+.doc-negocio { padding-top: 12px; }
+.doc-negocio strong { display: block; font-size: 13px; line-height: 17px; font-weight: 700; }
+.doc-negocio span { display: block; font-size: var(--t-11); line-height: 15px; color: var(--tinta-2); }
+.doc-titulo { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+.doc-titulo h1 { font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -.01em; }
+.doc-titulo p { font-size: 12px; line-height: 16px; }
+.doc-titulo span { display: block; font-size: var(--t-11); line-height: 15px; color: var(--tinta-2); }
+.doc-cabeza-corta { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid var(--tinta); font-size: var(--t-11); color: var(--tinta-2); }
+.doc-cabeza-corta strong { color: var(--tinta); font-size: 12px; }
+
+.doc-franja { display: flex; padding: 9px 0 10px; border-bottom: 1px solid var(--filete); }
+.doc-franja > div { flex: 1 1 0; padding: 0 12px; border-left: 1px solid var(--filete); }
+.doc-franja > div:first-child { padding-left: 0; border-left: 0; }
+.doc-franja > div:last-child { flex: 0 0 auto; padding-right: 0; text-align: right; border-left-color: var(--tinta); }
+.doc-franja dt { font-size: 10px; line-height: 13px; color: var(--tinta-2); white-space: nowrap; }
+.doc-franja dd { font-size: 14px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc-franja dd small { display: block; font-size: 10px; line-height: 12px; font-weight: 400; color: var(--tinta-2); }
+.doc-franja .din i { margin-right: .2em; }
+
+.doc-h2 { display: flex; align-items: baseline; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 700; padding: 12px 0 4px; }
+.doc-h2 span { font-weight: 400; color: var(--tinta-2); font-size: var(--t-11); }
+.doc-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
+.doc-tabla { width: 100%; font-size: var(--t-11); line-height: var(--l-11); }
+.doc-tabla th { height: 18px; padding: 0 6px; text-align: left; font-size: 9.5px; line-height: 12px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; color: var(--tinta-2); border-bottom: 1px solid var(--tinta); white-space: nowrap; }
+.doc-tabla td { height: 17px; padding: 0 6px; border-bottom: 1px solid var(--filete-suave); white-space: nowrap; }
+.doc-tabla th:first-child, .doc-tabla td:first-child { padding-left: 0; }
+.doc-tabla th:last-child, .doc-tabla td:last-child { padding-right: 0; }
+.doc-tabla .der { text-align: right; }
+.doc-tabla .gris { color: var(--tinta-2); }
+.doc-tabla .corta { overflow: hidden; text-overflow: ellipsis; max-width: 0; }
+.doc-tabla tr.total td { height: 20px; border-top: 1px solid var(--tinta); border-bottom: 0; font-weight: 700; }
+.doc-tabla tr:has(+ tr.total) td { border-bottom: 0; }
+.doc-tabla tr.debe td { height: 22px; border-top: 1px solid var(--tinta); border-bottom: 0; font-weight: 700; font-size: 12px; }
+.doc-tabla tr:has(+ tr.debe) td { border-bottom: 0; }
+.doc-tabla tr.dif td { font-weight: 700; }
+.doc-tabla .din-total { border-bottom-width: 3px; }
+/* Lista de ventas a dos columnas: anchos fijos medidos para «10:05 a. m.», guías de 13
+   cifras y «100.000»; el detalle toma lo que queda y se corta con «…» (el nombre completo
+   de cada cliente va en «Créditos del día»). */
+.doc-guias { table-layout: fixed; }
+.doc-guias th, .doc-guias td { padding: 0 4px; }
+.doc-guias .n { width: 18px; color: var(--tinta-2); text-align: right; }
+.doc-guias .h { width: 64px; color: var(--tinta-2); text-align: right; }
+.doc-guias .g { width: 92px; }
+.doc-guias .p { width: 50px; color: var(--tinta-2); }
+.doc-guias .v { width: 46px; text-align: right; }
+.doc-guias tr.total td { color: var(--tinta); }
+.doc-lista { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; }
+.doc-lista > .doc-guias + .doc-guias { border-left: 0; }
+.doc-conteo { columns: 2; column-gap: 20px; }
+.doc-obs { padding: 6px 8px; border: 1px solid var(--filete); border-radius: var(--r-1); font-size: var(--t-11); }   /* va bajo su .doc-h2 */
+.doc-obs b { font-weight: 700; }
+/* Firmas pegadas al contenido (no al pie): no queda espacio en blanco encima que se pueda
+   llenar después de firmar. 56 px de aire para la firma; el bloque nunca se parte. */
+.doc-firmas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 28px; padding-top: 56px; break-inside: avoid; page-break-inside: avoid; }
+.doc-firmas div { border-top: 1px solid var(--tinta); padding-top: 4px; }
+.doc-firmas strong { display: block; font-size: var(--t-11); font-weight: 700; }
+.doc-firmas span { display: block; font-size: 10px; line-height: 13px; color: var(--tinta-2); }
+.doc-pie { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid var(--filete); font-size: 9.5px; line-height: 12px; color: var(--tinta-2); }
+.doc-pie b { color: var(--tinta); font-weight: 700; }
+/* Pie del negocio (Configuración › Datos del negocio: el responsable y el pie de los documentos), sobre el pie del
+   programa: un filete fino arriba y un renglón debajo de otro, del tamaño de los renglones del membrete (como en la
+   vista «Así sale en los documentos»). El bloque lleva un solo filete: el pie del programa, debajo, sin el suyo (PE-9) */
+.doc-pie-negocio {
+  display: flex; flex-direction: column; gap: 2px;
+  padding-top: 6px; border-top: 1px solid var(--filete);
+  font-size: var(--t-11); line-height: 15px; color: var(--tinta-2);
+  overflow-wrap: anywhere;
+  break-inside: avoid; page-break-inside: avoid; break-after: avoid; page-break-after: avoid;
+}
+.doc-pie-negocio + .doc-pie { border-top: 0; padding-top: 0; }
+/* Hoja fija: el espacio que sobra queda entre las firmas y el pie (14 px como mínimo) */
+.doc-espacio { flex: 1; min-height: 14px; }
+.doc-final { padding-top: 6px; }
+
+/* Documento que corre (_documento.html): informes, listados, recibos. El contenido fluye y el
+   navegador lo reparte en hojas: el encabezado de cada tabla se repite en cada hoja, ningún
+   renglón se parte, los totales salen solo al final y las firmas nunca se separan.
+   En pantalla se ve como una hoja larga sobre la mesa; el número de página sale al imprimir. */
+.doc-hoja {
+  flex: none;
+  width: 8.5in; min-height: 11in;
+  padding: 12mm 14mm 14mm;
+  background: var(--blanco); color: var(--tinta);
+  box-shadow: 0 1px 3px rgba(3, 46, 67, .12), 0 8px 24px rgba(3, 46, 67, .10);
+  font-size: 12px; line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.doc-media-carta .doc-hoja { width: 5.5in; min-height: 8.5in; padding: 10mm 10mm 12mm; font-size: var(--t-11); line-height: var(--l-11); }
+.doc-media-carta .doc-cabeza .logo { width: 140px; }
+.doc-media-carta .doc-titulo h1 { font-size: 16px; line-height: 20px; }
+/* Media carta: el membrete en dos mitades iguales, para que el negocio no se parta; el subtítulo
+   y la emisión, si no caben, se parten en renglones parejos */
+.doc-media-carta .doc-cabeza { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; }
+.doc-titulo p, .doc-titulo span { text-wrap: balance; }
+.doc-hoja .doc-cabeza { break-inside: avoid; }
+.doc-hoja .doc-negocio { display: flex; flex-direction: column; }
+.doc-hoja .doc-titulo { gap: 8px; }
+.doc-hoja .doc-h2 { padding: 4px 0 0; break-after: avoid; page-break-after: avoid; }
+.doc-hoja .doc-tabla { font-size: 12px; line-height: 16px; }
+.doc-hoja .doc-tabla th { height: 22px; font-size: 10px; line-height: 12px; }
+.doc-hoja .doc-tabla td { height: 21px; }
+.doc-media-carta .doc-hoja .doc-tabla { font-size: var(--t-11); line-height: var(--l-11); }
+.doc-media-carta .doc-hoja .doc-tabla td { height: 18px; }
+.doc-tabla .cifra { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.doc-tabla tr { break-inside: avoid; page-break-inside: avoid; }
+.doc-tabla thead { display: table-header-group; }
+.doc-tabla tfoot td { height: 22px; border-top: 1px solid var(--tinta); border-bottom: 0; font-weight: 700; }
+.doc-tabla tbody tr:last-child td { border-bottom: 0; }
+.doc-texto { display: flex; flex-direction: column; gap: 6px; max-width: 6.5in; }
+.doc-hoja .doc-firmas { padding-top: 48px; }
+.doc-firmas-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.doc-hoja .doc-pie { margin-top: auto; }
+.doc-hoja .doc-pie-negocio { margin-top: auto; }                 /* el pie del negocio baja con el del programa */
+.doc-hoja .doc-pie-negocio + .doc-pie { margin-top: 0; }
+
+@media print {
+  /* Hojas fijas del diseño (.doc-pagina, cierre de caja): la hoja ya trae sus márgenes */
+  @page hoja-fija { size: letter; margin: 0; }
+  html, body { background: #fff !important; }
+  .doc-mesa { display: block; padding: 0; background: #fff; min-height: 0; }   /* en papel, un bloque corriente */
+  .doc-barra { display: none !important; }
+  .doc-pagina { page: hoja-fija; margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .doc-pagina:last-of-type { break-after: auto; page-break-after: auto; }
+  .doc-pagina *, .doc-hoja * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Documento que corre: los márgenes los pone @page (sección 29) */
+  .doc-hoja { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .doc-media-carta .doc-hoja { page: media-carta; width: auto; min-height: 0; padding: 0; }
+  .doc-tabla tfoot { display: table-row-group; }   /* el total sale una vez, al final */
+}
+
+/* 29. Ventana angosta, pantalla grande e impresión de pantallas ------------ */
+
+/* Pantalla grande (1920): más aire a los lados; el contenido se centra con un máximo de
+   1480 px, así que el lienzo sobra por igual a ambos lados, nunca en uno solo */
+@media (min-width: 1600px) {
+  :root { --pagina-margen: 32px; --margen-ancho: 400px; --detalle-ancho: 480px; --formulario-ancho: 400px; }
+  .buscador { width: 440px; }
+}
+
+/* Ventana angosta (menos de 1100 px, por ejemplo con la ventana sin maximizar): la barra
+   lateral se pliega a sus íconos. Cada opción conserva su nombre para el lector de
+   pantalla y lo muestra al pasar el cursor o con el foco */
+@media (max-width: 1099.98px) {
+  :root { --lateral-ancho: 64px; --pagina-margen: 16px; --detalle-ancho: 340px; --formulario-ancho: 320px; }
+  .lateral { overflow: visible; }
+  .lateral-marca { display: flex; justify-content: center; padding: 14px 0 12px; }
+  .lateral-marca .logo-completo { display: none; }
+  .lateral-marca .logo-corto { display: block; width: 40px; height: auto; }
+  /* El nombre del grupo se vuelve un filete corto entre grupos (dibujado como fondo: sin márgenes) */
+  .lateral-grupo {
+    height: 17px; padding: 0; overflow: hidden; color: transparent; font-size: 0; line-height: 0;
+    background: linear-gradient(var(--lateral-filete), var(--lateral-filete)) center / calc(100% - 28px) 1px no-repeat;
+  }
+  .lateral-grupo:first-child { height: 9px; background: none; }
+  .lateral-nav a { justify-content: center; gap: 0; padding: 0; }
+  .lateral-nav a > span:not(.cuenta) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .lateral-nav a::after {
+    content: attr(data-titulo);
+    position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+    padding: 6px 10px; border-radius: var(--r-2);
+    background: var(--azul-noche); color: var(--blanco); box-shadow: var(--sombra-menu);
+    font-size: var(--t-13); line-height: var(--l-13); font-weight: 400; white-space: nowrap;
+    pointer-events: none; opacity: 0; z-index: 30;
+  }
+  .lateral-nav a:hover::after, .lateral-nav a:focus-visible::after { opacity: 1; }
+  /* La cuenta de pendientes, sobre el ícono: una marca pequeña turquesa claro (se lee sin el nombre al lado) */
+  .lateral-nav .cuenta {
+    position: absolute; right: 8px; top: 4px;
+    min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--turquesa-claro); color: var(--azul-noche);
+    font-size: 11px; line-height: 1; font-weight: 700;
+  }
+  .lateral-pie { display: none; }
+  .buscador { width: 320px; }
+  .superior-descripcion { display: none; }
+  .ayuda, .disp-pasos { grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
+  .ayuda-indice { position: static; }
+  /* Índice de la ayuda encima de los temas: en tres columnas, para no ocupar toda la pantalla */
+  .ayuda > .ayuda-indice ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--e-4); }
+}
+@media (max-width: 899.98px) {
+  .superior-negocio, .superior-fecha, .superior-datos .sep { display: none; }
+  .disp-lista-detalle, .disp-formulario-lista { grid-template-columns: minmax(0, 1fr); }
+  .disp-lista-detalle > .detalle, .disp-formulario-lista > .hoja:first-child { position: static; max-height: none; }
+}
+
+/* Impresión de una pantalla (Ctrl+P fuera de un documento): solo el contenido de la página.
+   Carta vertical; el número de página va al pie de cada hoja */
+@page {
+  size: letter;
+  margin: 12mm 14mm 14mm;
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font: 400 9pt "Instrument Sans", "Segoe UI", Arial, sans-serif;
+    color: #4A6978;
+  }
+}
+@page media-carta {
+  size: 5.5in 8.5in;
+  margin: 10mm 10mm 12mm;
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font: 400 8pt "Instrument Sans", "Segoe UI", Arial, sans-serif;
+    color: #4A6978;
+  }
+}
+@media print {
+  .app { display: block; height: auto; overflow: visible; }
+  .lateral, .superior, .encabezado-acciones, .toasts, .registro, .btn, .banda, .saltar,
+  .filtros, .paginacion, .panel-lateral, .velo, .no-imprimir { display: none !important; }
+  .pagina { overflow: visible; padding: 0; }
+  .pagina-fija { display: block; }
+  .hoja { border: 0; }
+  .desplaza { overflow: visible; max-height: none !important; }
+  .tabla-fija thead th, .tabla-fija tfoot td { position: static; }
+  .tabla tr { break-inside: avoid; page-break-inside: avoid; }
+  .tabla thead { display: table-header-group; }
+  .tabla tfoot { display: table-row-group; }
+  .disp-lista-detalle, .disp-formulario-lista, .disp-pasos { display: block; }
+  a { color: inherit; text-decoration: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .giro { animation: none; }
+  *, *::before, *::after { transition: none !important; }
+}
+
+/* 30. Página de muestra (/muestra) ----------------------------------------- *
+   Solo para revisar el sistema: cada componente en todos sus estados. */
+.muestra { display: flex; flex-direction: column; gap: var(--e-4); }
+.muestra-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); }
+.muestra-fila-arriba { align-items: flex-start; }
+.muestra-fila-ancha { column-gap: var(--e-8); }
+.muestra-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--e-4) var(--e-6); }
+.muestra-iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 0 var(--e-4); }
+.muestra-iconos li { display: flex; align-items: center; gap: 10px; min-height: 36px; border-bottom: 1px solid var(--filete-suave); font-size: var(--t-13); color: var(--tinta-2); }
+.muestra-iconos li .ico { color: var(--tinta); }
+.muestra-caja { position: relative; display: flex; flex-direction: column; gap: var(--e-2); }
+.muestra-caja > .rotulo { padding-bottom: 2px; }
+.muestra-flotante { position: static; box-shadow: var(--sombra-menu); }
+.muestra-toasts { position: static; }
+.muestra-velo { position: relative; inset: auto; z-index: 0; min-height: 360px; border-radius: var(--r-2); }
+.muestra-desplaza { max-height: 252px; border-bottom: 1px solid var(--filete); }
+.muestra .banda { margin: 0; border: 1px solid var(--alerta-filete); border-radius: var(--r-2); }
+.muestra .banda-info { border-color: var(--activo-filete); }
+.muestra .banda-cerrado { border-color: var(--filete); }
+.muestra-rejilla-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Cuatro muestras en una sola fila tanto en 1366 como en 1920; dos por fila con la barra plegada */
+.muestra-rejilla-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1099.98px) { .muestra-rejilla-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.muestra-todo { grid-column: 1 / -1; }
+.muestra-buscador { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.muestra-buscador .buscador { width: 100%; max-width: 440px; }
+.muestra-buscador .buscador-lista { position: static; width: auto; max-width: 560px; }   /* cabe en su columna */
+.muestra-t20 { font-size: var(--t-20); line-height: var(--l-20); font-weight: 700; letter-spacing: -.01em; }
+.muestra-t16 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.muestra-colores { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--e-3); }
+.muestra-color { display: flex; flex-direction: column; gap: 2px; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.muestra-color b { display: block; height: 40px; border: 1px solid var(--filete); border-radius: var(--r-2); }
+.muestra-color strong { font-size: var(--t-13); color: var(--tinta); }
+.mc-azul-noche { background: var(--azul-noche); }  .mc-turquesa { background: var(--turquesa); }
+.mc-turquesa-claro { background: var(--turquesa-claro); }  .mc-papel { background: var(--papel); }
+.mc-blanco { background: var(--blanco); }  .mc-lienzo { background: var(--lienzo); }
+.mc-tinta-2 { background: var(--tinta-2); }  .mc-tinta-3 { background: var(--tinta-3); }
+.mc-filete { background: var(--filete); }  .mc-encima { background: var(--encima); }
+.mc-activo-fondo { background: var(--activo-fondo); }  .mc-bien { background: var(--bien); }
+.mc-alerta { background: var(--alerta); }  .mc-error { background: var(--error); }

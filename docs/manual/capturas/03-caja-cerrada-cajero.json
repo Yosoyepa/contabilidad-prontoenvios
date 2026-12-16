@@ -1,0 +1,90 @@
+{
+ "id": "03-caja-cerrada-cajero",
+ "pantalla": "/caja/{ayer}",
+ "url_final": "/caja/2026-12-08",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:42:54",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 399,
+  "y": 44,
+  "w": 784,
+  "h": 53
+ },
+ "png": "03-caja-cerrada-cajero.png",
+ "png_px": [
+  1568,
+  106
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [],
+ "renglones": [
+  [
+   42,
+   7,
+   69.2,
+   18,
+   14
+  ],
+  [
+   111.2,
+   7,
+   148.6,
+   18,
+   14
+  ],
+  [
+   259.8,
+   7,
+   154.3,
+   18,
+   14
+  ],
+  [
+   414.1,
+   7,
+   278.1,
+   18,
+   14
+  ],
+  [
+   42,
+   27,
+   85.4,
+   18,
+   14
+  ],
+  [
+   718.7,
+   18,
+   42.3,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   12,
+   16,
+   20,
+   20
+  ],
+  [
+   707.7,
+   10,
+   64.3,
+   32
+  ]
+ ]
+}

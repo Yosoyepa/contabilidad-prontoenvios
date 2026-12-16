@@ -1,0 +1,772 @@
+# Capítulo 11 (PLAN.md, 5): instalar el computador principal (11.1) y una caja (11.2), el primer uso (11.3), empezar
+# con una copia de seguridad (11.4), la puesta en marcha de Inicio (11.5) y actualizar, cambiar opciones o desinstalar
+# (11.6). Rótulos copiados de la ventana del instalador (instalador\interfaz\index.html e instalador.js, 9 de
+# diciembre por la tarde), de /primer-uso, /primer-uso/copia y del bloque «Puesta en marcha» de Inicio.
+# Las figuras del instalador (programa = "instalador", LEEME 4.7) usan el computador de muestra: nada se instala de
+# verdad. A la derecha de la ventana está lo que cambia en cada paso: las figuras lo recortan (section[data-pantalla=…],
+# o de su título a sus botones, sin el espacio vacío de en medio), salvo la primera, que muestra la ventana entera para
+# reconocerla.
+clave = "primera-vez-y-puesta-en-marcha"
+parte = "administracion"
+titulo = "Instalar, la primera vez y la puesta en marcha"
+orden = 11
+quien = "La administradora"
+resumen = """Instalar Contabilidad en el computador principal y en las cajas, prepararlo la primera vez y dejar todo \
+listo para el primer día."""
+
+# ------------------------------------------------------------------------------------- instalar el principal
+[[tema]]
+id = "instalar-principal"
+titulo = "Instalar Contabilidad en el computador principal"
+para_que = """El computador principal guarda la contabilidad de la oficina. Si hay cajas, ellas trabajan con sus datos \
+por la red de la oficina: por eso se instala primero."""
+donde = "**Instalar Contabilidad**, en la memoria USB"
+quien = "Quien instala el programa"
+
+# La ventana entera, con su barra de título dibujada (LEEME 4.7), para reconocerla. «Computador principal» viene
+# marcado.
+[[tema.figura]]
+id = "11-instalar-uso"
+programa = "instalador"
+pantalla = "/"
+acciones = [
+  { esperar = "section[data-pantalla=uso] label.opcion" },
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=principal])" },
+  { pausa = 0.3 },
+]
+recorte = "pantalla"
+marco = true
+leyenda = "La ventana **Instalar Contabilidad** al abrirse, con **Computador principal** marcado."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=uso] label.opcion:has(input[value=principal])"
+tipo = "clic"
+numero = 3
+
+# La punta, a la derecha del texto y arriba: si no, la flecha sale por el borde de abajo de la ventana
+[[tema.figura.marca]]
+en = "section[data-pantalla=uso] .btn-primario"
+tipo = "clic"
+numero = 4
+punta = [0.9, 0.35]
+
+# La parte derecha de la ventana, con la casilla de las cajas marcada (viene así) y el aviso del permiso
+[[tema.figura]]
+id = "11-instalar-cajas"
+programa = "instalador"
+pantalla = "/"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=principal])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=principal] label.opcion" },
+  # la casilla de las cajas, marcada (viene así; con un clic si no lo estuviera: no se cambian datos)
+  { js = "const c = document.querySelector('section[data-pantalla=principal] input[type=checkbox]'); if (!c.checked) c.click();" },
+  { esperar = "section[data-pantalla=principal] .aviso-info" },
+  { pausa = 0.3 },
+]
+recorte = "section[data-pantalla=principal]"
+margen = [12, 12, 12, 12]
+ancho = 104
+leyenda = "**Cajas de la oficina**, con la casilla de las cajas marcada."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=principal] label.opcion"
+tipo = "zona"
+numero = 5
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=principal] .btn-primario"
+tipo = "clic"
+numero = 6
+punta = [0.9, 0.35]
+
+# Todo listo para instalar, con las cajas marcadas: el aviso del permiso y la carpeta del computador de muestra
+# (C:\Users\marta\…, LEEME 4.7). Arreglo de vista: el cuerpo no se estira, así el botón queda bajo el aviso. Va en
+# lugar de «11-instalar-copiando» del plan: la pantalla de avance ya sale en «11-instalar-permiso».
+[[tema.figura]]
+id = "11-instalar-confirmar"
+programa = "instalador"
+pantalla = "/"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=principal])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=principal] label.opcion" },
+  { js = "const c = document.querySelector('section[data-pantalla=principal] input[type=checkbox]'); if (!c.checked) c.click();" },
+  { clic = "section[data-pantalla=principal] .btn-primario" },
+  { esperar = "section[data-pantalla=confirmar] .btn-primario" },
+  { pausa = 0.3 },
+  # solo la vista: sin el espacio vacío de abajo
+  { js = "document.querySelector('section[data-pantalla=confirmar] .panel-cuerpo').style.flex = 'none';" },
+  { pausa = 0.3 },
+]
+recorte = "auto"
+contexto = ["section[data-pantalla=confirmar] .panel-cabeza", "section[data-pantalla=confirmar] .panel-pie"]
+margen = [12, 12, 12, 12]
+ancho = 104
+leyenda = "**Todo listo para instalar**: lo que se va a hacer en este computador."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=confirmar] .btn-primario"
+tipo = "clic"
+numero = 7
+punta = [0.9, 0.35]
+
+# Detenido mientras espera el permiso de Windows (el cuadro de Windows no se captura: es del sistema). El recorte va
+# del título a la lista de etapas: sin el espacio vacío de abajo ni la nota del pie, que el paso ya dice.
+[[tema.figura]]
+id = "11-instalar-permiso"
+programa = "instalador"
+pantalla = "/"
+pausar = "permiso"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=principal])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=principal] label.opcion" },
+  { js = "const c = document.querySelector('section[data-pantalla=principal] input[type=checkbox]'); if (!c.checked) c.click();" },
+  { clic = "section[data-pantalla=principal] .btn-primario" },
+  { esperar = "section[data-pantalla=confirmar] .btn-primario" },
+  { clic = "section[data-pantalla=confirmar] .btn-primario" },
+  { esperar = "section[data-pantalla=progreso] .aviso-info", segundos = 90 },
+  { pausa = 0.5 },
+]
+recorte = "auto"
+contexto = ["section[data-pantalla=progreso] .panel-cabeza", "section[data-pantalla=progreso] ul.etapas"]
+margen = [12, 12, 12, 12]
+ancho = 104
+leyenda = "El instalador espera el permiso de Windows para las cajas."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=progreso] .aviso-info"
+tipo = "zona"
+numero = 8
+
+# La pantalla final, con el nombre con que las cajas encuentran el computador. Arreglo de vista: el cuerpo de la
+# pantalla deja de estirarse (flex: none) y los botones quedan justo debajo de los avisos, sin el espacio vacío que
+# hay entre ellos en la ventana. No cambia ningún texto.
+[[tema.figura]]
+id = "11-instalar-listo"
+programa = "instalador"
+pantalla = "/"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=principal])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=principal] label.opcion" },
+  { js = "const c = document.querySelector('section[data-pantalla=principal] input[type=checkbox]'); if (!c.checked) c.click();" },
+  { clic = "section[data-pantalla=principal] .btn-primario" },
+  { esperar = "section[data-pantalla=confirmar] .btn-primario" },
+  { clic = "section[data-pantalla=confirmar] .btn-primario" },
+  { esperar = "section[data-pantalla=final] .btn-primario", segundos = 180 },
+  # solo la vista: sin el espacio vacío entre los avisos y los botones
+  { js = "document.querySelector('section[data-pantalla=final] .panel-cuerpo').style.flex = 'none';" },
+  { pausa = 0.5 },
+]
+recorte = "auto"
+contexto = ["section[data-pantalla=final] .panel-cabeza", "section[data-pantalla=final] .panel-pie"]
+margen = [12, 12, 44, 12]
+ancho = 104
+leyenda = "La pantalla final: el programa quedó instalado y las cajas ya pueden conectarse."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=final] .aviso-info"
+tipo = "zona"
+numero = 9
+
+# El número, debajo (el margen de abajo le deja lugar): a la izquierda tapa **Cerrar**
+[[tema.figura.marca]]
+en = "section[data-pantalla=final] .btn-primario"
+tipo = "clic"
+numero = 10
+punta = [0.9, 0.35]
+lado = "abajo"
+
+# Con permiso = "no": la persona hizo clic en «No» en el cuadro de Windows. Solo el aviso de la pantalla final.
+[[tema.figura]]
+id = "11-instalar-sin-permiso"
+programa = "instalador"
+pantalla = "/"
+permiso = "no"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=principal])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=principal] label.opcion" },
+  { js = "const c = document.querySelector('section[data-pantalla=principal] input[type=checkbox]'); if (!c.checked) c.click();" },
+  { clic = "section[data-pantalla=principal] .btn-primario" },
+  { esperar = "section[data-pantalla=confirmar] .btn-primario" },
+  { clic = "section[data-pantalla=confirmar] .btn-primario" },
+  { esperar = "section[data-pantalla=final] .aviso-alerta", segundos = 180 },
+  { pausa = 0.5 },
+]
+recorte = "section[data-pantalla=final] .aviso-alerta"
+margen = [10, 10, 10, 10]
+leyenda = "El aviso de la pantalla final cuando Windows no dio el permiso."
+
+[[tema.bloque]]
+texto = """Conecte la memoria USB con la carpeta «Instalador de Contabilidad». El programa se instala para el usuario \
+de Windows con el que se entró al computador: instálelo con el usuario de quien lo va a usar."""
+
+# La ventana entera va debajo de los cuatro pasos: al lado no cabe
+[[tema.bloque]]
+pasos = [
+  "En la memoria USB, abra la carpeta «Instalador de Contabilidad».",
+  "Haga doble clic en **Instalar Contabilidad**. Se abre la ventana del instalador.",
+  "Haga clic en **Computador principal**.",
+  "Haga clic en **Siguiente**.",
+]
+figura = "11-instalar-uso"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """A la izquierda, la ventana muestra los pasos que faltan: **Uso del computador**, **Cajas de la oficina**, \
+**Confirmar** e **Instalación**. **Atrás** vuelve al paso anterior."""
+
+[[tema.bloque]]
+pasos = [
+  """En **Cajas de la oficina**, deje marcada **Las cajas de la oficina se conectarán a este computador** si en la \
+oficina hay cajas. Si el programa se usa solo en este computador, quítele la marca.""",
+  "Haga clic en **Siguiente**.",
+]
+figura = "11-instalar-cajas"
+
+[[tema.bloque]]
+texto = """Con la casilla marcada, la pantalla dice el nombre de **Este computador**, con el que lo encuentran las \
+cajas, y cómo está la **Red de la oficina**. Si la red está como pública, Windows no deja entrar a otros computadores: \
+con el permiso del paso {8} pasa a privada."""
+
+[[tema.bloque]]
+pasos = ["En **Todo listo para instalar**, revise los datos y haga clic en **Instalar**."]
+figura = "11-instalar-confirmar"
+
+[[tema.bloque]]
+subtitulo = "Dar el permiso para las cajas y terminar"
+
+[[tema.bloque]]
+pasos = [
+  """Espere mientras se copia el programa: no cierre la ventana. Cuando Windows pida permiso para hacer cambios en el \
+computador, haga clic en **Sí**.""",
+]
+figura = "11-instalar-permiso"
+
+[[tema.bloque]]
+texto = """Windows pregunta una sola vez, y solo si se marcaron las cajas. Si su usuario de Windows no es \
+administrador del computador, el cuadro pide el usuario y la contraseña de un administrador: que los escriba quien \
+administra el computador."""
+
+[[tema.bloque]]
+pasos = [
+  "En **Contabilidad quedó instalada**, anote el nombre que sigue a «Lo encuentran como»: es el de este computador.",
+  "Haga clic en **Abrir Contabilidad**.",
+]
+figura = "11-instalar-listo"
+
+[[tema.bloque]]
+texto = """La primera vez que se abre, el programa pide la cuenta de la administradora (sección @[primera-vez])."""
+
+[[tema.bloque]]
+atencion = """Mientras las cajas trabajan, el computador principal debe estar encendido y con Contabilidad abierta: si \
+no, las cajas no pueden trabajar."""
+
+[[tema.bloque]]
+subtitulo = "Si Windows no dio el permiso"
+
+[[tema.bloque]]
+texto = """Si en el cuadro de Windows se hizo clic en **No**, Contabilidad queda instalada, pero las cajas no pueden \
+conectarse: la pantalla final lo dice. Para dar el permiso después, abra otra vez **Instalar Contabilidad**, elija \
+**Cambiar opciones** y deje marcada la casilla de las cajas (sección @[cambiar-la-instalacion])."""
+
+[[tema.bloque]]
+figura = "11-instalar-sin-permiso"
+
+[[tema.bloque]]
+texto = """Si en **Todo listo para instalar** sale «Ya hay otra copia de Contabilidad con datos», esos datos no se \
+tocan: para seguir con ellos, vea la sección @[empezar-con-una-copia]."""
+
+# ----------------------------------------------------------------------------------------------- instalar una caja
+[[tema]]
+id = "instalar-caja"
+titulo = "Instalar una caja"
+para_que = """El computador de una caja no guarda datos propios: trabaja con la contabilidad del computador principal, \
+por la red de la oficina. Las ventas, los gastos y los cierres que se registran en la caja quedan en el principal."""
+donde = "**Instalar Contabilidad**, en el computador de la caja"
+quien = "Quien instala el programa"
+
+# CONTABILIDAD-2 (la caja de muestra) encuentra a CONTABILIDAD-1, el principal de muestra. Arreglo de vista, como en
+# la pantalla final: el cuerpo no se estira y los botones quedan bajo el campo, sin el espacio vacío.
+[[tema.figura]]
+id = "11-caja-encontrado"
+programa = "instalador"
+equipo = "caja"
+pantalla = "/"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=caja])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=caja] fieldset.opciones label.opcion", segundos = 20 },
+  { js = "document.querySelector('section[data-pantalla=caja] .panel-cuerpo').style.flex = 'none';" },
+  { pausa = 0.5 },
+]
+recorte = "auto"
+contexto = ["section[data-pantalla=caja] .panel-cabeza", "section[data-pantalla=caja] .panel-pie"]
+margen = [12, 12, 12, 12]
+ancho = 104
+leyenda = "**Computador principal**: el instalador lo encontró en la red y lo dejó elegido."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=caja] fieldset.opciones label.opcion"
+tipo = "zona"
+numero = 4
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=caja] .btn-primario"
+tipo = "clic"
+numero = 5
+punta = [0.9, 0.35]
+
+# Nadie responde en la red de muestra: el aviso de lo que hay que revisar y el nombre del principal escrito a mano
+# (sin «Probar»: no respondería). El mismo arreglo de vista de la figura de arriba.
+[[tema.figura]]
+id = "11-caja-sin-principal"
+programa = "instalador"
+equipo = "caja"
+red = "sin-principal"
+pantalla = "/"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=caja])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=caja] .aviso-alerta", segundos = 20 },
+  { escribir = "CONTABILIDAD-1", en = "#texto-principal" },
+  { js = "document.querySelector('section[data-pantalla=caja] .panel-cuerpo').style.flex = 'none';" },
+  { pausa = 0.3 },
+]
+foco = true
+recorte = "auto"
+contexto = ["section[data-pantalla=caja] .panel-cabeza", "section[data-pantalla=caja] .panel-pie"]
+margen = [12, 12, 12, 12]
+ancho = 104
+leyenda = "No se encontró el computador principal: su nombre, escrito a mano."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=caja] .aviso-alerta"
+tipo = "zona"
+numero = 1
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=caja] .bloque-cabeza button"
+tipo = "clic"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#texto-principal"
+tipo = "escribir"
+numero = 3
+
+# Sin recuadro: el del campo queda pegado
+[[tema.figura.marca]]
+en = "section[data-pantalla=caja] .campo .fila button"
+tipo = "clic"
+numero = 4
+recuadro = false
+
+[[tema.bloque]]
+texto = """Antes de empezar, instale el computador principal (sección @[instalar-principal]) y déjelo encendido, con \
+Contabilidad abierta. Los dos computadores deben estar conectados a la misma red de la oficina."""
+
+[[tema.bloque]]
+pasos = [
+  """En el computador de la caja, haga doble clic en **Instalar Contabilidad**, en la carpeta «Instalador de \
+Contabilidad» de la memoria USB.""",
+  "Haga clic en **Caja**.",
+  """Haga clic en **Siguiente**. El instalador busca el computador principal en la red de la oficina: tarda unos \
+segundos.""",
+]
+
+[[tema.bloque]]
+pasos = [
+  """En **En la red de la oficina**, revise que el computador principal aparezca marcado. Si aparece más de uno, haga \
+clic en el que anotó al instalar el principal.""",
+  "Haga clic en **Siguiente**.",
+]
+figura = "11-caja-encontrado"
+
+[[tema.bloque]]
+pasos = [
+  "En **Todo listo para instalar**, haga clic en **Instalar**.",
+  "Al terminar, haga clic en **Abrir Contabilidad**.",
+]
+
+[[tema.bloque]]
+texto = """Se abre la pantalla **Entrar** del computador principal. Cada persona entra con su usuario, que se crea en \
+el principal (sección @[usuarios-y-permisos]). En adelante, la caja se abre con el acceso directo «Contabilidad» del \
+Escritorio, como el principal.
+
+Algunas cosas se hacen solo en el computador principal, porque abren un cuadro de Windows en esa pantalla o usan un \
+aparato conectado a él: elegir la carpeta de la segunda copia, la del escáner o la de los libros de Excel, recuperar \
+una copia desde un archivo, cambiar una contraseña olvidada con **¿Olvidó su contraseña?** y escanear. En una caja, \
+en lugar de escanear, tome una foto del documento o elija el archivo en la carpeta de escaneos."""
+
+[[tema.bloque]]
+subtitulo = "Si no encuentra el computador principal"
+
+[[tema.bloque]]
+inicio = 1
+pasos = [
+  """Revise lo que dice el aviso: el computador principal encendido y con Contabilidad abierta, este computador en la \
+misma red y el permiso para las cajas dado en el principal.""",
+  "Haga clic en **Buscar otra vez**.",
+  """Si sigue sin aparecer, escriba en **Nombre o dirección del computador principal** el nombre que anotó al \
+instalarlo, por ejemplo CONTABILIDAD-1.""",
+  "Haga clic en **Probar**.",
+]
+figura = "11-caja-sin-principal"
+
+[[tema.bloque]]
+texto = """Si responde, sale «… Quedó elegido»: siga desde el paso {5} de arriba. Si sale «No respondió», revise el \
+computador principal y haga clic otra vez en **Probar**. También se puede instalar igual, con **Siguiente**: la caja \
+lo busca cada vez que se abre."""
+
+# ---------------------------------------------------------------------------------------------------- primer uso
+[[tema]]
+id = "primera-vez"
+titulo = "Preparar el programa la primera vez"
+para_que = """La primera vez que se abre en el computador principal, el programa pide en tres pasos la cuenta de la \
+administradora, los datos de la oficina y con cuánto empieza cada cuenta. Se hace una sola vez."""
+donde = "Se abre sola en lugar de **Entrar**, la primera vez"
+solo_administradora = true
+
+# Las figuras de etapa «primer-uso» se capturan primero, sobre el programa vacío y en este orden. Los nombres y el
+# usuario son los de la administradora de muestra (datos_demo.USUARIOS): con ellos entran después las capturas.
+[[tema.figura]]
+id = "primera-vez-cuenta"
+pantalla = "/primer-uso"
+sesion = "ninguna"
+etapa = "primer-uso"
+acciones = [
+  { escribir = "{nombre_administradora}", en = "#nombre" },
+  { escribir = "{usuario_administradora}", en = "#usuario" },
+  { escribir = "{clave}", en = "#clave" },
+  { escribir = "{clave}", en = "#clave2" },
+]
+despues = [
+  { clic = "button[type=submit] >> Crear la cuenta y seguir" },
+  { esperar_url = "/primer-uso?paso=2" },
+]
+recorte = ".ingreso-form"
+margen = [16, 40, 16, 40]          # a los lados, lugar para los números (el segundo de cada par va a la derecha)
+leyenda = "El primer paso: **Cree la cuenta de la administradora**."
+
+[[tema.figura.marca]]
+en = "#nombre"
+tipo = "escribir"
+numero = 1
+
+[[tema.figura.marca]]
+en = "#usuario"
+tipo = "escribir"
+numero = 1
+
+[[tema.figura.marca]]
+en = "#clave"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#clave2"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "button[type=submit] >> Crear la cuenta y seguir"
+tipo = "clic"
+numero = 3
+
+# El último paso, sin la cabeza de la pantalla: la fecha, la columna de los saldos y el botón
+[[tema.figura]]
+id = "primera-vez-saldos"
+pantalla = "/primer-uso?paso=3"
+sesion = "ninguna"
+etapa = "primer-uso"
+acciones = [
+  { esperar = "#filas-saldos input" },
+  { escribir = "100000", en = "#filas-saldos tr:nth-child(1) input" },
+  { escribir = "315000", en = "#filas-saldos tr:nth-child(2) input" },
+  { escribir = "86000", en = "#filas-saldos tr:nth-child(3) input" },
+  { escribir = "2450000", en = "#filas-saldos tr:nth-child(4) input" },
+]
+recorte = "#form-saldos"
+margen = [12, 44, 12, 44]
+leyenda = "El último paso: **Cuentas y saldos iniciales**, con los saldos escritos."
+
+[[tema.figura.marca]]
+en = "#fecha_saldos"
+tipo = "zona"
+numero = 6
+
+# Un solo recuadro alrededor de los cuatro campos (el título de la columna queda justo encima); el número, a la
+# derecha: a la izquierda de los campos está la tabla
+[[tema.figura.marca]]
+en = "#filas-saldos input"
+tipo = "zona"
+todos = true
+numero = 6
+lado = "derecha"
+
+[[tema.figura.marca]]
+en = "button[type=submit] >> Guardar y terminar"
+tipo = "clic"
+numero = 7
+
+[[tema.bloque]]
+pasos = [
+  "Escriba su **Nombre completo** y el **Usuario** con que va a entrar cada día.",
+  "Escriba una **Contraseña** y repítala en **Repítala**.",
+  "Haga clic en **Crear la cuenta y seguir**.",
+]
+figura = "primera-vez-cuenta"
+
+[[tema.bloque]]
+texto = """Si el programa se instaló con su contabilidad, por ejemplo con los libros de Excel ya importados, la pantalla \
+lo dice arriba: «Sus datos ya están en el programa», con cuántos movimientos hay y de qué fechas. Cree su cuenta como \
+siempre: entrará con esos datos."""
+
+# El segundo paso del programa (Datos del negocio) no lleva figura: un campo obligatorio y un botón.
+[[tema.bloque]]
+pasos = [
+  """En **Datos del negocio**, escriba el **Nombre del negocio** y, si quiere, el **NIT**, el **Teléfono**, la \
+**Dirección** y la **Ciudad**.""",
+  "Haga clic en **Guardar y seguir**.",
+]
+
+[[tema.bloque]]
+pasos = [
+  """En **Cuentas y saldos iniciales**, escriba en la columna **Saldo inicial** con cuánto empezó cada cuenta el día de \
+la **Fecha de los saldos**, que trae la de hoy. Si una cuenta empieza en cero, escriba 0. Una cuenta que deje en \
+blanco no cambia: queda sin saldo inicial.""",
+  "Haga clic en **Guardar y terminar**.",
+]
+figura = "primera-vez-saldos"
+
+[[tema.bloque]]
+atencion = """Escriba lo que había en cada cuenta al empezar ese día, antes de la primera venta. Si escribe lo de la \
+tarde, las ventas de ese día se cuentan dos veces. Lo registrado antes de la **Fecha de los saldos**, como lo \
+importado de los Excel, deja de contar para el saldo."""
+
+[[tema.bloque]]
+texto = """Se abre **Inicio**. Los datos de la oficina y los saldos pueden quedar para después con **Lo hago \
+después**, o dejando en blanco todas las cuentas: lo que falta sale en **Inicio**, en «Puesta en marcha» (sección \
+@[puesta-en-marcha]). Las cuentas se crean, se renombran o se desactivan después en ((Configuración › Cuentas)) \
+(sección @[cuentas])."""
+
+[[tema.bloque]]
+consejo = """Guarde la contraseña en un lugar seguro: nadie puede verla; si la olvida, se cambia desde este computador \
+(sección @[olvido-la-contrasena])."""
+
+# ------------------------------------------------------------------------------------- empezar con una copia
+# Sin figura (PLAN.md, 11.4): es poco frecuente y el cuadro para elegir el archivo es de Windows.
+[[tema]]
+id = "empezar-con-una-copia"
+titulo = "Empezar con una copia de seguridad"
+para_que = """Si la contabilidad ya se llevaba en otro computador, o en este con el programa abierto desde otra \
+carpeta, el programa instalado empieza con la última copia de seguridad: trae los movimientos, la caja, la cartera, \
+los usuarios y la configuración."""
+donde = "La primera vez, en **Cree la cuenta de la administradora**, el enlace **Ya tengo una copia de seguridad**"
+solo_administradora = true
+
+[[tema.bloque]]
+texto = """La copia es un archivo que empieza por «contabilidad_» y termina en .db. Casi siempre está en la memoria USB \
+o en el disco externo, dentro de la carpeta «Copias de contabilidad». También sirve el archivo .zip de **Descargar \
+todo**.
+
+Si la contabilidad sigue en uso en el programa de antes, sáquele primero una copia al día: en ese programa, conecte la \
+memoria USB de las copias y, en ((Configuración › Copias de seguridad)), haga clic en **Copiar ahora** (sección \
+@[copias-de-seguridad]). Después cierre ese programa y no registre nada más en él.
+
+El enlace sale solo mientras el programa no tiene datos. Si la pantalla dice «Sus datos ya están en el programa», no \
+sale: la copia reemplazaría esos datos. Cree su cuenta y, si de verdad necesita los de la copia, recupérela en \
+((Configuración › Copias de seguridad)), que muestra antes lo que se perdería (sección @[recuperar-copia])."""
+
+[[tema.bloque]]
+pasos = [
+  "Debajo de **Crear la cuenta y seguir**, haga clic en **Ya tengo una copia de seguridad**.",
+  "En **Recupere su copia de seguridad**, haga clic en **Buscar la copia…**",
+  "En el cuadro de Windows, elija el archivo de la copia.",
+  """En **Revise la copia**, mire la **Fecha de la copia**, los **Movimientos** y los **Usuarios**. Si no es la que \
+buscaba, haga clic en **Elegir otra**.""",
+  "Haga clic en **Recuperar esta copia**.",
+  "En **La copia quedó recuperada**, haga clic en **Entrar**.",
+]
+
+[[tema.bloque]]
+texto = """Entre con su usuario y su contraseña de siempre, los que usaba cuando se hizo la copia (sección \
+@[entrar]). Si la copia no trae usuarios, la pantalla lo dice y el botón es **Crear la cuenta**: cree la cuenta de la \
+administradora (sección @[primera-vez]). Si la copia es de una versión anterior del programa, se pone al día sola al \
+recuperarla.
+
+Al instalar sobre un computador que ya tenía el programa abierto desde otra carpeta, la pantalla final del instalador \
+dice dónde quedó esa contabilidad y las dos maneras de seguir con ella: esta es la más sencilla. Los datos de esa \
+carpeta no se tocan."""
+
+# ---------------------------------------------------------------------------------------------- puesta en marcha
+[[tema]]
+id = "puesta-en-marcha"
+titulo = "Hacer la puesta en marcha"
+para_que = """Mientras falte algo por preparar, **Inicio** muestra a la administradora el bloque «Puesta en marcha»: \
+siete pasos para dejar el programa listo, cada uno con un botón que lleva a donde se hace."""
+donde = "**Inicio**, bloque «Puesta en marcha»"
+solo_administradora = true
+
+# El bloque angostado a 820 px: a lo ancho de la pantalla la letra saldría muy chica (probado el 7 de diciembre).
+# Con los datos de muestra quedan sin hacer los datos del negocio (falta el NIT), depurar, los saldos de Nequi 2 y la
+# pistola. La marca va en «Completar», el primer paso por hacer: el programa resalta su número.
+[[tema.figura]]
+id = "11-puesta-en-marcha"
+pantalla = "/?puesta-en-marcha=1"
+acciones = [
+  { esperar = "#puesta-en-marcha .puesta-pasos li" },
+  # solo la vista: el bloque más angosto, para que la letra se lea en el papel
+  { js = "document.getElementById('puesta-en-marcha').style.maxWidth = '820px'" },
+  { pausa = 0.3 },
+]
+recorte = "#puesta-en-marcha"
+margen = 10
+leyenda = "La puesta en marcha en **Inicio**, con tres pasos hechos y cuatro por hacer."
+
+[[tema.figura.marca]]
+en = "#puesta-en-marcha .paso-fin a >> Completar"
+tipo = "clic"
+numero = 1
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en el botón del paso que va a hacer, por ejemplo **Completar**.",
+  "Haga lo que pide la pantalla que se abre. La tabla de abajo dice dónde se explica cada paso.",
+]
+figura = "11-puesta-en-marcha"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """El primer paso por hacer tiene su número resaltado. El programa se da cuenta solo de lo que ya está hecho: al \
+volver a **Inicio**, el paso queda marcado y su botón dice **Ver**."""
+
+[[tema.bloque]]
+tabla = { columnas = ["Paso", "Botón", "Dónde se hace"], anchos = [40, 16, 44], filas = [
+  ["Completar los datos del negocio", "**Completar**", "((Configuración › Datos del negocio)), sección @[datos-del-negocio]."],
+  ["Crear las personas y decidir qué ve el cajero", "**Personas**", "((Configuración › Usuarios y permisos)), sección @[usuarios-y-permisos]."],
+  ["Traer los libros de Excel", "**Importar**", "**Importar Excel**, sección @[importar]."],
+  ["Depurar la cartera importada", "**Depurar**", "**Cartera**, **Depurar la cartera**, sección @[depurar-la-cartera]."],
+  ["Poner los saldos iniciales", "**Poner saldos**", "**Bancos y Nequi**, **Saldos iniciales**, sección @[saldos-iniciales]."],
+  ["Guardar una copia fuera del computador", "**Configurar**", "((Configuración › Copias de seguridad)), sección @[segunda-copia]."],
+  ["Probar la pistola y el escáner", "**Probar**", "((Configuración › Escáner, pistola y conteo)), sección @[escaner-pistola-y-conteo]."],
+] }
+
+[[tema.bloque]]
+subtitulo = "Marcar un paso a mano"
+
+[[tema.bloque]]
+texto = """Si un paso ya está hecho por fuera del programa, o no aplica a la oficina, haga clic en **Marcar como hecho**. \
+En «Traer los libros de Excel» ese botón dice **Empezar sin historia**: el programa empieza sin los libros de Excel. \
+Un paso marcado a mano tiene **Marcar como pendiente**, para volverlo a dejar por hacer.
+
+Cuando los siete pasos están hechos, sale el aviso «La puesta en marcha quedó completa» y el bloque deja de verse en \
+**Inicio**."""
+
+[[tema.bloque]]
+consejo = """**Ocultar** quita el bloque de **Inicio** aunque falten pasos. Para volverlo a ver, en ((Ayuda › Acerca del \
+programa)) haga clic en **Ver la puesta en marcha en Inicio**."""
+
+# --------------------------------------------------------------------------------- cambiar la instalación
+[[tema]]
+id = "cambiar-la-instalacion"
+titulo = "Actualizar, cambiar opciones o desinstalar"
+para_que = """Cuando llega una versión nueva del programa, cuando un computador pasa de principal a caja o cuando hay \
+que dar el permiso para las cajas, se usa otra vez el instalador. Los datos de la oficina se conservan."""
+donde = "**Instalar Contabilidad**, en un computador que ya tiene el programa"
+quien = "Quien instala el programa"
+
+# La ventana como se ve al abrirla otra vez en un computador que ya tiene Contabilidad. El motor empieza cada figura
+# sin nada instalado: se instala el principal de muestra y, con la instalación hecha, la página hace lo mismo que al
+# abrirse (instalador.js, init(): lee el estado y va a «inicio»), sin cambiar ningún texto. Con la misma versión, la
+# primera opción dice «Reparar». (Pedido al Taller: una clave para empezar con una instalación de muestra.)
+[[tema.figura]]
+id = "11-ya-instalada"
+programa = "instalador"
+pantalla = "/"
+acciones = [
+  { clic = "section[data-pantalla=uso] label.opcion:has(input[value=principal])" },
+  { clic = "section[data-pantalla=uso] .btn-primario" },
+  { esperar = "section[data-pantalla=principal] label.opcion" },
+  { clic = "section[data-pantalla=principal] .btn-primario" },
+  { esperar = "section[data-pantalla=confirmar] .btn-primario" },
+  { clic = "section[data-pantalla=confirmar] .btn-primario" },
+  { esperar = "section[data-pantalla=final] .btn-primario", segundos = 180 },
+  { js = """(async () => { const d = Alpine.$data(document.querySelector('.instalador')); \
+d.info = await d.api('GET', 'estado'); d.reparar = null; \
+d.accion = d.puedeActualizar() ? 'actualizar' : 'cambiar'; d.ir('inicio'); })();""" },
+  { esperar = "section[data-pantalla=inicio] fieldset.opciones label.opcion" },
+  { pausa = 0.5 },
+]
+recorte = "section[data-pantalla=inicio]"
+margen = [12, 12, 12, 12]
+ancho = 104
+leyenda = "La ventana del instalador en un computador que ya tiene Contabilidad."
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=inicio] fieldset.opciones"
+tipo = "zona"
+numero = 2
+
+[[tema.figura.marca]]
+en = "section[data-pantalla=inicio] .btn-primario"
+tipo = "clic"
+numero = 3
+punta = [0.9, 0.35]
+
+[[tema.bloque]]
+pasos = [
+  """Haga doble clic en **Instalar Contabilidad**, en la carpeta «Instalador de Contabilidad» de la memoria USB. Sale \
+«Contabilidad ya está instalada», con la versión y el uso del computador.""",
+  "Haga clic en lo que va a hacer.",
+  "Haga clic en **Siguiente** y siga lo que pide la ventana.",
+]
+figura = "11-ya-instalada"
+
+[[tema.bloque]]
+tabla = { columnas = ["Opción", "Qué hace"], anchos = [30, 70], filas = [
+  ["**Actualizar a la versión …**", "Con el instalador de una versión nueva, cambia los archivos del programa. Los datos y la configuración se conservan. Con la misma versión, la opción dice **Reparar** y vuelve a copiar los archivos."],
+  ["**Cambiar opciones**", "Pasa el computador de principal a caja o al revés, o da o quita el permiso para las cajas."],
+  ["**Desinstalar**", "Quita el programa, sus accesos directos y su entrada en Windows. Los datos se conservan: la pantalla dice en qué carpeta quedan."],
+] }
+
+[[tema.bloque]]
+subtitulo = "Actualizar"
+
+[[tema.bloque]]
+texto = """Actualice primero el computador principal y después cada caja. Elija **Actualizar a la versión …**, haga clic \
+en **Siguiente** y luego en **Actualizar**. Si Contabilidad está abierta, la ventana dice «Cierre Contabilidad»: \
+termine lo que está haciendo y haga clic en **Cerrar Contabilidad**; el instalador sigue solo. Al final sale \
+«Contabilidad quedó actualizada»."""
+
+[[tema.bloque]]
+subtitulo = "Cambiar opciones"
+
+[[tema.bloque]]
+texto = """Elija **Cambiar opciones** y haga clic en **Siguiente**. El uso de ahora dice «Ahora». Elija **Computador \
+principal** o **Caja**, siga los mismos pasos de la instalación (secciones @[instalar-principal] y @[instalar-caja]) y, \
+en «Revise los cambios», haga clic en **Guardar los cambios**. Si cambia el permiso para las cajas, Windows pregunta \
+otra vez: haga clic en **Sí**.
+
+Para dar el permiso que se negó al instalar, elija **Computador principal**, deje marcada la casilla de las cajas y \
+guarde. Si la pantalla dice «Las cajas ya tienen permiso para entrar a este computador», el permiso está listo."""
+
+[[tema.bloque]]
+subtitulo = "Desinstalar"
+
+[[tema.bloque]]
+texto = """Elija **Desinstalar**, haga clic en **Siguiente** y luego en **Desinstalar**. En el computador principal \
+con cajas, Windows pide permiso para quitar la entrada de las cajas: haga clic en **Sí**. Al final sale \
+«Contabilidad se desinstaló».
+
+También se puede desinstalar desde Windows: en **Configuración**, **Aplicaciones**, **Aplicaciones instaladas**, \
+busque **Contabilidad** y elija **Desinstalar**. Se abre la misma ventana, en el paso de confirmar."""
+
+[[tema.bloque]]
+atencion = """Desinstalar no borra los datos de la oficina: quedan en la carpeta que dice la pantalla. Si se borra esa \
+carpeta, la contabilidad se pierde. Antes, revise que haya una copia de seguridad fuera del computador (sección \
+@[segunda-copia])."""

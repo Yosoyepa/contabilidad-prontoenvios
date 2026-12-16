@@ -1,0 +1,93 @@
+# Capítulo 16 (PLAN.md, 5): las teclas de todo el programa y, en ronda 2, también las de la caja y las de cada
+# pantalla, como la ayuda «Teclas rápidas» (app\templates\ayuda\teclas.html; registros de js\app.js, caja.js, guias.js,
+# cartera.js, clientes.js, movimientos.js e informes.js, 9 de diciembre de 2026).
+# Un solo tema con el mismo título del capítulo: sale como «16 Teclas rápidas», sin sección 16.1.
+clave = "teclas-rapidas"
+parte = "consulta"
+titulo = "Teclas rápidas"
+orden = 16
+quien = "El cajero y la administradora"
+resumen = "Las teclas que sirven en todo el programa, en la caja, en otras pantallas, en el buscador y en los cuadros."
+
+[[tema]]
+id = "teclas"
+tipo = "referencia"
+titulo = "Teclas rápidas"
+para_que = """Las teclas hacen lo mismo que los botones, sin soltar el teclado. Cuando un botón tiene tecla, la lleva \
+escrita al lado. La ayuda del programa también tiene un tema **Teclas rápidas**."""
+quien = ""                                 # sin «Quién» en la cabeza: la tabla empieza enseguida
+
+[[tema.bloque]]
+subtitulo = "En todas las pantallas"
+
+[[tema.bloque]]
+tabla = { columnas = ["Tecla", "Qué hace"], anchos = [26, 74], filas = [
+  ["[[Ctrl+B]]", "Lleva al buscador de la barra de arriba."],
+  ["[[F1]]", "Abre la ayuda de la pantalla. En **Caja del día**, use el botón de ayuda (?)."],
+  ["[[Ctrl+P]]", "Imprime el documento de la pantalla, si la pantalla tiene uno."],
+  ["[[Esc]]", "Cierra el cuadro que está abierto, el buscador o la ayuda."],
+  ["[[Tab]] o [[Mayús+Tab]]", "Pasa al campo siguiente o al anterior."],
+  ["[[Ctrl+S]]", """En **Configuración**, guarda los cambios de la sección que tiene botón para guardar. En las \
+demás pantallas avisa «No hace falta guardar»: todo se guarda al momento."""],
+] }
+
+[[tema.bloque]]
+subtitulo = "En Caja del día"
+
+# Las que registra la caja (js\caja.js, registrarAtajos) y la tabla de la ayuda «Teclas rápidas» (ayuda\teclas.html)
+[[tema.bloque]]
+tabla = { columnas = ["Tecla", "Qué hace"], anchos = [26, 74], filas = [
+  ["[[F1]] a [[F9]]", "Elige la forma de pago de la venta. [[F4]] es **Crédito**."],
+  ["[[Enter]]", """Registra la venta. Con la guía de un crédito sin pagar, registra su pago (sección \
+@[cobrar-credito-caja])."""],
+  ["[[Ctrl+Z]]", "Deshace la venta recién registrada."],
+  ["[[Ctrl+G]]", "Abre el cuadro **Gasto del negocio**."],
+  ["[[Ctrl+E]]", "Abre el cuadro **Entrega a la propietaria**, que sirve también para un traslado entre cuentas."],
+  ["[[Ctrl+F]]", "Busca en la caja del día."],
+  ["[[Alt+←]] o [[Alt+→]]", "Pasa al día anterior o al siguiente."],
+  ["[[Ctrl+P]]", "Imprime la hoja de la caja del día."],
+  # En la lista de ventas (caja.js, teclaLibro; la ayuda «Corregir o anular» las nombra)
+  ["[[↑]] o [[↓]]", "Se mueve por la lista de ventas: [[Enter]] abre el registro y [[Supr]] lo anula."],
+] }
+
+[[tema.bloque]]
+subtitulo = "En otras pantallas"
+
+# Las que registra cada pantalla (js\guias.js, cartera.js, clientes.js, movimientos.js, informes.js), los botones
+# con su tecla (movimientos.html, cuentas.html) y el tema de la ayuda (templates\ayuda\teclas.html, 16:24): en Cartera
+# y Clientes, ↑ ↓ por la lista, Enter abre el cliente y Esc lo cierra; Ctrl+Enter pide confirmar el pago
+[[tema.bloque]]
+tabla = { columnas = ["Pantalla", "Tecla", "Qué hace"], anchos = [26, 24, 50], filas = [
+  ["**Buscar guía**", "[[F2]]", "Pone el cursor en la guía, para escribir otra."],
+  ["**Cartera** y **Clientes**", "[[F3]]", "Pone el cursor en la búsqueda de clientes."],
+  ["**Cartera** y **Clientes**", "[[↑]] o [[↓]]", "Se mueve por la lista. [[Enter]] abre el cliente y [[Esc]] lo cierra."],
+  ["**Cartera**", "[[Ctrl+Enter]]", "Registra el pago de las guías marcadas, después de confirmarlo."],
+  ["**Movimientos**", "[[F3]]", "Pone el cursor en la búsqueda de la lista."],
+  ["**Movimientos**", "[[Ctrl+G]]", "Abre **Nuevo movimiento**."],
+  ["**Bancos y Nequi**", "[[Ctrl+G]]", "Abre **Registrar movimiento**."],
+  ["**Informes**", "[[Alt+←]] o [[Alt+→]]", "Pasa al mes o al año anterior o siguiente."],
+] }
+
+[[tema.bloque]]
+subtitulo = "En el buscador"
+
+[[tema.bloque]]
+tabla = { columnas = ["Tecla", "Qué hace"], anchos = [26, 74], filas = [
+  ["[[↓]] o [[↑]]", "Marca el resultado siguiente o el anterior."],
+  ["[[Enter]]", "Abre el resultado marcado."],
+  ["[[Esc]]", "Cierra la lista. La segunda vez, borra lo escrito."],
+] }
+
+[[tema.bloque]]
+subtitulo = "En un cuadro"
+
+[[tema.bloque]]
+tabla = { columnas = ["Tecla", "Qué hace"], anchos = [26, 74], filas = [
+  ["[[Enter]]", """Con el cursor en un campo, hace lo del botón principal, el de color. En una pregunta, hace lo del \
+botón que viene marcado: lea antes la pregunta."""],
+  ["[[Esc]]", "Cierra el cuadro. Si tiene algo escrito, antes pregunta si lo descarta."],
+] }
+
+[[tema.bloque]]
+consejo = """Fuera de **Caja del día**, si no está escribiendo en un campo, pase la pistola por la guía: el programa \
+la busca (sección @[buscar])."""

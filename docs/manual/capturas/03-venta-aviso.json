@@ -1,0 +1,110 @@
+{
+ "id": "03-venta-aviso",
+ "pantalla": "/caja",
+ "url_final": "/caja",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:41:20",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 237,
+  "y": 209,
+  "w": 748,
+  "h": 47
+ },
+ "png": "03-venta-aviso.png",
+ "png_px": [
+  1496,
+  94
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 11,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [],
+ "renglones": [
+  [
+   44,
+   20,
+   30.2,
+   16,
+   13
+  ],
+  [
+   74.2,
+   20,
+   90.7,
+   16,
+   13
+  ],
+  [
+   164.9,
+   20,
+   88.6,
+   16,
+   13
+  ],
+  [
+   253.5,
+   20,
+   7.9,
+   16,
+   13
+  ],
+  [
+   265.3,
+   20,
+   42.3,
+   16,
+   13
+  ],
+  [
+   307.6,
+   20,
+   190.1,
+   16,
+   13
+  ],
+  [
+   625.5,
+   20,
+   57,
+   16,
+   13
+  ],
+  [
+   693.5,
+   20,
+   32.5,
+   14,
+   11
+  ]
+ ],
+ "controles": [
+  [
+   20,
+   20,
+   16,
+   16
+  ],
+  [
+   594.5,
+   12,
+   143.5,
+   32
+  ],
+  [
+   603.5,
+   20,
+   16,
+   16
+  ]
+ ]
+}

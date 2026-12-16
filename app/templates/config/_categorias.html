@@ -1,0 +1,178 @@
+{#- Configuración · Categorías y palabras clave (CF4, CF5, SER-14). Lista compacta por tipo (Gastos · Ingresos) con
+    renglones que se despliegan: nombre, si está activa, cuántos movimientos la usan y sus palabras clave. Las del
+    programa (CATEGORIAS_DEL_SISTEMA de app/web/admin.py) se renombran pero no se desactivan. Cada cambio se confirma
+    con un aviso que dice qué se guardó; quitar una palabra trae «Deshacer». En cada palabra de un gasto, «Ver gastos
+    anteriores que coinciden» lleva a /movimientos/clasificar?regla=<id>. Al pie, «Probar una
+    descripción» (GET /api/reglas/probar). Componente categoriasConfig (js/configuracion.js). -#}
+{%- from "_componentes.html" import boton -%}
+{%- from "_iconos.html" import icono -%}
+
+<section class="hoja" x-data="categoriasConfig" aria-labelledby="t-categorias">
+  <div class="seccion seccion-plana">
+    <div class="seccion-cabeza">
+      <h2 id="t-categorias">Categorías</h2>
+      <span class="nota">Las palabras clave ponen la categoría sola al registrar o al importar.</span>
+      <div class="fin">{{ boton('Agregar categoría', 'secundario', ico='mas', atributos={'@click': 'nueva()'}) }}</div>
+    </div>
+
+    <div class="cfg-barra">
+      <div class="pestanas" role="tablist" aria-label="Tipo de categoría">
+        <template x-for="t in tipos" :key="t.clave">
+          <button class="pestana" type="button" role="tab" :id="'pestana-' + t.clave" aria-controls="cfg-lista-categorias"
+                  :aria-selected="tipo === t.clave ? 'true' : 'false'" :tabindex="tipo === t.clave ? '0' : '-1'"
+                  @click="elegirTipo(t.clave)" @keydown.right.prevent="moverTipo(1)" @keydown.left.prevent="moverTipo(-1)">
+            <span class="pestana-nombre" :data-t="t.texto"><span x-text="t.texto"></span></span>
+            <span class="cuenta" x-text="cuantas(t.clave)"></span>
+          </button>
+        </template>
+      </div>
+      <div class="cfg-buscar">
+        <span class="entrada-grupo">
+          {{ icono('buscar') }}
+          <input class="entrada entrada-s" type="search" x-model="q" placeholder="Buscar una categoría o una palabra"
+                 aria-label="Buscar una categoría o una palabra clave" autocomplete="off" spellcheck="false"
+                 @keydown.escape.stop="q = ''">
+        </span>
+      </div>
+    </div>
+
+    <ul class="cfg-lista" id="cfg-lista-categorias" role="tabpanel" :aria-labelledby="'pestana-' + tipo">
+      <template x-for="c in visibles()" :key="c.id">
+        <li class="cfg-cat" :class="{'es-abierta': abierta === c.id, 'es-apagada': !c.activa, 'fila-nueva': c.id === resaltada}">
+          <button class="cfg-cat-fila" type="button" :id="'cat-fila-' + c.id" :aria-expanded="abierta === c.id ? 'true' : 'false'"
+                  :aria-controls="'cat-' + c.id" @click="alternar(c)">
+            {{ icono('siguiente', 'ico-16 cfg-cat-flecha') }}
+            <span class="cfg-cat-nombre">
+              <span x-resaltado="[c.nombre, q]"></span>
+              <small x-show="c.sistema">del programa</small>
+            </span>
+            <span class="cfg-cat-palabras" x-text="resumenPalabras(c)"></span>
+            <span class="cfg-cat-usos" x-text="textoUsos(c)"></span>
+            <span class="cfg-cat-estado"><span class="estado" x-show="!c.activa">Desactivada</span></span>
+          </button>
+
+          <div class="cfg-cat-cuerpo" :id="'cat-' + c.id" role="region" :aria-labelledby="'cat-fila-' + c.id"
+               x-show="abierta === c.id" x-cloak>
+            <div class="cfg-cat-datos">
+              <div class="campo">
+                <label :for="'cat-nombre-' + c.id">Nombre</label>
+                <div class="cfg-fila-campo">
+                  <input class="entrada entrada-s" type="text" maxlength="100" autocomplete="off" :id="'cat-nombre-' + c.id"
+                         x-model="edicion.nombre" @keydown.enter.prevent="guardarNombre(c)" @keydown.escape.stop="edicion.nombre = c.nombre">
+                  <button class="btn btn-secundario btn-s" type="button" x-show="edicion.nombre.trim() !== c.nombre" x-cloak
+                          :disabled="enviando" @click="guardarNombre(c)">Guardar el nombre</button>
+                </div>
+              </div>
+              <div class="campo">
+                <label class="interruptor">
+                  <input type="checkbox" role="switch" :checked="!!c.activa" :disabled="c.sistema || enviando"
+                         @change="cambiarActiva(c, $event)" :aria-describedby="'cat-activa-nota-' + c.id">
+                  <span class="interruptor-pista" aria-hidden="true"></span>Activa
+                </label>
+                <p class="campo-ayuda" :id="'cat-activa-nota-' + c.id" x-text="notaActiva(c)"></p>
+              </div>
+            </div>
+
+            <div class="cfg-palabras">
+              <p class="rotulo" :id="'cat-palabras-' + c.id">Palabras clave</p>
+              <ul class="cfg-palabras-lista" :aria-labelledby="'cat-palabras-' + c.id" x-show="c.reglas.length">
+                <template x-for="r in c.reglas" :key="r.id">
+                  <li :class="r.id === resaltadaRegla && 'fila-nueva'">
+                    <span class="cfg-palabra" x-resaltado="[r.patron, q]"></span>
+                    <span class="cfg-palabra-acciones">
+                      <template x-if="c.tipo === 'egreso'">
+                        <a class="btn btn-texto btn-enlace btn-s" :href="'/movimientos/clasificar?regla=' + r.id">Ver gastos anteriores que coinciden</a>
+                      </template>
+                      <button class="btn btn-texto btn-icono btn-s" type="button" :disabled="enviando"
+                              :aria-label="'Quitar la palabra ' + r.patron" :title="'Quitar «' + r.patron + '»'" @click="quitarPalabra(c, r)">
+                        {{ icono('papelera') }}</button>
+                    </span>
+                  </li>
+                </template>
+              </ul>
+              <p class="nota" x-show="!c.reglas.length">Todavía no tiene palabras clave.</p>
+              <div class="cfg-agregar-palabra" x-show="c.activa">
+                <div class="cfg-fila-campo">
+                  <input class="entrada entrada-s" type="text" maxlength="60" autocomplete="off" spellcheck="false"
+                         :id="'cat-palabra-' + c.id" x-model="edicion.palabra" placeholder="Nueva palabra clave"
+                         :aria-label="'Nueva palabra clave para ' + c.nombre" :aria-describedby="'cat-palabra-ayuda-' + c.id"
+                         @input="edicion.error = ''" @keydown.enter.prevent="agregarPalabra(c)">
+                  <button class="btn btn-secundario btn-s" type="button" :disabled="enviando || !edicion.palabra.trim()"
+                          @click="agregarPalabra(c)">{{ icono('mas') }}Agregar</button>
+                </div>
+                <p class="campo-ayuda" :id="'cat-palabra-ayuda-' + c.id">Con * al final cubre las que empiezan así:
+                  transp* sirve para transporte y transportes.</p>
+                <p class="campo-error" x-show="edicion.error" x-cloak>{{ icono('error') }}<span x-text="edicion.error"></span></p>
+              </div>
+              <p class="nota" x-show="!c.activa">Actívela para agregarle palabras clave.</p>
+            </div>
+          </div>
+        </li>
+      </template>
+    </ul>
+
+    <template x-if="!visibles().length">
+      <div class="vacio">
+        {{ icono('buscar') }}
+        <h3 x-text="q ? 'Ninguna categoría coincide con «' + q + '»' : 'No hay categorías de este tipo'"></h3>
+        <p x-show="q">Revise lo escrito o búsquelo en la otra pestaña.</p>
+        <div class="vacio-acciones" x-show="q">{{ boton('Borrar la búsqueda', 'secundario', atributos={'@click': "q = ''"}) }}</div>
+      </div>
+    </template>
+  </div>
+
+  <div class="seccion cfg-probar">
+    <div class="seccion-cabeza">
+      <h3 id="t-probar">Probar una descripción</h3>
+      <span class="nota" x-text="tipo === 'egreso' ? 'A qué categoría iría un gasto con este texto' : 'A qué categoría iría un ingreso con este texto'"></span>
+    </div>
+    <form class="cfg-fila-campo cfg-probar-campo" @submit.prevent="probar()" novalidate aria-labelledby="t-probar">
+      <input class="entrada" type="text" maxlength="300" autocomplete="off" x-model="prueba.texto"
+             placeholder="Por ejemplo: pago recibo energía Cedenar" aria-label="Descripción para probar" @input="prueba.resultado = null">
+      {{ boton('Probar', 'secundario', tipo_boton='submit', atributos={':disabled': '!prueba.texto.trim() || prueba.cargando'}) }}
+    </form>
+    <p class="cfg-probar-resultado" role="status" x-show="prueba.resultado" x-cloak>
+      <template x-if="prueba.resultado && prueba.resultado.regla">
+        <span>Iría a <strong x-text="prueba.resultado.categoria"></strong> por la palabra
+          <strong x-text="'«' + prueba.resultado.regla.patron + '»'"></strong>.</span>
+      </template>
+      <template x-if="prueba.resultado && !prueba.resultado.regla">
+        <span>No coincide con ninguna palabra clave: iría a <strong x-text="prueba.resultado.categoria || 'sin categoría'"></strong>.</span>
+      </template>
+    </p>
+  </div>
+
+  {#- -------------------------------------------------------------------------------- categoría nueva #}
+  <div class="velo" hidden x-dialogo="dialogo" x-dialogo:cambios="!!nuevaCat.nombre.trim()" x-dialogo:foco="$refs.nombreNueva">
+    <div class="dialogo dialogo-angosto" aria-labelledby="dlg-cat-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="dlg-cat-titulo">Agregar una categoría</h2>
+        <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario">
+          <fieldset class="campo">
+            <legend class="campo-rotulo">Es una categoría de</legend>
+            <div class="segmentado">
+              <label class="segmento"><input type="radio" name="dlg-cat-tipo" value="egreso" x-model="nuevaCat.tipo"><span data-t="Gastos"><span>Gastos</span></span></label>
+              <label class="segmento"><input type="radio" name="dlg-cat-tipo" value="ingreso" x-model="nuevaCat.tipo"><span data-t="Ingresos"><span>Ingresos</span></span></label>
+            </div>
+          </fieldset>
+          <div class="campo">
+            <label for="dlg-cat-nombre">Nombre</label>
+            <input class="entrada" id="dlg-cat-nombre" type="text" maxlength="100" autocomplete="off" x-ref="nombreNueva"
+                   x-model="nuevaCat.nombre" @input="nuevaCat.error = ''" placeholder="Por ejemplo, Publicidad"
+                   :aria-invalid="nuevaCat.error ? 'true' : null" aria-describedby="dlg-cat-error">
+          </div>
+          <p class="campo-error" id="dlg-cat-error" role="alert" x-show="nuevaCat.error" x-cloak>{{ icono('error') }}<span x-text="nuevaCat.error"></span></p>
+          <p class="nota">Después de crearla, agréguele las palabras clave que la reconocen.</p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+        <button class="btn btn-primario" type="button" data-principal @click="crear()" :disabled="enviando">
+          <span class="giro" aria-hidden="true" x-show="enviando"></span>Agregar la categoría</button>
+      </div>
+    </div>
+  </div>
+</section>

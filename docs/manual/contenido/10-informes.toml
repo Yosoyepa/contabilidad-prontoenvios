@@ -1,0 +1,270 @@
+# Capítulo 10 (PLAN.md, 5). Informes del mes y del año, el calendario del mes en la caja, el cierre del mes y la
+# carpeta para el contador. Rótulos copiados de la pantalla final (Informes, /informes; vista Mes de la caja,
+# /caja/mes/…). Los apartados 10.2 a 10.4 del plan (año, comparar, pagos por persona y comprobantes) van como
+# subtítulos del primer tema, y 10.8 (la carpeta del mes) dentro del cierre.
+clave = "informes"
+parte = "administracion"
+titulo = "Informes, calendario y cierre del mes"
+orden = 10
+quien = "La administradora (el cajero, si tiene permiso)"
+resumen = """Saber cuánto entró, cuánto se gastó y cuánto queda, revisar cada día del mes y cerrar el mes para el \
+contador."""
+
+# --------------------------------------------------------------------------------------------------------------- 10.1
+[[tema]]
+id = "informe-del-mes"
+titulo = "Leer el informe del mes"
+para_que = """El informe dice, mes por mes, cuánto entró, cuánto se gastó, cuánto se le entregó a la propietaria y \
+cuánto queda en el negocio."""
+donde = "((Informes))"
+tipo = "referencia"
+
+# El estado del mes en curso frente a los mismos días del mes anterior (D1, D2, D9), traído a la vista.
+[[tema.figura]]
+id = "10-informe-mes"
+pantalla = "/informes"
+acciones = [
+  { esperar = ".seccion[aria-labelledby=t-estado] tbody tr" },
+  { desplazar = ".seccion[aria-labelledby=t-estado]" },
+  { pausa = 0.6 },
+]
+recorte = ".seccion[aria-labelledby=t-estado]"
+margen = [4, 8, 4, 8]
+ancho = 160
+leyenda = "El estado del mes en curso, frente a los mismos días del mes anterior."
+
+[[tema.bloque]]
+texto = """Arriba están las pestañas **Mes**, **Año**, **Comparar**, **Pagos por persona** y **Comprobantes**, y el mes \
+que se ve; las flechas, o [[Alt+←]] y [[Alt+→]], pasan al mes anterior o al siguiente. Debajo, las cifras del mes: \
+**Vendido**, **Guías**, **Vendido a crédito**, la cartera y la **Utilidad**, comparadas con el mes anterior."""
+
+[[tema.bloque]]
+figura = "10-informe-mes"
+
+[[tema.bloque]]
+tabla = { columnas = ["Renglón", "Qué es"], anchos = [32, 68], filas = [
+  ["Ventas de contado", "Lo vendido y pagado en el momento: en efectivo, por Nequi o por el banco."],
+  ["+ Pagos de créditos", "Lo que pagaron los clientes por créditos de cualquier mes."],
+  ["= Total recibido", "El dinero que entró."],
+  ["− Gastos del negocio", "Los gastos del mes. No incluyen las entregas a la propietaria."],
+  ["= Utilidad", "Lo que entró menos los gastos."],
+  ["− Entregas a la propietaria", "El dinero que se le entregó a la propietaria."],
+  ["= Queda en el negocio", "La utilidad menos las entregas."],
+  ["Vendido a crédito", "Lo que se fió en el mes, aparte: no es dinero hasta que el cliente paga."],
+] }
+
+[[tema.bloque]]
+texto = """El mes en curso se compara con los mismos días del mes anterior; un mes terminado, con el mes anterior \
+completo. Los renglones subrayados abren **Movimientos** con esos movimientos.
+
+Debajo siguen, en este orden: **Gastos por categoría** (sin las entregas; cada categoría abre sus gastos en \
+**Movimientos**), **Día por día**, **Ventas por categoría**, **Por cuenta**, la cartera y los **Gastos fijos** del \
+mes.
+
+La cartera es lo que deben los clientes: en el mes en curso, **Cartera a hoy**; en un mes terminado, lo que se debía \
+su último día (por ejemplo, «Cartera al 31 de octubre»). Va por saldo: descuenta los abonos hechos hasta ese día, y un \
+abono posterior no la cambia."""
+
+[[tema.bloque]]
+subtitulo = "El año y la comparación entre meses"
+
+[[tema.bloque]]
+texto = """**Año** muestra los doce meses, uno por renglón, con su gráfica; los meses sin datos salen con «—». Al hacer \
+clic en un mes se abre su informe.
+
+**Comparar** pone lado a lado este mes, el mes anterior, el mismo mes del año pasado y el promedio de los últimos seis \
+meses: lo vendido, lo recibido, los gastos, las entregas, la utilidad, las guías y más. Si el mes va en curso, todos se \
+cuentan hasta el mismo día. Debajo: **Por día de la semana**, **Por forma de pago** y **Acumulado del año**.
+
+Si de un mes solo están los créditos (falta el libro de ese mes), el informe lo avisa. En **Año** sus cifras salen \
+con «—», menos **Vendido a crédito**; en **Comparar** sale con «—» y no entra en el promedio."""
+
+[[tema.bloque]]
+subtitulo = "Pagos por persona y comprobantes"
+
+[[tema.bloque]]
+texto = """**Pagos por persona** dice cuánto se le pagó a cada persona o empresa en el mes o en el año. Sale de lo que \
+se escribió en **Pagado a** al registrar o al clasificar los gastos (sección @[clasificar-gastos]).
+
+**Comprobantes** muestra el consecutivo del mes de los comprobantes de gastos y entregas y, con **Recibos**, el de los \
+recibos: señala los números que faltan, los repetidos y los anulados."""
+
+# --------------------------------------------------------------------------------------------------------------- 10.2
+[[tema]]
+id = "imprimir-informe"
+titulo = "Imprimir el informe o llevarlo a Excel"
+para_que = """El informe del mes sale en papel para firmarlo, y las cifras se descargan en Excel; también sale la \
+relación de entregas a la propietaria."""
+donde = "((Informes))"
+
+[[tema.bloque]]
+pasos = [
+  "En **Informes**, pestaña **Mes**, elija el mes con las flechas o con la lista del mes y del año.",
+  "Arriba a la derecha, haga clic en **Imprimir** o presione [[Ctrl+P]] para sacar el informe en papel.",
+  "Para las cifras en Excel, haga clic en **Excel del mes**; en la pestaña **Año**, el botón dice **Excel del año**.",
+]
+
+[[tema.bloque]]
+texto = """El informe impreso lleva el estado del mes, el día por día, las categorías, las cuentas, la cartera (con su \
+**Saldo**) y las firmas. En el Excel del mes, la hoja «Cartera al cierre» trae el valor de cada guía y su saldo. En \
+**Más** están **Ver el informe antes de imprimir** y **Relación de entregas a la propietaria**: la lista de \
+las entregas de un período, con el total y el espacio para la firma de recibido.
+
+Lo que se descarga queda en la carpeta Descargas y la pantalla avisa «Archivo descargado»."""
+
+# --------------------------------------------------------------------------------------------------------------- 10.3
+[[tema]]
+id = "calendario-del-mes"
+# Título de un renglón: partido en dos, el marcador del PDF salía «diferencias decuadre» (pedido al Taller)
+titulo = "Revisar el calendario y los cuadres del mes"
+para_que = """El calendario del mes, con **Mes** en **Caja del día**, muestra cada día con su estado, lo vendido y la diferencia del \
+cuadre, y lo que falta por hacer."""
+donde = "((Caja del día)), **Mes**, arriba junto a la fecha"
+quien = "La administradora y el cajero"
+
+# El calendario del mes en curso (D2): un día cerrado con faltante y otro cerrado sin diferencia.
+[[tema.figura]]
+id = "10-mes"
+pantalla = "/caja/mes/{mes_actual}"
+acciones = [
+  { esperar = "button.cal-dia[data-fecha='{ayer}']" },
+  # Una marca no puede llevar llaves: el compositor compara el selector sin llenar con el de la captura, que va lleno, y
+  # no arma la figura (pedido al Taller). Los dos días reciben aquí un rótulo propio y las marcas lo usan.
+  { js = "document.querySelector(\"button.cal-dia[data-fecha='{ayer}']\").dataset.manual = 'ayer'; document.querySelector(\"button.cal-dia[data-fecha='{anteayer}']\").dataset.manual = 'anteayer';" },
+  { pausa = 0.6 },
+]
+recorte = ".mes-calendario"
+margen = [4, 8, 6, 8]
+# 150 mm (el mínimo para la letra es 145): a 170 la lista de abajo pasaba sola a otra página
+ancho = 150
+leyenda = "El calendario del mes en la caja, con el estado y lo vendido de cada día."
+
+# La diferencia del cuadre de ayer: alrededor del día entero no había lugar libre para el número
+[[tema.figura.marca]]
+en = "button.cal-dia[data-manual=ayer] .mes-dif"
+tipo = "zona"
+numero = 2
+
+# Sin recuadro: quedaba pegado al del día de la marca 2 y no dejaba lugar para su número
+[[tema.figura.marca]]
+en = "button.cal-dia[data-manual=anteayer]"
+tipo = "clic"
+numero = 3
+recuadro = false
+
+[[tema.bloque]]
+pasos = [
+  "En **Caja del día**, arriba junto a la fecha, haga clic en **Mes**.",
+  """Mire cada día: su estado («Cerrada», «Abierta», «Importada» o «Cambió»), lo vendido y, si el cuadre no dio, la \
+diferencia. Las marcas de abajo dicen si tiene soportes y cómo quedó frente al reporte de Certipostal.""",
+  "Para abrir la caja de un día, haga clic en él o presione la tecla [[Enter]].",
+]
+figura = "10-mes"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Arriba están las cifras del mes: **Vendido**, **A crédito**, **Pagos de créditos**, **Gastos** (sin las \
+entregas), **Entregas** y **Cuadre del mes**, que dice cuántas cajas tuvieron diferencia. Las flechas junto al título \
+pasan de mes.
+
+Al lado y debajo están **Por hacer en…** (las cajas sin cerrar o sin comparar), **Diferencias de cuadre** (cada caja \
+que no cuadró, con lo esperado, lo contado y quién la cerró), **Por cajero** y **Reporte de Certipostal**; la tecla \
+[[C]] compara el día elegido con el reporte."""
+
+[[tema.bloque]]
+subtitulo = "Un día que cambió después del cierre"
+
+[[tema.bloque]]
+texto = """Si después de cerrar una caja se registra, se corrige o se anula algo de ese día, o cambia su base, el día \
+dice «Cambió» (en la leyenda, «Cambió tras el cierre») y **Por hacer** pide revisarlo. Al abrir esa caja, arriba \
+dice «Este día se modificó después del cierre: al cerrar debía haber $ …; con los cambios, $ …». En **Cuadre de \
+efectivo** salen **Registrado después del cierre** y cómo quedó al cerrar: «Cuadró al cerrar», «Faltó al cerrar» o \
+«Sobró al cerrar».
+
+La administradora revisa el cambio y, si hace falta, hace clic en **Reabrir y cerrar de nuevo** para contar otra \
+vez (sección @[reabrir-caja])."""
+
+# --------------------------------------------------------------------------------------------------------------- 10.4
+[[tema]]
+id = "cerrar-el-mes"
+titulo = "Cerrar el mes"
+para_que = """Cerrar el mes guarda sus cifras: nadie registra, cambia ni anula movimientos de ese mes. Se hace con el \
+mes revisado, antes de entregarle la información al contador."""
+donde = "((Informes))"
+solo_administradora = true
+
+# La revisión del mes anterior, terminado y sin cerrar (D5), con una observación escrita.
+[[tema.figura]]
+id = "10-cerrar-mes"
+pantalla = "/informes?anio={mes_sin_cerrar_anio}&mes={mes_sin_cerrar_numero}"
+acciones = [
+  { esperar = "button >> Cerrar el mes" },
+  { clic = "button >> Cerrar el mes" },
+  { esperar = "#cierre-obs", segundos = 15 },
+  { escribir = "Revisado con el contador", en = "#cierre-obs" },
+  { pausa = 0.5 },
+]
+recorte = ".informe-cierre"
+velo_liso = true
+margen = [8, 8, 8, 8]
+# 125 mm: la figura y los cinco pasos caben debajo del título (con 165 mm no cabían); la letra queda en 6,6 pt
+ancho = 125
+leyenda = "La revisión antes de cerrar el mes, con una observación escrita."
+
+[[tema.figura.marca]]
+en = ".informe-cierre ul.pendientes"
+tipo = "zona"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#cierre-obs"
+tipo = "escribir"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".informe-cierre .dialogo-pie .btn-primario"
+tipo = "clic"
+numero = 5
+
+[[tema.bloque]]
+pasos = [
+  "En **Informes**, pestaña **Mes**, elija el mes que va a cerrar. Debe estar terminado.",
+  "Arriba a la derecha, haga clic en **Cerrar el mes**.",
+  """Lea la revisión: cajas sin cerrar, gastos sin clasificar, gastos altos sin soporte, saldos de Nequi y bancos y \
+cartera al último día. Lo pendiente trae un botón para ir a arreglarlo.""",
+  "Si quiere, escriba una observación en **Observaciones**, por ejemplo «Revisado con el contador».",
+  "Haga clic en **Cerrar el mes** o presione la tecla [[Enter]].",
+]
+figura = "10-cerrar-mes"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Nada de la revisión impide cerrar: usted decide. Con el mes cerrado, arriba de **Informes** queda una franja \
+que lo dice, por ejemplo «Octubre de 2026 está cerrado desde el 7 de diciembre», con **Guardar la carpeta del mes** y \
+**Reabrir el mes**. Las demás pantallas avisan lo mismo si alguien intenta cambiar algo de ese mes.
+
+Un crédito vendido en un mes cerrado se puede cobrar en un mes abierto: el pago queda con la fecha del día en que se \
+cobra."""
+
+[[tema.bloque]]
+atencion = """Con el mes cerrado nadie crea, cambia ni anula movimientos con fecha de ese mes, ni cierra o reabre sus \
+cajas, ni importa sobre él. Para corregir algo, haga clic en **Reabrir el mes** en la franja y escriba el motivo, que \
+queda en el historial; al terminar, ciérrelo otra vez."""
+
+[[tema.bloque]]
+texto = """Tampoco se anula ni se cambia un crédito o un pago de crédito de antes del mes cerrado si eso cambiaría lo \
+que se debía al cierre. El programa lo dice, por ejemplo: «Octubre de 2026 está cerrado y su cartera al cierre \
+cambiaría. Para anular este crédito, la administradora debe reabrir el mes en Informes»; en **Movimientos**, el \
+botón **Anular** queda apagado (sección @[historia-de-un-movimiento])."""
+
+[[tema.bloque]]
+subtitulo = "Guardar la carpeta del mes para el contador"
+
+[[tema.bloque]]
+texto = """**Guardar la carpeta del mes**, en la franja del mes cerrado o en **Más**, descarga un solo archivo \
+comprimido con el informe del mes, los movimientos en Excel, la cartera al último día y las fotos y los PDF de los \
+soportes del mes. Queda en la carpeta Descargas, listo para entregar o para guardar en una memoria USB. El aviso que \
+sale al cerrar el mes trae **Guardar la carpeta**.
+
+Si la guarda sin cerrar el mes, el programa pregunta antes: si alguien cambia algo de ese mes, la carpeta ya no \
+coincide con el programa."""

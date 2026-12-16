@@ -1,0 +1,243 @@
+{#- Ingreso. Variables: error (texto o None), usuario_escrito (lo que se escribió), y opcionales
+    sesion_vencida (bool), volver (ruta a la que se vuelve) y este_computador (bool: la petición viene del computador
+    donde está instalado el programa; sin el dato, se supone que sí). También sirven ?vencida=1 y ?volver=/ruta. -#}
+{%- extends "_suelta.html" -%}
+{%- set consulta = request.query_params if request is defined and request else {} -%}
+{%- set volver_a = volver if volver is defined and volver else consulta.get('volver', '') -%}
+{%- set vencida = (sesion_vencida is defined and sesion_vencida) or consulta.get('vencida') -%}
+{%- set escrito = usuario_escrito if usuario_escrito is defined and usuario_escrito else '' -%}
+{#- Restablecer con el código del archivo solo funciona en este computador (en una caja el servidor responde 403) -#}
+{%- set aqui = este_computador is not defined or este_computador -%}
+{#- Con un error del servidor se marca la contraseña (se borra y el foco vuelve a ella); si no se escribió el usuario,
+    el que falta es el usuario: se marca él y el foco va ahí (QA1-administradora-08, el mismo defecto del primer uso).
+    Antes de enviar, el navegador pide el usuario y la contraseña si faltan, debajo de cada campo. -#}
+{%- set error_usuario = error and not escrito -%}
+
+{% block titulo %}Entrar{% endblock %}
+
+{% block contenido %}
+<header class="ingreso-cabeza">
+  <h1>Entrar</h1>
+  <p class="nota">Escriba su usuario y su contraseña.</p>
+</header>
+
+{%- if error %}
+<div class="aviso aviso-error" role="alert" id="error-ingreso">{{ icono('error') }}<div class="aviso-cuerpo"><p>{{ error }}</p></div></div>
+{%- elif vencida %}
+<div class="aviso aviso-info" role="status">{{ icono('reloj') }}<div class="aviso-cuerpo"><p>Su sesión terminó. Vuelva a entrar.</p></div></div>
+{%- endif %}
+
+<form method="post" action="/login" id="form-ingreso" novalidate>
+  {%- if volver_a %}
+  <input type="hidden" name="volver" value="{{ volver_a }}">
+  {%- endif %}
+  <div class="campo">
+    <label for="usuario">Usuario</label>
+    <input class="entrada" id="usuario" name="usuario" type="text" value="{{ escrito }}" autocomplete="username"
+           autocapitalize="none" spellcheck="false"
+           {%- if error_usuario %} aria-describedby="error-ingreso" aria-invalid="true"{% endif %}
+           {%- if not escrito %} autofocus{% endif %}>
+    <p class="campo-error" id="usuario-error" hidden>{{ icono('error') }}<span></span></p>
+  </div>
+  <div class="campo">
+    <label for="clave">Contraseña</label>
+    <span class="entrada-grupo">
+      <input class="entrada" id="clave" name="clave" type="password" autocomplete="current-password"
+             aria-describedby="aviso-mayus{% if error and not error_usuario %} error-ingreso{% endif %}"
+             {%- if error and not error_usuario %} aria-invalid="true"{% endif %}{% if escrito %} autofocus{% endif %}>
+      <span class="sufijo"><button class="btn btn-texto btn-icono btn-s btn-ver-clave" type="button" data-ver="clave"
+        aria-label="Mostrar la contraseña" title="Mostrar la contraseña" aria-pressed="false">{{ icono('ojo') }}{{ icono('ojo-tachado') }}</button></span>
+    </span>
+    <p class="mayus" id="aviso-mayus" aria-live="polite"><span hidden>{{ icono('alerta') }}Las mayúsculas están activadas.</span></p>
+    <p class="campo-error" id="clave-error" hidden>{{ icono('error') }}<span></span></p>
+  </div>
+  <div class="ingreso-acciones"><button class="btn btn-primario btn-l btn-ancho" type="submit">Entrar</button></div>
+</form>
+
+<details class="ingreso-ayuda ingreso-olvido" id="olvido">
+  <summary>¿Olvidó su contraseña?</summary>
+  <div class="ingreso-olvido-cuerpo">
+    {%- if not aqui %}
+    <p>La administradora le pone una nueva en <strong>Configuración › Usuarios y permisos</strong>.</p>
+    <p>Si usted es la administradora, restablézcala en el computador principal, con «¿Olvidó su contraseña?» en la
+      pantalla para entrar.</p>
+    {%- else %}
+    <p>Otra persona con cuenta de administrador puede ponerle una nueva en <strong>Configuración</strong>, en <strong>Usuarios y permisos</strong>.</p>
+    <p>Si no hay otra, restablézcala desde este computador: escriba su usuario y el programa abrirá una carpeta con un
+      archivo que trae un código de 6 cifras.</p>
+
+    <form id="restablecer-1" novalidate>
+      <div class="campo">
+        <label for="r-usuario">Usuario</label>
+        <input class="entrada" id="r-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </div>
+      <div><button class="btn btn-secundario" type="submit">Restablecer desde este computador</button></div>
+    </form>
+
+    <form id="restablecer-2" novalidate hidden>
+      <p>Se abrió una carpeta en este computador. Abra el archivo que hay en ella y escriba aquí el código.</p>
+      <div class="campo">
+        <label for="r-codigo">Código de 6 cifras</label>
+        <input class="entrada num" id="r-codigo" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      </div>
+      <div class="formulario formulario-2">
+        <div class="campo">
+          <label for="r-nueva">Contraseña nueva</label>
+          <input class="entrada" id="r-nueva" type="password" autocomplete="new-password">
+        </div>
+        <div class="campo">
+          <label for="r-nueva2">Repítala</label>
+          <input class="entrada" id="r-nueva2" type="password" autocomplete="new-password">
+        </div>
+        <p class="campo-ayuda todo">Mínimo 8 caracteres si la cuenta es de administrador y 6 si es de cajero.</p>
+      </div>
+      <div class="ingreso-acciones">
+        <button class="btn btn-texto" type="button" id="r-otro">Pedir otro código</button>
+        <button class="btn btn-primario" type="submit">Guardar la contraseña nueva</button>
+      </div>
+    </form>
+
+    <p class="campo-error" id="r-error" role="alert" hidden></p>
+    <div class="aviso aviso-bien" id="r-listo" role="status" hidden>{{ icono('bien') }}<div class="aviso-cuerpo"><p>Listo. Ya puede entrar con la contraseña nueva.</p></div></div>
+    {%- endif %}
+  </div>
+</details>
+{% endblock %}
+
+{#- En una caja los datos no están en ese equipo: están en el computador principal (como dice Ayuda › Acerca) #}
+{% block pie %}
+{%- if aqui %}{{ super() }}
+{%- else %}<span>Versión {{ version }} · Los datos se guardan en el computador principal.</span>
+{%- if copia is defined and copia %}<span>Copia de seguridad: <time datetime="{{ copia.momento }}">{{ copia.texto }}</time></span>{% endif %}
+{%- endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var clave = document.getElementById('clave');
+  var usuario = document.getElementById('usuario');
+
+  /* Mostrar u ocultar lo escrito en un campo de contraseña */
+  document.querySelectorAll('[data-ver]').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      var campo = document.getElementById(boton.getAttribute('data-ver'));
+      var mostrar = campo.type === 'password';
+      campo.type = mostrar ? 'text' : 'password';
+      boton.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+      campo.focus();
+    });
+  });
+
+  /* Aviso de mayúsculas activadas */
+  var mayus = document.querySelector('#aviso-mayus > span');
+  function revisarMayus(e) { if (e.getModifierState) mayus.hidden = !e.getModifierState('CapsLock'); }
+  clave.addEventListener('keydown', revisarMayus);
+  clave.addEventListener('keyup', revisarMayus);
+  clave.addEventListener('blur', function () { mayus.hidden = true; });
+
+  {%- if error and not error_usuario %}
+  /* Después de un error el foco vuelve a la contraseña, lista para escribirla otra vez */
+  clave.value = '';
+  clave.focus();
+  {%- endif %}
+
+  /* Antes de enviar: el usuario y la contraseña, si faltan, se piden debajo de su campo (no se gasta un intento) */
+  var formIngreso = document.getElementById('form-ingreso');
+  function errorEnCampo(entrada, texto) {
+    var nota = document.getElementById(entrada.id + '-error');
+    nota.querySelector('span').textContent = texto || '';
+    nota.hidden = !texto;
+    var ids = (entrada.getAttribute('aria-describedby') || '').split(/\s+/)
+      .filter(function (x) { return x && x !== nota.id && x !== 'error-ingreso'; });
+    if (texto) ids.push(nota.id);
+    if (ids.length) entrada.setAttribute('aria-describedby', ids.join(' '));
+    else entrada.removeAttribute('aria-describedby');
+    if (texto) entrada.setAttribute('aria-invalid', 'true');
+    else entrada.removeAttribute('aria-invalid');
+  }
+  formIngreso.addEventListener('submit', function (e) {
+    var faltaUsuario = !usuario.value.trim(), faltaClave = !clave.value;
+    errorEnCampo(usuario, faltaUsuario ? 'Escriba su usuario.' : '');
+    errorEnCampo(clave, faltaClave ? 'Escriba su contraseña.' : '');
+    if (!faltaUsuario && !faltaClave) return;
+    e.preventDefault();
+    var arriba = document.getElementById('error-ingreso');
+    if (arriba) arriba.hidden = true;                 // el error anterior ya no vale
+    (faltaUsuario ? usuario : clave).focus();
+  });
+  [usuario, clave].forEach(function (entrada) {
+    entrada.addEventListener('input', function () {
+      if (entrada.hasAttribute('aria-invalid')) errorEnCampo(entrada, '');
+    });
+  });
+
+  {%- if aqui %}
+
+  /* Restablecer la contraseña desde este computador (en otro equipo no sale: lo dice el texto) */
+  var paso1 = document.getElementById('restablecer-1');
+  var paso2 = document.getElementById('restablecer-2');
+  var fallo = document.getElementById('r-error');
+  var listo = document.getElementById('r-listo');
+  var rUsuario = document.getElementById('r-usuario');
+
+  document.getElementById('olvido').addEventListener('toggle', function (e) {
+    if (e.target.open && !rUsuario.value) { rUsuario.value = usuario.value; rUsuario.focus(); }
+  });
+
+  function decir(texto) { fallo.textContent = texto; fallo.hidden = !texto; }
+
+  function enviar(url, datos, boton) {
+    boton.disabled = true;
+    return fetch(url, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(datos)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.ok) return j;
+        var m = typeof j.detail === 'string' ? j.detail : 'No se pudo hacer. Intente de nuevo.';
+        throw new Error(m);
+      });
+    }, function () {
+      throw new Error('El programa no respondió. Revise que siga abierto e intente de nuevo.');
+    }).finally(function () { boton.disabled = false; });
+  }
+
+  paso1.addEventListener('submit', function (e) {
+    e.preventDefault();
+    decir('');
+    var u = rUsuario.value.trim();
+    if (!u) { decir('Escriba su usuario.'); rUsuario.focus(); return; }
+    enviar('/api/sesion/restablecer/iniciar', { usuario: u }, paso1.querySelector('button'))
+      .then(function () { paso1.hidden = true; paso2.hidden = false; document.getElementById('r-codigo').focus(); })
+      .catch(function (err) { decir(err.message); rUsuario.focus(); });
+  });
+
+  document.getElementById('r-otro').addEventListener('click', function () {
+    decir(''); paso2.hidden = true; paso1.hidden = false; rUsuario.focus();
+  });
+
+  paso2.addEventListener('submit', function (e) {
+    e.preventDefault();
+    decir('');
+    var codigo = document.getElementById('r-codigo');
+    var nueva = document.getElementById('r-nueva');
+    var nueva2 = document.getElementById('r-nueva2');
+    if (!/^\d{6}$/.test(codigo.value.trim())) { decir('El código tiene 6 cifras. Cópielo del archivo de la carpeta.'); codigo.focus(); return; }
+    if (nueva.value !== nueva2.value) { decir('Las dos contraseñas no son iguales. Escríbalas de nuevo.'); nueva2.focus(); return; }
+    enviar('/api/sesion/restablecer/confirmar',
+           { usuario: rUsuario.value.trim(), codigo: codigo.value.trim(), nueva: nueva.value },
+           paso2.querySelector('button[type=submit]'))
+      .then(function () {
+        paso2.hidden = true; listo.hidden = false;
+        usuario.value = rUsuario.value.trim();
+        clave.value = ''; clave.focus();
+      })
+      .catch(function (err) { decir(err.message); codigo.focus(); });
+  });
+  {%- endif %}
+})();
+</script>
+{% endblock %}

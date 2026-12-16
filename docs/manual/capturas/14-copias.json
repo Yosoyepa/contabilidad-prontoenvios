@@ -1,0 +1,205 @@
+{
+ "id": "14-copias",
+ "pantalla": "/configuracion/copias",
+ "url_final": "/configuracion/copias",
+ "titulo_pagina": "Copias de seguridad · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:20",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 446,
+  "y": 96,
+  "w": 900,
+  "h": 225
+ },
+ "png": "14-copias.png",
+ "png_px": [
+  1800,
+  450
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "ul[aria-label='Cómo están las copias'] > li:nth-child(1)",
+   "en_plantilla": "ul[aria-label='Cómo están las copias'] > li:nth-child(1)",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 1,
+   "lado": "izquierda",
+   "caja": {
+    "x": 47,
+    "y": 65,
+    "w": 832,
+    "h": 43
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "ul[aria-label='Cómo están las copias'] > li:nth-child(2)",
+   "en_plantilla": "ul[aria-label='Cómo están las copias'] > li:nth-child(2)",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": "izquierda",
+   "caja": {
+    "x": 47,
+    "y": 108,
+    "w": 832,
+    "h": 48
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "ul[aria-label='Cómo están las copias'] > li:nth-child(3)",
+   "en_plantilla": "ul[aria-label='Cómo están las copias'] > li:nth-child(3)",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 3,
+   "lado": "izquierda",
+   "caja": {
+    "x": 47,
+    "y": 156,
+    "w": 836,
+    "h": 48
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "button >> Copiar ahora",
+   "en_plantilla": "button >> Copiar ahora",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 735.11,
+    "y": 17,
+    "w": 143.89,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   51,
+   19,
+   155,
+   20,
+   16
+  ],
+  [
+   778.1,
+   26,
+   85.9,
+   18,
+   14
+  ],
+  [
+   63,
+   66,
+   86.0,
+   18,
+   14
+  ],
+  [
+   149.0,
+   66,
+   94.5,
+   18,
+   14
+  ],
+  [
+   51,
+   86,
+   310.3,
+   15,
+   12
+  ],
+  [
+   63,
+   114,
+   254.6,
+   18,
+   14
+  ],
+  [
+   317.6,
+   114,
+   94.5,
+   18,
+   14
+  ],
+  [
+   51,
+   134,
+   247.8,
+   15,
+   12
+  ],
+  [
+   63,
+   162,
+   119.1,
+   18,
+   14
+  ],
+  [
+   182.1,
+   162,
+   70.5,
+   18,
+   14
+  ],
+  [
+   51,
+   182,
+   433.2,
+   15,
+   12
+  ],
+  [
+   807.3,
+   170.5,
+   71.7,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   735.1,
+   17,
+   143.9,
+   36
+  ],
+  [
+   750.1,
+   25,
+   20,
+   20
+  ]
+ ]
+}

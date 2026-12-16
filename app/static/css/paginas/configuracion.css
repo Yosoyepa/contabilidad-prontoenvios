@@ -1,0 +1,317 @@
+/* =====================================================================================================================
+   Configuración (app/templates/configuracion.html y config/_*.html; js/configuracion.js).
+   Diseño «Libro mayor», NOTAS.md: «Una hoja con índice a la izquierda… «Guardar cambios» al pie de cada sección». El
+   índice va sobre el lienzo, como el de la Ayuda; cada sección es una hoja con su pie. Solo variables de sistema.css:
+   nada de colores ni medidas sueltas fuera de la escala.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Página: índice agrupado a la izquierda (CF1) y la sección a la derecha. El cajero no tiene índice (config-sola).
+   --------------------------------------------------------------------------------------------------------------------- */
+.config { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: var(--e-6); align-items: start; }
+.config-sola { grid-template-columns: minmax(0, 1fr); }
+.config-nav { position: sticky; top: var(--e-4); display: flex; flex-direction: column; }
+.config-grupo {
+  padding: var(--e-5) var(--e-3) var(--e-2);
+  font-size: var(--t-12); line-height: var(--l-12);
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--tinta-2);
+}
+.config-grupo:first-child { padding-top: 0; }
+.config-nav ul { border-top: 1px solid var(--filete); }
+.config-nav a {
+  display: flex; align-items: center; min-height: var(--alto-m); padding: 0 var(--e-3);
+  border-bottom: 1px solid var(--filete-suave);
+  color: var(--tinta); text-decoration: none;
+}
+.config-nav a:hover { background: var(--hoja-calida); }
+.config-nav a:focus-visible { outline-offset: -2px; border-radius: 0; }
+/* La sección abierta: en negrita, sobre blanco y con el filete turquesa, como el índice de la Ayuda */
+.config-nav a[aria-current="page"] { font-weight: 700; background: var(--hoja); box-shadow: inset 3px 0 0 var(--activo); }
+
+.config-cuerpo { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
+.config-pila { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
+.config-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); align-items: start; }
+
+/* Títulos de tercer nivel dentro de una sección (columna lateral, «Probar una descripción») */
+.config .seccion-cabeza h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Piezas comunes de las secciones
+   --------------------------------------------------------------------------------------------------------------------- */
+/* Formulario a la izquierda y, a la derecha, la vista o los datos de apoyo */
+.cfg-columnas-vista { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.cfg-lado { display: flex; flex-direction: column; gap: var(--e-3); }
+.cfg-lado > .seccion-cabeza { padding-bottom: 0; }
+.cfg-parrafo { max-width: 72ch; padding-bottom: var(--e-4); }
+.cfg-fila-campo { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.cfg-fila-campo > .entrada, .cfg-fila-campo > .entrada-grupo { flex: 1; min-width: 0; }
+/* Del ancho de una columna de .formulario-2: alineado con el campo de arriba, y su rótulo con «opcional» (por ejemplo,
+   «Orden en las listas» en Cuentas) cabe en una línea */
+.cfg-campo-corto { max-width: calc((100% - var(--e-4)) / 2); }
+.cfg-campo-corto .campo-ayuda { width: max-content; max-width: 360px; }   /* la ayuda en una línea, más ancha que el campo */
+.cfg-formulario-clave { max-width: 400px; }
+.cfg-formulario-clave .campo-ayuda, .cfg-lado .nota { text-wrap: pretty; }   /* sin una palabra sola al final */
+/* Edge pone su propio ojo dentro de los campos de contraseña; aquí ya está «Mostrar la contraseña», que las muestra todas */
+.cfg-formulario-clave input::-ms-reveal, #dlg-usuario-clave::-ms-reveal { display: none; }
+.cfg-falta { color: var(--tinta-inactiva); font-weight: 400; }
+.cfg-enlace { color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; }
+.cfg-enlace:hover { color: var(--activo); }
+/* «Todo está guardado» / «Hay cambios sin guardar» / el error, a la izquierda del pie */
+.cfg-estado-guardado { display: flex; align-items: center; min-height: var(--alto-m); min-width: 0; }
+.cfg-estado-guardado .campo-error { align-items: center; }
+/* Pie de los formularios largos (Negocio, Avisos): siempre a la vista al bajar. El desplazamiento es el de .pagina, que
+   deja var(--e-6) de aire abajo; sin el bottom negativo el texto se asomaría por debajo del pie en esa franja. */
+.cfg-pie-fijo {
+  position: sticky; bottom: calc(-1 * var(--e-6)); z-index: 3;
+  background: var(--hoja);
+  border-radius: 0 0 var(--r-2) var(--r-2);
+}
+/* Con el pie fijo, el campo al que se llega con Tab (o con «Guardar» que lleva al error) no queda tapado por el pie */
+.pagina:has(.cfg-pie-fijo) { scroll-padding-bottom: calc(var(--alto-m) + 2 * var(--e-3) + var(--e-4)); }
+.cfg-tabla-zona { overflow-x: auto; }
+.cfg-tabla-zona:focus-visible { outline-offset: -2px; }
+/* Renglón de algo desactivado o pausado: se ve, pero en segundo plano */
+.tabla tbody tr.cfg-fila-apagada td { color: var(--tinta-2); }
+.tabla tbody tr.cfg-fila-apagada .din, .tabla tbody tr.cfg-fila-apagada .din i { color: var(--tinta-2); }
+/* Interruptor dentro de un campo (Activa, Activo, Pausado): el texto junto a la pista y del tamaño del cuerpo, como la
+   casilla (sistema.css .campo > label.casilla); sin esto el rótulo del campo lo manda al otro extremo */
+.campo > label.interruptor {
+  align-self: flex-start; align-items: center; justify-content: flex-start;
+  font-size: var(--t-14); line-height: var(--l-14); color: var(--tinta);
+}
+.campo > label.interruptor:has(input:disabled) { color: var(--tinta-inactiva); }
+/* Datos de solo lectura dentro de un diálogo */
+.cfg-datos-dialogo { margin-top: var(--e-1); }
+.cfg-datos-dialogo small { padding-left: var(--e-1); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Datos del negocio: vista del membrete, como sale arriba de cada documento impreso (sección 28 de sistema.css)
+   --------------------------------------------------------------------------------------------------------------------- */
+.cfg-vista { background: var(--hoja-calida); border-top-right-radius: var(--r-2); }
+.cfg-vista > .nota { padding-top: var(--e-3); }
+.cfg-membrete {
+  display: flex; flex-direction: column; gap: var(--e-4);
+  padding: var(--e-5) var(--e-5) var(--e-4);
+  border: 1px solid var(--filete); border-radius: var(--r-1);
+  background: var(--blanco);
+}
+/* Logo y título arriba; los datos del negocio debajo, a todo el ancho (en la hoja angosta de la vista no se parten) */
+.cfg-membrete-cabeza {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "logo titulo" "negocio negocio";
+  column-gap: var(--e-4); row-gap: var(--e-2);
+  padding-bottom: var(--e-3); border-bottom: 2px solid var(--tinta);
+}
+.cfg-membrete-emisor { display: contents; }
+.cfg-membrete-logo { grid-area: logo; display: block; width: 120px; height: auto; margin: -4px 0 0 -3px; }
+.cfg-membrete-negocio { grid-area: negocio; display: flex; flex-direction: column; min-width: 0; }
+.cfg-membrete-negocio strong { font-size: var(--t-13); line-height: var(--l-13); font-weight: 700; overflow-wrap: anywhere; }
+.cfg-membrete-negocio span { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); overflow-wrap: anywhere; }
+.cfg-membrete-titulo { grid-area: titulo; display: flex; flex-direction: column; gap: 2px; padding-top: var(--e-1); text-align: right; }
+.cfg-membrete-titulo strong { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; white-space: nowrap; }
+.cfg-membrete-titulo span { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); white-space: nowrap; }
+.cfg-membrete-cuerpo { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-1) 0 var(--e-2); }
+.cfg-membrete-cuerpo .hueso:nth-child(2) { width: 84%; }
+.cfg-membrete-cuerpo .hueso:nth-child(3) { width: 62%; }
+.cfg-membrete-pie {
+  display: flex; flex-direction: column; gap: 2px;
+  padding-top: var(--e-2); border-top: 1px solid var(--filete);
+  font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2);
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Avisos y plazos: un renglón por ajuste, lo que es y para qué sirve a la izquierda y el control a la derecha
+   --------------------------------------------------------------------------------------------------------------------- */
+.ajustes { border-top: 1px solid var(--filete-suave); }
+.ajuste {
+  display: grid; grid-template-columns: minmax(0, 1fr) 264px; column-gap: var(--e-8); align-items: start;
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--filete-suave);
+}
+.ajuste:last-child { border-bottom: 0; padding-bottom: 0; }
+.ajuste-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: var(--e-2); }
+.ajuste-texto label { font-weight: 700; }
+.ajuste-texto .campo-ayuda { font-size: var(--t-13); line-height: var(--l-13); max-width: 68ch; }
+.ajuste-control { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); min-width: 0; }
+.ajuste-control .campo-dinero { width: 184px; }
+.ajuste-control .interruptor { min-height: var(--alto-m); }
+.ajuste-error .ajuste-texto label { color: var(--error); }
+.cfg-con-unidad { display: inline-flex; align-items: center; gap: var(--e-2); }
+.cfg-con-unidad > .entrada { width: 88px; text-align: right; }
+.cfg-unidad { color: var(--tinta-2); font-size: var(--t-13); }
+.cfg-fecha { display: inline-flex; align-items: center; gap: var(--e-1); }
+.cfg-fecha > .entrada { width: 164px; }
+
+/* Recordatorio de pago: el texto a la izquierda y cómo queda a la derecha */
+.cfg-recordatorio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-6); align-items: start; }
+.cfg-recordatorio textarea.entrada { min-height: 116px; line-height: var(--l-14); }
+.cfg-marcas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); padding: var(--e-1) 0; }
+.cfg-marcas .nota { margin-right: var(--e-1); }
+.cfg-vista-mensaje {
+  display: flex; flex-direction: column; gap: var(--e-2);
+  padding: var(--e-3) var(--e-4);
+  border-left: 3px solid var(--activo-filete);
+  background: var(--hoja-calida);
+}
+.cfg-mensaje { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cfg-vista-acciones { display: flex; margin: 0 0 calc(-1 * var(--e-1)) calc(-1 * var(--e-2)); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Categorías: pestañas Gastos · Ingresos con el buscador en la misma línea, y la lista que se despliega
+   --------------------------------------------------------------------------------------------------------------------- */
+.cfg-barra {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e-4);
+  padding: 0 var(--hoja-sangria);
+  border-bottom: 1px solid var(--filete-fuerte);
+}
+.cfg-barra .pestanas { border-bottom: 0; }
+.cfg-buscar { width: 320px; max-width: 45%; }
+.cfg-buscar .entrada-grupo > .ico { width: 16px; height: 16px; left: 8px; }
+.cfg-buscar .entrada-grupo > .ico + .entrada { padding-left: 30px; }
+
+.cfg-lista { display: block; }
+.cfg-cat { border-bottom: 1px solid var(--filete-suave); }
+.cfg-cat-fila {
+  display: grid; grid-template-columns: 16px minmax(0, 15fr) minmax(0, 22fr) 128px 104px;
+  column-gap: var(--e-3); align-items: center;
+  width: 100%; min-height: 44px; padding: 6px var(--hoja-sangria);
+  border: 0; background: none; color: var(--tinta);
+  font: 400 var(--t-14)/var(--l-14) var(--fuente); text-align: left;
+}
+.cfg-cat-fila:hover { background: var(--hoja-calida); }
+.cfg-cat-fila:focus-visible { outline-offset: -2px; border-radius: 0; }
+.cfg-cat-flecha { color: var(--tinta-2); transition: transform .12s; }
+.cfg-cat.es-abierta .cfg-cat-flecha { transform: rotate(90deg); color: var(--tinta); }
+.cfg-cat-nombre { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.cfg-cat-nombre small { display: block; font-size: var(--t-12); line-height: var(--l-12); font-weight: 400; color: var(--tinta-2); }
+.cfg-cat-palabras { min-width: 0; font-size: var(--t-13); color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfg-cat-usos { font-size: var(--t-13); color: var(--tinta-2); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cfg-cat-estado { display: flex; justify-content: flex-end; }
+.cfg-cat.es-apagada .cfg-cat-nombre { color: var(--tinta-2); }
+.cfg-cat.es-abierta { background: var(--hoja-calida); }
+.cfg-cat.es-abierta > .cfg-cat-fila:hover { background: none; }
+.cfg-cat.fila-nueva { background: var(--activo-suave); box-shadow: inset 3px 0 0 var(--activo); }
+.cfg-cat-cuerpo {
+  display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: var(--e-8); align-items: start;
+  padding: var(--e-1) var(--hoja-sangria) var(--e-5) calc(var(--hoja-sangria) + 16px + var(--e-3));
+}
+.cfg-cat-datos { display: flex; flex-direction: column; gap: var(--e-4); }
+.cfg-palabras { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
+.cfg-palabras-lista { border-top: 1px solid var(--filete); }
+.cfg-palabras-lista li {
+  display: flex; align-items: center; gap: var(--e-3);
+  min-height: 36px; border-bottom: 1px solid var(--filete-suave);
+}
+.cfg-palabras-lista li.fila-nueva { background: var(--activo-suave); box-shadow: inset 3px 0 0 var(--activo); padding-left: var(--e-2); }
+.cfg-palabra { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cfg-palabra-acciones { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.cfg-palabra-acciones .btn-icono { color: var(--tinta-2); }
+/* «Ver gastos anteriores que coinciden» se repite en cada palabra: discreto, y turquesa en el renglón que se señala */
+.cfg-palabra-acciones .btn-enlace { color: var(--tinta-2); }
+.cfg-palabras-lista li:hover .btn-enlace, .cfg-palabra-acciones .btn-enlace:focus-visible { color: var(--activo); }
+.cfg-palabra-acciones .btn-icono:hover { color: var(--error); }
+.cfg-agregar-palabra { display: flex; flex-direction: column; gap: var(--e-1); max-width: 440px; padding-top: var(--e-1); }
+
+.cfg-probar .seccion-cabeza { padding-bottom: var(--e-2); }
+.cfg-probar-campo { max-width: 640px; }
+.cfg-probar-resultado { padding-top: var(--e-3); }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Usuarios y permisos: «Lo que puede ver el cajero», cuatro casillas con lo que abre cada una
+   --------------------------------------------------------------------------------------------------------------------- */
+.cfg-permisos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-8); max-width: 1040px; }
+.cfg-permiso {
+  display: flex; align-items: flex-start; gap: var(--e-3);
+  padding: var(--e-3) 0;
+  border-top: 1px solid var(--filete-suave);
+  cursor: pointer;
+}
+.cfg-permiso .casilla { padding-top: 2px; }
+.cfg-permiso:has(input:disabled) { cursor: progress; }
+.cfg-permiso-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cfg-permiso-texto strong { font-weight: 700; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Gastos fijos (F10)
+   --------------------------------------------------------------------------------------------------------------------- */
+.cfg-aviso-sugerencias .aviso-acciones { margin: 0; }
+.cfg-franja { padding: 0 var(--hoja-sangria) var(--e-4); }
+.cfg-franja-alerta dd { color: var(--alerta); }
+.cfg-franja-alerta dd.franja-nota { color: var(--tinta-2); }
+.tabla .cfg-col-dia { width: 72px; }
+.cfg-tabla-fijos td:nth-child(2) { min-width: 176px; }     /* el nombre y su detalle no se parten palabra por palabra */
+.cfg-cargando tbody, .cfg-franja.cfg-cargando { opacity: .5; transition: opacity .2s; }
+/* Al pasar de mes, si tarda: el giro junto al nombre del mes (lo de abajo queda tenue hasta que llega) */
+.cfg-cargando-mes { display: inline-flex; align-items: center; gap: 6px; }
+.celda-2 small.cfg-distinto { color: var(--alerta); }
+.cfg-acciones-fila { display: inline-flex; align-items: center; gap: 2px; }
+.cfg-enlace-cuerpo { display: flex; flex-direction: column; gap: var(--e-3); }
+.cfg-enlace-buscar { max-width: 440px; }
+.cfg-enlace-cuerpo .tabla th:first-child, .cfg-enlace-cuerpo .tabla td:first-child { padding-left: var(--e-2); }
+.cfg-enlace-cuerpo .tabla th:last-child, .cfg-enlace-cuerpo .tabla td:last-child { padding-right: var(--e-2); }
+.cfg-enlazado { display: inline-flex; align-items: center; gap: var(--e-2); }
+.cfg-sug-cuerpo { padding-left: 0; padding-right: 0; }
+.cfg-sug-cuerpo > .campo-error { padding: var(--e-3) var(--hoja-sangria) 0; }
+.cfg-tabla-sug tbody tr { cursor: pointer; }
+.cfg-tabla-sug label { cursor: pointer; }
+.cfg-tabla-sug td:last-child small { white-space: nowrap; }   /* «$ 98.990 · hace tiempo» en una línea */
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Escáner, pistola y conteo
+   --------------------------------------------------------------------------------------------------------------------- */
+.cfg-carpeta { display: flex; flex-direction: column; gap: var(--e-3); }
+.cfg-sugeridas { display: flex; flex-direction: column; gap: var(--e-1); }
+.cfg-sugeridas ul { display: flex; flex-direction: column; align-items: flex-start; }
+.cfg-sugeridas .btn { max-width: 100%; justify-content: flex-start; }
+.cfg-sugeridas .btn span { overflow: hidden; text-overflow: ellipsis; }
+.cfg-acciones-linea { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.cfg-revision { min-width: 0; }
+.cfg-linea-info {
+  display: flex; align-items: flex-start; gap: var(--e-2);
+  margin-top: var(--e-4); padding-top: var(--e-3);
+  border-top: 1px solid var(--filete-suave);
+  font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2);
+}
+.cfg-linea-info .ico { width: 16px; height: 16px; flex: none; position: relative; top: 1px; color: var(--activo); }
+.cfg-direcciones { display: flex; flex-direction: column; gap: var(--e-1); }
+.cfg-direcciones li {
+  padding: var(--e-1) var(--e-3);
+  border-left: 3px solid var(--activo);
+  font-size: var(--t-16); line-height: var(--l-16); font-variant-numeric: tabular-nums;
+}
+.cfg-pistola { letter-spacing: .02em; }
+.cfg-resultado:not(:empty) { padding-top: var(--e-3); }
+.cfg-resultado .aviso > .ico { position: relative; top: 1px; }
+.cfg-lectura { margin-top: var(--e-3); }
+.cfg-denominaciones { display: flex; flex-wrap: wrap; gap: var(--e-4) var(--e-10); }
+.cfg-denominaciones fieldset { display: flex; flex-direction: column; gap: var(--e-2); min-width: 112px; }
+.cfg-denominaciones legend { padding-bottom: var(--e-2); }
+.cfg-denominaciones .casilla { font-variant-numeric: tabular-nums; }
+.cfg-otra { padding-top: var(--e-5); max-width: 300px; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Ventana angosta: el índice pasa arriba, en tres columnas, y las vistas de apoyo bajan
+   --------------------------------------------------------------------------------------------------------------------- */
+@media (max-width: 1279.98px) {
+  .cfg-columnas-vista, .cfg-recordatorio { grid-template-columns: minmax(0, 1fr); }
+  .cfg-columnas-vista > * + * { border-left: 0; border-top: 1px solid var(--filete); }
+  .cfg-vista { border-top-right-radius: 0; }
+  .config-par { grid-template-columns: minmax(0, 1fr); }
+  .cfg-cat-fila { grid-template-columns: 16px minmax(0, 1fr) 112px 96px; }
+  .cfg-cat-palabras { display: none; }
+}
+@media (max-width: 1099.98px) {
+  .config { grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
+  .config-nav { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: column;
+                grid-template-rows: auto auto; column-gap: var(--e-4); }
+  .config-grupo, .config-grupo:first-child { padding: 0 var(--e-3) var(--e-2); }
+  .ajuste { grid-template-columns: minmax(0, 1fr); row-gap: var(--e-2); }
+  .cfg-cat-cuerpo { grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
+  .cfg-permisos { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  .config-nav, .cfg-pie-fijo { display: none !important; }
+  .config { display: block; }
+}

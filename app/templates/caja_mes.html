@@ -1,0 +1,295 @@
+{#- ======================================================================================================
+    Caja · mes (F07): la vista Mes de la caja.
+    - La barra de la página es la de la caja del día: flechas, el mes, «Día | Mes» y la ayuda; a la derecha,
+      «Ir a este mes». Está en base.html, fuera del x-data de la página: sigue al mes con el evento mes-pedido y
+      pide otro con ir-mes (componente cajaMesBarra).
+    - Cuadrícula de lunes a sábado (el domingo solo si algún domingo del mes tuvo movimiento). Cada día: número,
+      estado en palabras (Cerrada, Abierta, Importada; «Cambió» si se cerró y después cambió, como «Cambió tras el
+      cierre» de la caja del día; nada sin movimientos), lo vendido, la diferencia del cuadre con su signo y marcas de
+      soportes del día y de la comparación con el reporte de Certipostal.
+      Clic o Enter abre la caja de ese día; flechas entre días; Re Pág y Av Pág entre meses; C compara el día.
+    - Totales del mes, lo que falta por hacer en el mes, las diferencias de cuadre con el acumulado y por cajero.
+    - La comparación con el reporte es el parcial _caja_reporte.html (abrirComparacionReporte(fecha)).
+    Datos de la ruta (app/web/calendario.py): mes_inicial 'AAAA-MM', mes_nombre, dia_inicial y comparar_inicial
+    ('AAAA-MM-DD' o None). Comportamiento: static/js/caja_mes.js. Estilos: static/css/paginas/caja_mes.css.
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, encabezado_seccion, segmentado, cargando, fallo -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block titulo %}Caja del día · {{ mes_nombre }}{% endblock %}
+
+{% block estilos %}
+<link rel="stylesheet" href="{{ estatico('css/paginas/caja_mes.css') }}">
+<link rel="stylesheet" href="{{ estatico('css/paginas/caja_reporte.css') }}">
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ estatico('js/caja_reporte.js') }}"></script>
+<script src="{{ estatico('js/caja_mes.js') }}"></script>
+{% endblock %}
+
+{#- Mes cerrado: la banda la llena la página cuando llega el mes (cambia de mes sin recargar) -#}
+{% block banda %}
+<div class="banda banda-cerrado" role="status" x-data="{ cerrado: null }" x-show="cerrado" x-cloak
+     @mes-cargado.window="cerrado = $event.detail.mes_cerrado">
+  <div class="banda-interior">{{ icono('candado') }}<p x-text="cerrado ? cerrado.mensaje : ''"></p></div>
+</div>
+{% endblock %}
+
+{#- La barra: el título es el mes que se pidió (cambia apenas se pide, antes de que llegue) -#}
+{% block encabezado %}<span id="t-mes" x-data @mes-pedido.window="$el.textContent = $event.detail.nombre">{{ mes_nombre }}</span>{% endblock %}
+
+{% block encabezado_nota %}
+<span class="btn-pareja mes-flechas" x-data="cajaMesBarra" data-mes="{{ mes_inicial }}"
+      @mes-pedido.window="clave = $event.detail.clave">
+  <button class="btn btn-secundario btn-icono" type="button" aria-label="Mes anterior" :disabled="!anterior"
+          :aria-label="'Mes anterior: ' + nombreDe(anterior)" :title="'Mes anterior: ' + nombreDe(anterior)"
+          @click="ir(anterior)">{{ icono('anterior') }}</button>
+  <button class="btn btn-secundario btn-icono" type="button" aria-label="Mes siguiente" :disabled="!siguiente"
+          :aria-label="siguiente ? 'Mes siguiente: ' + nombreDe(siguiente) : 'Mes siguiente: todavía no llega'"
+          :title="siguiente ? 'Mes siguiente: ' + nombreDe(siguiente) : 'El mes siguiente todavía no llega'"
+          @click="ir(siguiente)">{{ icono('siguiente') }}</button>
+</span>
+{#- Día | Mes: el cambio llega a la página como evento -#}
+<div class="vista-caja" x-data @pageshow.window="if ($event.persisted) $el.querySelector('input[value=mes]').checked = true">
+  {{ segmentado('vista', 'Vista de la caja', [('dia', 'Día'), ('mes', 'Mes')], 'mes', tam='s',
+                atributos={'@change': "$dispatch('cambiar-vista', { vista: $event.target.value })"}) }}
+</div>
+{% endblock %}
+
+{% block acciones %}
+<span class="mes-acciones" x-data="cajaMesBarra" data-mes="{{ mes_inicial }}" @mes-pedido.window="clave = $event.detail.clave">
+  {{ boton('Ir a este mes', 'fantasma', ico='calendario', atributos={'x-show': '!esMesActual', 'x-cloak': '', '@click': 'ir(mesDeHoy)'}) }}
+</span>
+{% endblock %}
+
+{% block contenido %}
+<div class="mes" x-data="cajaMes" data-mes="{{ mes_inicial }}" data-dia="{{ dia_inicial or '' }}"
+     data-comparar="{{ comparar_inicial or '' }}"
+     @ir-mes.window="irMes($event.detail.mes)" @cambiar-vista.window="cambiarVista($event.detail.vista)"
+     @reporte-aplicado.window="recargar()" @movimiento-guardado.window="recargar()"
+     @soportes-cambiados.window="recargar()" @sesion-renovada.window="recargar()">
+
+  {#- ============================================================================ Hoja 1: el mes -#}
+  <section class="hoja mes-hoja" aria-labelledby="t-mes" :aria-busy="carga.cargando ? 'true' : 'false'">
+    <template x-if="carga.lento && !datos">{{ cargando('Cargando el mes…') }}</template>
+    <template x-if="carga.error">
+      {{ fallo('No se pudo cargar el mes', atributos={'@click': 'cargar()'}) }}
+    </template>
+
+    <div class="seccion mes-cabeza" x-show="hayMes()" x-cloak>
+      <dl class="franja mes-franja" aria-label="Totales del mes">
+        <div>
+          <dt>Vendido</dt>
+          <dd x-pesos="t('vendido')"></dd>
+          <dd class="franja-nota" x-text="notaVendido()"></dd>
+        </div>
+        <div>
+          <dt>A crédito</dt>
+          <dd x-pesos="t('creditos')"></dd>
+          <dd class="franja-nota">de lo vendido</dd>
+        </div>
+        <template x-if="t('pagos_credito') !== null">
+          <div><dt>Pagos de créditos</dt><dd x-pesos="t('pagos_credito')"></dd><dd class="franja-nota">lo que pagaron los clientes</dd></div>
+        </template>
+        <template x-if="t('gastos') !== null">
+          <div><dt>Gastos</dt><dd x-pesos="t('gastos')"></dd><dd class="franja-nota">sin las entregas</dd></div>
+        </template>
+        <template x-if="t('entregas') !== null">
+          <div><dt>Entregas</dt><dd x-pesos="t('entregas')"></dd><dd class="franja-nota">a la propietaria</dd></div>
+        </template>
+        <div class="franja-final">
+          <dt>Cuadre del mes</dt>
+          <dd><span class="mes-cifra-dif" :class="claseDif(t('diferencia_neta'), true)"><span x-show="t('cuadres') && t('diferencia_neta') > 0">+&nbsp;</span><span x-pesos="t('cuadres') ? t('diferencia_neta') : null"></span></span></dd>
+          <dd class="franja-nota" x-text="notaCuadre()"></dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="columnas mes-columnas" x-show="hayMes()" x-cloak :class="carga.lento ? 'es-lento' : ''">
+      {#- --------------------------------------------------------------------- Calendario -#}
+      <div class="seccion mes-calendario">
+        <table class="calendario-mes mes-tabla" :class="datos && datos.con_domingo ? 'con-domingo' : ''"
+               aria-labelledby="t-mes" x-ref="tabla" @keydown="tecla($event)">
+          <thead>
+            <tr>
+              <template x-for="c in columnas()" :key="c.corto"><th scope="col" :abbr="c.largo" x-text="c.corto"></th></template>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="(semana, i) in semanas()" :key="clave + '-' + i">
+              <tr>
+                <template x-for="(d, j) in semana" :key="clave + '-' + i + '-' + j">
+                  <td>
+                    <template x-if="!d"><span class="cal-dia es-fuera" aria-hidden="true"></span></template>
+                    <template x-if="d">
+                      <button class="cal-dia mes-dia" type="button" :class="claseDia(d)" :data-fecha="d.fecha"
+                              :tabindex="d.fecha === foco ? 0 : -1" :disabled="d.es_futuro"
+                              :aria-current="d.es_hoy ? 'date' : null" :aria-label="descripcion(d)" :title="descripcion(d, true)"
+                              @click="abrirDia(d)" @focus="foco = d.fecha">
+                        <span class="cal-num">
+                          <b x-text="d.dia"></b>
+                          <span class="mes-estado" :class="'mes-estado-' + claseEstado(d)" x-show="d.estado" x-text="textoEstado(d)"></span>
+                        </span>
+                        <span class="cal-total mes-vendido" x-show="d.estado && d.vendido" x-pesos="d.vendido"></span>
+                        <span class="mes-linea">
+                          <span class="mes-marcas" aria-hidden="true">
+                            <span class="mes-marca mes-marca-soportes" x-show="d.n_soportes">{{ icono('clip', 'ico-16') }}<small x-show="d.n_soportes > 1" x-text="d.n_soportes"></small></span>
+                            <span class="mes-marca mes-marca-coincide" x-show="d.comparacion === 'coincide'">{{ icono('comprobado', 'ico-16') }}</span>
+                            <span class="mes-marca mes-marca-diferencias" x-show="d.comparacion === 'diferencias'">{{ icono('documento', 'ico-16') }}<small x-text="d.diferencias_reporte"></small></span>
+                            <span class="mes-marca mes-marca-sin" x-show="pideComparar(d)">{{ icono('documento', 'ico-16') }}</span>
+                          </span>
+                          <span class="mes-dif" :class="claseDif(d.diferencia)" x-show="textoDif(d)" x-text="textoDif(d)"></span>
+                        </span>
+                      </button>
+                    </template>
+                  </td>
+                </template>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+
+        <div class="calendario-pie mes-pie">
+          <div class="calendario-leyenda" aria-label="Qué dice cada día">
+            <span><span class="punto punto-bien"></span>Cerrada</span>
+            <span><span class="punto punto-alerta"></span>Abierta, sin cerrar</span>
+            <span x-show="hayCambios()"><span class="punto punto-alerta"></span>Cambió tras el cierre</span>
+            <span><span class="punto"></span>Importada de Excel</span>
+            <span class="mes-leyenda-marca">{{ icono('clip', 'ico-16') }}Soportes</span>
+          </div>
+          <p class="mes-teclas"><span class="tecla">Enter</span>abre la caja<span class="tecla">C</span>compara con el reporte</p>
+          <div class="calendario-leyenda mes-leyenda-reporte" aria-label="Comparación con el reporte de Certipostal" x-show="hayMarcasDeReporte()">
+            <span>Reporte de Certipostal:</span>
+            <span class="mes-leyenda-marca mes-marca-coincide">{{ icono('comprobado', 'ico-16') }}<span>coincide</span></span>
+            <span class="mes-leyenda-marca mes-marca-diferencias">{{ icono('documento', 'ico-16') }}<span>con diferencias</span></span>
+            <span class="mes-leyenda-marca mes-marca-sin">{{ icono('documento', 'ico-16') }}<span>cerrada y sin comparar</span></span>
+          </div>
+        </div>
+      </div>
+
+      {#- --------------------------------------------------------------- Por hacer en el mes -#}
+      <div class="seccion mes-por-hacer" aria-labelledby="t-por-hacer">
+        <div class="seccion-cabeza">
+          <h2 id="t-por-hacer" x-text="'Por hacer en ' + nombreCorto()">Por hacer en el mes</h2>
+          <span class="nota" x-show="porHacer().length" x-text="plural(porHacer().length, 'pendiente', 'pendientes')"></span>
+        </div>
+        <ul class="pendientes" x-show="porHacer().length">
+          <template x-for="p in porHacer()" :key="p.clave">
+            <li class="pendiente">
+              <span class="punto" :class="p.punto" aria-hidden="true"></span>
+              <div><p class="pendiente-titulo" x-text="p.titulo"></p><p class="pendiente-nota" x-text="p.nota"></p></div>
+              <button class="btn btn-secundario btn-s" type="button" x-text="p.boton" @click="p.accion()"
+                      :aria-label="p.boton + ': ' + p.titulo"></button>
+            </li>
+          </template>
+        </ul>
+        <template x-if="datos && !porHacer().length">
+          <div class="mes-al-dia">
+            {{ icono('bien') }}
+            <p class="mes-al-dia-titulo" x-text="alDia().titulo"></p>
+            <p class="nota" x-text="alDia().nota"></p>
+          </div>
+        </template>
+      </div>
+    </div>
+  </section>
+
+  {#- =============================================================== Hoja 2: diferencias de cuadre -#}
+  <section class="hoja mes-hoja-cuadres" aria-labelledby="t-diferencias" x-show="hayMes() && datos.ve_otros_dias" x-cloak>
+    <div class="columnas mes-columnas-cuadres" :class="hayLado() ? '' : 'sin-lado'">
+      <div class="seccion seccion-plana mes-diferencias">
+        <div class="seccion-cabeza">
+          <h2 id="t-diferencias">Diferencias de cuadre</h2>
+          <span class="nota" x-text="notaDiferencias()"></span>
+        </div>
+        <template x-if="cargaDif.lento && !dif">{{ cargando('Cargando los cuadres…') }}</template>
+        <template x-if="cargaDif.error">
+          {{ fallo('No se pudieron cargar los cuadres', atributos={'@click': 'cargarDiferencias()'}, error='$data.cargaDif && $data.cargaDif.error') }}
+        </template>
+        <template x-if="dif && !dif.filas.length && !cargaDif.error">
+          <div class="vacio mes-sin-diferencias">
+            {#- el visto bueno solo si hubo cuadres y todos cuadraron; sin cuadres no hay nada que aprobar; si alguna caja
+                cambió después del cierre, la marca de atención (QA1-cajero-04) -#}
+            <template x-if="dif.totales.cuadres && !t('cambiadas')">{{ icono('bien', 'mes-ico-bien') }}</template>
+            <template x-if="dif.totales.cuadres && t('cambiadas')">{{ icono('alerta', 'mes-ico-alerta') }}</template>
+            <template x-if="!dif.totales.cuadres">{{ icono('caja') }}</template>
+            <h3 x-text="vacioDiferencias().titulo"></h3>
+            <p x-text="vacioDiferencias().nota"></p>
+          </div>
+        </template>
+        <div class="desplaza mes-diferencias-tabla" tabindex="0" role="region" aria-label="Diferencias de cuadre del mes"
+             x-show="dif && dif.filas.length && !cargaDif.error">
+          <table class="tabla tabla-compacta tabla-fija">
+            <thead>
+              <tr>
+                <th scope="col" class="mes-col-dia">Día</th>
+                <th scope="col" class="cifra mes-col-cifra">Esperado</th>
+                <th scope="col" class="cifra mes-col-cifra">Contado</th>
+                <th scope="col" class="cifra mes-col-dif">Diferencia</th>
+                <th scope="col" class="cifra mes-col-dif">Acumulado</th>
+                <th scope="col">Cerró</th>
+              </tr>
+            </thead>
+            {#- Un <tbody> por cuadre: el renglón de cifras y, si la tiene, la observación a todo lo ancho debajo
+                (en una columna «Nota» de 90 px se cortaba en «FALTA…» y «Cerró» en «Prueba Ad…») -#}
+            <template x-for="f in (dif ? dif.filas : [])" :key="f.fecha">
+              <tbody class="mes-cuadre">
+                <tr>
+                  <td class="mes-dia-tabla"><a :href="urlDia(f.fecha)" x-text="fechaTabla(f.fecha)"></a></td>
+                  <td class="cifra" x-pesos="f.esperado"></td>
+                  <td class="cifra" x-pesos="f.contado"></td>
+                  <td class="cifra"><span class="mes-cifra-dif" :class="claseDif(f.diferencia)"><span x-show="f.diferencia > 0">+&nbsp;</span><span x-pesos="f.diferencia"></span></span></td>
+                  <td class="cifra"><span class="mes-cifra-dif" :class="f.acumulado ? '' : 'es-cero'"><span x-show="f.acumulado > 0">+&nbsp;</span><span x-pesos="f.acumulado"></span></span></td>
+                  <td class="corta" :class="f.importado ? 'gris' : ''" :title="f.importado ? (f.observaciones || 'Importado de Excel') : f.cerrado_por" x-text="f.importado ? 'Excel' : f.cerrado_por"></td>
+                </tr>
+                <template x-if="observacionTabla(f)">
+                  <tr class="mes-fila-nota">
+                    <td colspan="6"><span class="oculto-visual">Observación del cuadre: </span><span class="mes-nota-texto" :title="observacionTabla(f)" x-text="observacionTabla(f)"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </template>
+            <tfoot>
+              <tr>
+                <td colspan="3"><div class="mes-pie-tabla"><span>Total</span><span class="nota" x-text="notaFaltoSobro()"></span></div></td>
+                <td class="cifra"><span class="mes-cifra-dif" :class="claseDif(dif ? dif.totales.neto : 0, true)"><span x-show="dif && dif.totales.neto > 0">+&nbsp;</span><span x-pesos="dif ? dif.totales.neto : null"></span></span></td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="seccion mes-lado" x-show="hayLado()">
+        <template x-if="dif && dif.por_cajero.length">
+          <div class="mes-bloque">
+            {{ encabezado_seccion('Por cajero', nivel=3) }}
+            <ul class="lista-cifras">
+              <template x-for="p in dif.por_cajero" :key="(p.importado ? 'x' : p.usuario_id) + p.nombre">
+                <li>
+                  <div><span x-text="p.nombre" :class="p.importado ? 'gris' : ''"></span>
+                    <small x-text="notaCajero(p)"></small></div>
+                  <span class="mes-cifra-dif" :class="claseDif(p.neto, true)"><span x-show="p.neto > 0">+&nbsp;</span><span x-pesos="p.neto"></span></span>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </template>
+        <div class="mes-bloque" x-show="hayResumenReporte()">
+          {{ encabezado_seccion('Reporte de Certipostal', nivel=3) }}
+          <dl class="cifras cifras-rayadas">
+            <div><dt>Cajas comparadas</dt><dd x-text="numero(t('comparadas') || 0)"></dd></div>
+            <div class="sangria"><dt>Coinciden</dt><dd x-text="numero(t('coinciden') || 0)"></dd></div>
+            <div class="sangria"><dt>Con diferencias</dt><dd x-text="numero(t('con_diferencias_reporte') || 0)"></dd></div>
+            <div><dt>Sin comparar <small>días con guías</small></dt><dd x-text="numero(t('sin_comparar') || 0)"></dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% include "_caja_reporte.html" %}
+{% endblock %}

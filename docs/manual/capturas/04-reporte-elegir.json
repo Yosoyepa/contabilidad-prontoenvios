@@ -1,0 +1,144 @@
+{
+ "id": "04-reporte-elegir",
+ "pantalla": "/caja/{dia_sin_cerrar}",
+ "url_final": "/caja/2026-12-05",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:43:08",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 243,
+  "y": 227,
+  "w": 880,
+  "h": 243
+ },
+ "png": "04-reporte-elegir.png",
+ "png_px": [
+  1760,
+  486
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".dialogo-reporte button >> Elegir el archivo",
+   "en_plantilla": ".dialogo-reporte button >> Elegir el archivo",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 681.97,
+    "y": 102.5,
+    "w": 157.03,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    779.33,
+    128.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   20,
+   12.5,
+   298.2,
+   20,
+   16
+  ],
+  [
+   20,
+   35.5,
+   284.0,
+   16,
+   13
+  ],
+  [
+   742.7,
+   23.5,
+   79.3,
+   16,
+   13
+  ],
+  [
+   77,
+   101.5,
+   415.4,
+   18,
+   14
+  ],
+  [
+   77,
+   123.5,
+   517.3,
+   16,
+   13
+  ],
+  [
+   723.0,
+   111.5,
+   101.0,
+   18,
+   14
+  ],
+  [
+   803.8,
+   203.5,
+   41.2,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   834,
+   13.5,
+   36,
+   36
+  ],
+  [
+   842,
+   21.5,
+   20,
+   20
+  ],
+  [
+   41,
+   100.5,
+   24,
+   24
+  ],
+  [
+   682.0,
+   102.5,
+   157.0,
+   36
+  ],
+  [
+   695.0,
+   110.5,
+   20,
+   20
+  ],
+  [
+   788.8,
+   194.5,
+   71.2,
+   36
+  ]
+ ]
+}

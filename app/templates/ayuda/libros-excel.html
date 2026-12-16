@@ -1,0 +1,33 @@
+{#- Ayuda · Traer los libros de Excel (solo la administradora). Texto del tema (bloque «tema»).
+    Los pasos siguen la pantalla Importar Excel (importar.html): elegir, ver qué es cada archivo, importar varios o
+    revisar uno, las opciones del libro que cambió y «Lo que sigue». «Importaciones hechas» va aparte, después de los
+    pasos (una tarea se dice en tres a seis pasos). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Si la historia del negocio está en los libros de Excel, el programa la trae para que los informes tengan los meses
+  anteriores. Los libros no se cambian: el programa solo los lee.</p>
+<ol>
+  <li>Entre a {{ ir('/importar', 'Importar Excel') }} y suelte los libros en el cuadro punteado, o haga clic en
+    «Elegir archivos…» o en «Elegir carpeta…»; con «Con sus subcarpetas» marcada, busca también adentro. Mientras la
+    lista está vacía, «Buscar en» busca de una vez en Descargas, Documentos o Escritorio.</li>
+  <li>Cada archivo dice qué es («Control de caja diaria», «Ingresos y egresos del mes» o «Reporte de Certipostal»),
+    cuándo se guardó y si está «Ya importado» o «Por importar». Si uno dice «No se reconoce» o «No se puede leer», al
+    lado dice por qué. Un .xls viejo se abre en Excel y se guarda como .xlsx.</li>
+  <li>Haga clic en «Importar 3 archivos» (el número es el de los marcados): se importan uno tras otro, con el avance a
+    la vista, y «Detener» para al terminar el que va. Para ver uno antes, haga clic en «Revisar» en su fila.</li>
+  <li>Al revisar, cada hoja sale con su fecha, lo recibido, lo vendido a crédito y los gastos; si hay avisos, se abre en
+    «Con avisos». Para cambiar una fecha, haga clic en ella; la casilla de cada hoja dice si se trae. El botón de abajo
+    dice cuántos días se importan.</li>
+  <li>Un día que cambió en el libro después de importarlo no se toca solo: márquelo al revisar, o elija en «Opciones de
+    importación» «Reemplazar los días que cambiaron».</li>
+  <li>Al final, «Lo que sigue» lleva a revisar los movimientos importados, a fijar los saldos iniciales y a depurar la
+    cartera.</li>
+</ol>
+<p>En «Importaciones hechas» queda cada archivo con lo que trajo; si algo no quedó bien, haga clic en «Deshacer» en esa
+  importación.</p>
+<p class="nota">Nada se duplica: un día que ya se importó no se trae otra vez. Los días de un mes cerrado no se
+  importan, ni los de antes que cambiarían la cartera al cierre de ese mes: salen con «Cambia un mes cerrado».
+  Una importación que al deshacerse cambiaría un mes cerrado no se deshace mientras ese mes siga cerrado. Los
+  reportes de Certipostal completan el catálogo de guías; no registran ventas.</p>
+{%- endblock -%}

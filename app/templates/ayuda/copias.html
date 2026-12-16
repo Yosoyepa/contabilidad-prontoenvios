@@ -1,0 +1,24 @@
+{#- Ayuda · Copias de seguridad y cómo recuperar (solo la administradora). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Una copia de seguridad guarda toda la contabilidad tal como está en ese momento. Sirve para recuperar los datos si
+  algo sale mal o si el computador se daña.</p>
+<ol>
+  <li>Con «Copiar sola» encendida, el programa saca una copia al abrirse y al cerrar la caja. Para una copia en el
+    momento, haga clic en «Copiar ahora» en {{ ir('/configuracion/copias', 'Copias de seguridad') }}.</li>
+  <li>Guarde también una copia fuera del computador: en «Segunda copia», haga clic en «Elegir dónde guardarla…» y
+    elija una memoria USB, un disco externo o una carpeta de OneDrive o Google Drive. Desde ahí se guarda sola cada vez
+    que la memoria está conectada.</li>
+  <li>Para recuperar una copia, búsquela por la fecha en «Copias en este computador» y haga clic en «Recuperar…». Si
+    está en una memoria o la descargó antes, haga clic en «Elegir el archivo…» en «Recuperar desde un archivo». El
+    programa muestra lo que se perdería y pide su contraseña.</li>
+  <li>Antes de recuperar, el programa guarda cómo están los datos ahora. Si no era la copia que buscaba, haga clic en
+    «Deshacer la recuperación» en la media hora siguiente. Las demás personas tendrán que volver a entrar.</li>
+  <li>En un computador nuevo, la primera pantalla del programa tiene «Ya tengo una copia de seguridad»: elija ahí el
+    archivo de la memoria (contabilidad_….db) o el .zip de «Descargar todo». Sale solo mientras el programa no tiene
+    movimientos; si ya los tiene, recupere la copia aquí, con «Elegir el archivo…».</li>
+</ol>
+<p class="nota">Las copias se van depurando solas: quedan todas las de los últimos dos días, una por día hasta 14 días,
+  una por semana hasta seis meses y una por mes después.</p>
+{%- endblock -%}

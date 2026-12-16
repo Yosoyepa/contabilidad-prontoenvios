@@ -1,0 +1,456 @@
+/* =====================================================================================================================
+   Caja del día (pantalla /caja y /caja/<fecha>, hoja impresa /imprimir/caja/<fecha> y comprobante de egreso).
+   Primero, la sección 25 de diseno/libro/sistema.css, tal cual (docs/INTERFAZ.md §1); después, lo propio.
+   ===================================================================================================================== */
+
+/* 25. Pantalla: Caja del día ----------------------------------------------- */
+.dia-nav { display: flex; align-items: center; gap: var(--e-3); min-width: 0; }
+.dia-nav h1 { margin-right: -4px; }
+
+/* La hoja del día: libro de ventas a la izquierda, columna de sumas a la derecha y
+   una franja de totales común al pie. La página no se desplaza: cada lista, por dentro */
+.caja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--margen-ancho);
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.caja-libro { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; }
+.caja-margen { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--filete); }
+.caja-pie { grid-column: 1; grid-row: 2; border-top: 1px solid var(--filete-fuerte); padding: 8px var(--hoja-sangria) 9px; }
+.caja-pie-margen { grid-column: 2; grid-row: 2; border-top: 1px solid var(--filete-fuerte); border-left: 1px solid var(--filete); padding: 8px var(--hoja-sangria) 9px; }
+
+/* Franja de registro: el próximo renglón del libro */
+.registro {
+  flex: none;
+  padding: 12px var(--hoja-sangria) 0;
+  background: var(--hoja-calida);
+  border-bottom: 1px solid var(--filete);
+  border-radius: var(--r-2) 0 0 0;
+}
+.registro-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 148px 96px auto;
+  gap: var(--e-3);
+  align-items: end;
+}
+.registro .entrada-guia { font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.registro .entrada-guia::placeholder { font-weight: 400; letter-spacing: 0; font-size: var(--t-16); }
+.registro .campo-accion > .campo-rotulo { justify-content: flex-end; align-items: center; }
+.registro-campos .btn-l { min-width: 140px; }
+.registro-pago { display: flex; align-items: center; gap: var(--e-2); margin-top: 10px; }
+.registro-pago .fin { margin-left: auto; margin-right: -10px; }
+/* Línea de estado de la guía: alto fijo, para que nada salte al leer */
+.registro-estado {
+  display: flex; align-items: center; gap: var(--e-2);
+  height: 36px;
+  font-size: var(--t-13); line-height: var(--l-13);
+  color: var(--tinta-2);
+  white-space: nowrap; overflow: hidden;
+}
+.registro-estado .ico { width: 16px; height: 16px; }
+.registro-estado strong { color: var(--tinta); font-weight: 700; }
+.registro-estado .din { color: var(--tinta); }
+.registro-estado .btn { margin-left: auto; margin-right: -10px; }
+.registro-estado.es-bien .ico { color: var(--bien); }
+.registro-estado.es-error { color: var(--error); }
+.registro-estado.es-error .ico { color: var(--error); }
+
+/* Libro de ventas */
+.libro { flex: 1; }
+.libro .tabla { table-layout: fixed; }
+.libro .c-num { width: 52px; }       /* incluye la sangría de la hoja */
+.libro th.c-num, .libro td.c-num { padding-right: 0; text-align: right; }
+.libro td.c-num { font-size: var(--t-13); color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.libro .c-hora { width: 92px; }      /* la hora más ancha («12:28 p. m.») queda a ras del rótulo */
+.libro .c-guia { width: 140px; }
+.libro .c-pago { width: 128px; }
+.libro .c-valor { width: 112px; }
+.libro td.c-hora { font-size: var(--t-13); color: var(--tinta-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.libro th.c-hora { text-align: right; }
+.libro td.c-guia { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.libro td.c-pago { color: var(--tinta-2); white-space: nowrap; }
+.libro td.c-pago.es-credito { color: var(--tinta); }
+.libro .detalle { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.libro .detalle-texto { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.libro .detalle-2 { color: var(--tinta-2); display: none; }
+.libro .soporte { display: inline-flex; align-items: center; gap: 2px; color: var(--tinta-2); font-size: var(--t-12); font-variant-numeric: tabular-nums; }
+.libro .soporte .ico { width: 16px; height: 16px; }
+.libro .recibo { color: var(--tinta-2); }
+
+/* Columna de sumas: gastos y entregas arriba (con desplazamiento propio), cuadre abajo */
+.margen-seccion { padding: 12px var(--hoja-sangria) var(--e-3); }
+.margen-seccion + .margen-seccion { border-top: 1px solid var(--filete); }
+.margen-cabeza { display: flex; align-items: center; gap: var(--e-2); min-height: 28px; margin-bottom: 6px; }
+.margen-cabeza h2 { flex: 1; font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.margen-cabeza .btn { margin-right: -10px; }
+.salidas { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
+.salidas > .desplaza { flex: 1; padding: 12px var(--hoja-sangria) var(--e-2); }
+.salidas-grupo + .salidas-grupo { margin-top: var(--e-4); }
+.salida {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; gap: var(--e-3);
+  align-items: center; min-height: 30px;
+  border-bottom: 1px solid var(--filete-suave);
+}
+.salidas-grupo .margen-cabeza + .salida { border-top: 1px solid var(--filete-fuerte); }
+.salida > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.salida .cta { font-size: var(--t-13); color: var(--tinta-2); white-space: nowrap; }
+.salida .din { text-align: right; }
+.salida-total { border-bottom: 0; border-top: 1px solid var(--filete-fuerte); margin-top: -1px; font-weight: 700; }
+.salida-total .cta { font-weight: 400; }
+.salida-vacia { min-height: 30px; display: flex; align-items: center; color: var(--tinta-2); font-size: var(--t-13); border-top: 1px solid var(--filete-fuerte); }
+
+.cuadre { flex: none; padding-bottom: 8px; }
+.cuadre .margen-cabeza { margin-bottom: 2px; }
+.cuadre .cifras > div { min-height: 28px; padding: 3px 0; align-items: center; }
+.cuadre .campo-dinero { display: inline-block; vertical-align: middle; width: 116px; margin-right: -9px; } /* la cifra cae en la vertical de las demás */
+.cuadre dt label { cursor: text; }
+
+/* Pie de la columna de sumas: lo que debe haber en la caja */
+.debe-haber { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e-3); }
+.debe-haber-rotulo span { display: block; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.debe-haber-rotulo strong { display: block; font-size: var(--t-14); line-height: 20px; font-weight: 700; }
+.debe-haber .din { font-size: var(--t-16); line-height: 20px; }
+
+@media (min-width: 1600px) {
+  :root { --pagina-margen: 32px; --margen-ancho: 400px; }
+  .buscador { width: 440px; }
+  .libro .detalle-2 { display: inline; }
+  .libro .c-guia { width: 168px; }
+  .libro .c-pago { width: 168px; }
+  .libro .c-valor { width: 136px; }
+  .registro-campos { grid-template-columns: minmax(0, 1fr) 176px 120px auto; }
+}
+
+/* =====================================================================================================================
+   Lo propio de la pantalla, además de la sección 25 del diseño (solo variables de sistema.css)
+   ===================================================================================================================== */
+
+/* La raíz de la página no dibuja nada: la hoja es la de la sección 25 y los diálogos quedan fuera de ella.
+   La comparación con el reporte (área Caja · mes) solo trae diálogos: no ocupa lugar en la página fija. */
+.caja-pantalla { display: contents; }
+.caja-anexo { position: absolute; width: 0; height: 0; }
+
+/* Encabezado: día anterior y siguiente antes del título (base.html pone el título primero), calendario, estado y
+   Día | Mes. El «?» de la ayuda queda al final del grupo. */
+.encabezado-titulo .caja-pasos { order: -1; flex: none; }
+.encabezado-titulo h1 { flex: none; }
+.encabezado-titulo .caja-calendario { flex: none; margin-left: -4px; }   /* como .dia-nav h1 { margin-right: -4px } */
+.encabezado-titulo .caja-estado { flex: 0 1 auto; min-width: 0; }
+.caja-estado > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.encabezado-titulo .caja-vista { flex: none; }
+.encabezado-acciones .contador:empty { display: none; }
+.encabezado .caja-corto { display: none; }
+/* Los botones dicen su rótulo completo (R2-10). Con menos de 1760 px no caben todos junto al título (un día cerrado,
+   con «Reabrir la caja» y el estado «Cambió tras el cierre», pedía 1382 px de los 1272 que hay a 1600): «Soportes»,
+   «Imprimir» y «Reabrir la caja» pasan al menú «Más» (.caja-angosto), con su contador y su tecla */
+.encabezado-acciones .caja-angosto { display: none; }
+.encabezado-acciones .menu-opcion .fin:empty { display: none; }
+
+/* Mientras llega otro día, lo que se ve es del día anterior: se apaga un poco */
+.caja.es-cargando .caja-libro .libro, .caja.es-cargando .caja-margen, .caja.es-cargando .caja-pie,
+.caja.es-cargando .caja-pie-margen { opacity: .55; transition: opacity .12s ease-out; }
+
+/* Registro: el formulario va en un fieldset sin marco (se desactiva entero con la caja cerrada) */
+.registro fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.registro .entrada-guia[aria-invalid="true"], .registro .entrada[aria-invalid="true"] { border-color: var(--error); }
+.registro .pagos.es-error .pago[aria-checked="true"] { border-color: var(--error); }
+.registro-pago .fin .ico { transition: transform .12s ease-out; }
+.registro-pago .fin[aria-expanded="true"] .ico { transform: rotate(180deg); }
+
+/* Más datos y el cliente del crédito: un renglón de campos bajo las formas de pago */
+.registro-mas {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--e-3); align-items: start;
+  margin-top: 10px;
+}
+.registro-mas .campo-ayuda { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* El cliente del crédito, solo en el renglón, ocupa dos columnas: el nombre se lee entero mientras se escribe
+   (QA1-cajero-14). Con «Más datos» vuelve a la suya, junto a los demás campos */
+.registro-mas .campo-cliente { grid-column: span 2; }
+.registro-mas.con-datos .campo-cliente { grid-column: auto; }
+/* Lo que debe el cliente (F04) se lee completo: sigue a la derecha, bajo los campos vecinos, que no tienen ayuda */
+.registro-mas .es-deuda { color: var(--alerta); overflow: visible; text-overflow: clip; position: relative; z-index: 1; }
+
+/* Línea de estado: los estados que el diseño no dibujó, con el mismo alto fijo */
+.registro-estado .linea-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.registro-estado .linea-acciones { display: flex; align-items: center; flex: none; margin-left: auto; margin-right: -10px; }
+.registro-estado .linea-acciones .btn { margin: 0; }
+.registro-estado.es-alerta { color: var(--tinta); }
+.registro-estado.es-alerta .ico { color: var(--alerta); }
+.registro-estado.es-error strong, .registro-estado.es-error .din { color: var(--error); }
+.registro-estado .giro { flex: none; margin: 0 1px; }
+/* El crédito sin pagar leído con la pistola no es un error: se cobra con Enter (QA1-cajero-12) */
+.registro-estado.es-pago { color: var(--tinta); }
+.registro-estado.es-pago .ico { color: var(--activo); }
+
+/* Filtro del día (Ctrl+F): un renglón encima del libro; filtra las ventas y los gastos a la vez */
+.caja-filtro {
+  flex: none;
+  display: flex; align-items: center; gap: var(--e-3);
+  padding: 6px var(--hoja-sangria);
+  border-bottom: 1px solid var(--filete);
+}
+.caja-filtro .entrada-grupo { flex: 1; max-width: 440px; }
+.caja-filtro .nota { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); white-space: nowrap; }
+.caja-filtro .btn { margin-left: auto; margin-right: -10px; }
+
+/* Libro: las acciones de la fila aparecen encima del final del detalle, sin quitarle ancho. Tapan el texto con el
+   fondo liso de la fila (sin degradado: PRINCIPIOS-DISENO §1) */
+.libro { scroll-padding-top: 36px; }
+/* Solo las celdas del cuerpo: el título «Detalle» queda fijo como los demás (.tabla-fija thead th; QA1-cajero-09) */
+.libro td.c-detalle { position: relative; }
+.libro .fila-acciones {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center;
+  padding-left: var(--e-1);
+  background: var(--hoja-calida);
+}
+.libro tr.fila-nueva .fila-acciones, .libro tr.es-elegida .fila-acciones { background: var(--activo-suave); }
+.libro tbody tr { cursor: pointer; }
+.libro tbody tr:focus { outline: 2px solid var(--activo); outline-offset: -2px; }
+.libro .punto { margin-right: 6px; }
+.libro .vacio, .libro .cargando, .libro .fallo { position: sticky; left: 0; }
+.libro-sin-resultados { padding: var(--e-4) var(--hoja-sangria); color: var(--tinta-2); font-size: var(--t-13); }
+
+/* Gastos y entregas: cada renglón abre el gasto (botón con forma de renglón) */
+.salidas-grupo button.salida {
+  width: 100%; padding: 0; margin: 0;
+  border: 0; border-bottom: 1px solid var(--filete-suave); border-radius: 0;
+  background: none; color: var(--tinta);
+  font: inherit; text-align: left;
+  cursor: pointer;
+}
+.salidas-grupo .margen-cabeza + template + button.salida { border-top: 1px solid var(--filete-fuerte); }
+.salidas-grupo button.salida:hover, .salidas-grupo button.salida.es-elegida { background: var(--hoja-calida); }
+.salidas-grupo button.salida.fila-nueva { background: var(--activo-suave); }
+.salidas-grupo button.salida:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; }
+.salidas-grupo .salida.es-anulada > span { color: var(--tinta-inactiva); text-decoration: line-through; }
+.salidas-grupo .salida.es-anulada .din i { color: inherit; }
+.salida .din { white-space: nowrap; }
+/* El gasto o la entrega con su recibo adjunto lleva el clip antes de la cuenta, como las ventas del libro */
+.salida .cta { display: inline-flex; align-items: center; gap: 2px; }
+.salida .soporte { display: inline-flex; color: var(--tinta-2); }
+.salida .soporte .ico { width: 14px; height: 14px; }
+/* El concepto baja a un segundo renglón en vez de cortarse (QA1-cajero-15); del tercero en adelante, «…» */
+.salida > span:first-child {
+  white-space: normal; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  padding: 3px 0;
+}
+/* Los títulos de los grupos quedan fijos al desplazar y, si algo no se ve, «Hay más abajo» lo dice debajo de la
+   lista; un clic lleva al final (QA1-cajero-06) */
+.salidas-grupo .margen-cabeza { position: sticky; top: 0; z-index: 1; margin-bottom: 0; padding-bottom: 6px; background: var(--hoja); }
+/* Fijo, el título queda a 12 px del borde (el relleno del bloque): esa franja también tapa lo que pasa por debajo; y
+   lleva consigo la raya fuerte de su primer renglón, que así no se pierde al desplazar (en reposo caen una sobre otra) */
+.salidas-grupo .margen-cabeza { box-shadow: 0 -12px 0 var(--hoja), 0 1px 0 var(--filete-fuerte); }
+/* R2-03: el aviso iba encima del pie de la lista y tapaba la mitad de la última entrega. Ahora tiene su renglón debajo
+   de la lista, que termina en un renglón entero: caja.js (medirSalidas) pone en --salidas-alto el fondo del último
+   renglón que cabe con el aviso. Al llegar al final, el aviso se apaga y su lugar queda (nada se mueve al desplazar).
+   La barra de desplazamiento de Windows ocupa 10 px: su canal va siempre reservado (scrollbar-gutter) dentro del
+   relleno de la derecha, que se achica en lo que mide el canal (caja.js pone --salidas-barra; 0 si la barra va encima
+   del contenido). La lista tiene así el mismo ancho con barra o sin ella y las cifras siguen en la vertical del
+   cuadre: con 10 px menos, «Gastos del negocio» bajaba a dos renglones y la lista dejaba de caber. Abajo no lleva
+   relleno: con una lista que cabe justa, esos 8 px de aire bastaban para que saliera la barra */
+.salidas > .desplaza {
+  max-height: var(--salidas-alto, none);
+  scrollbar-gutter: stable;
+  padding-right: max(0px, calc(var(--hoja-sangria) - var(--salidas-barra, 0px)));
+  padding-bottom: 0;
+}
+.salidas-mas {
+  flex: none;
+  display: flex; align-items: center; gap: var(--e-1);
+  min-height: 30px; margin: 0 var(--hoja-sangria); padding: 0;
+  border: 0; border-radius: 0;
+  background: none; color: var(--activo);
+  font: inherit; font-size: var(--t-13); line-height: var(--l-13); text-align: left;
+  cursor: pointer;
+}
+.salidas-mas.es-al-final { visibility: hidden; }
+.salidas-mas .ico { width: 16px; height: 16px; }
+.salidas-mas:hover { text-decoration: underline; }
+
+/* Cuadre: la nota bajo la base y las filas del cierre */
+.cuadre-nota { margin: -2px 0 4px; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.cuadre-nota.es-alerta { color: var(--alerta); }
+.cuadre-nota.es-bien { color: var(--bien); }
+.cuadre .cifras .es-falta dd, .cuadre .cifras .es-falta dt { color: var(--error); }
+.cuadre .cifras .es-sobra dd, .cuadre .cifras .es-sobra dt { color: var(--alerta); }
+.cuadre .cifras .es-cuadra dd { color: var(--bien); }
+.cuadre .cifras .es-falta .din i, .cuadre .cifras .es-sobra .din i, .cuadre .cifras .es-cuadra .din i { color: inherit; }
+.cuadre .cifras .es-cierre { border-top: 1px solid var(--filete-suave); }
+.cuadre .entrada[aria-busy="true"] { color: var(--tinta-2); }
+/* La base entera, aunque tenga ceros de más (QA1-cajero-01: el diseño traía 116 px y «$ 4.850.050.000» se cortaba) */
+.cuadre .campo-dinero { width: 140px; }
+/* Lo registrado en efectivo da negativo (QA1-cajero-02): el pie lo dice en rojo */
+.debe-haber.es-negativa .debe-haber-rotulo span, .debe-haber.es-negativa .din { color: var(--error); }
+.debe-haber.es-negativa .din i { color: inherit; }
+
+/* Pie: la franja no se parte; lo que no cabe se corta con «…» en el rótulo */
+.caja-pie .franja { overflow: hidden; }
+.caja-pie .franja > div { flex: 0 1 auto; min-width: 0; }
+.caja-pie .franja > .franja-final { flex: none; }
+.caja-pie .franja dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-pie .franja > .es-sin-pagar dt, .caja-pie .franja > .es-sin-pagar dd { color: var(--alerta); }
+.caja-pie .franja > .es-sin-pagar .din i { color: inherit; }
+.debe-haber.es-cerrada .debe-haber-rotulo span { color: var(--bien); }
+
+/* Diálogo del gasto: dos columnas; el recibo con su miniatura */
+.dialogo-caja-gasto .formulario { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dialogo-caja-gasto .formulario .todo { grid-column: 1 / -1; }
+.g-entrega { display: flex; align-items: center; gap: var(--e-2); color: var(--alerta); }
+.g-entrega span { flex: 1; min-width: 0; }
+.g-entrega .btn { flex: none; margin-right: -10px; }
+.g-soporte-elegir { display: flex; align-items: center; gap: var(--e-3); }
+.archivos-elegidos { list-style: none; display: flex; flex-direction: column; margin-top: var(--e-2); border-top: 1px solid var(--filete-suave); }
+.archivos-elegidos li { display: flex; align-items: center; gap: var(--e-3); min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--filete-suave); }
+.archivos-elegidos li > span:not(.archivo-tipo) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.archivos-elegidos small { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); white-space: nowrap; }
+.archivos-elegidos .btn { margin-right: -10px; }
+.archivo-mini, .archivo-tipo {
+  flex: none; width: 36px; height: 36px;
+  border: 1px solid var(--filete); border-radius: var(--r-1);
+  background: var(--lienzo);
+}
+.archivo-mini { object-fit: cover; }
+.archivo-tipo {
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--t-11); line-height: var(--l-11); letter-spacing: .06em; color: var(--tinta-2);
+}
+.campo-ayuda.es-alerta { color: var(--alerta); }
+
+/* Cierre de caja: el conteo a la izquierda y el resumen del día a la derecha; el pie dice lo que falta contar.
+   Todo cabe sin desplazar en 1366 × 697 (el cuerpo tiene 525 px), también con la entrega escrita y su destino, con
+   traslados y al cerrar de nuevo (R2-02: Observaciones y la línea de Certipostal quedaban por debajo de la ventana).
+   Con relleno, el conteo pide 518 px y el resumen, en el día más largo (con «Traslados»), otro tanto: por eso el
+   resumen va con 8 px entre sus partes y Observaciones con sus dos renglones justos (58 px, no los 64 de siempre).
+   El resumen es más ancho (408 px) para llevar la entrega y su destino en un renglón; el conteo, 34 px por renglón */
+.cierre { display: grid; grid-template-columns: minmax(0, 1fr) 408px; gap: var(--e-6); align-items: start; }
+.cierre-conteo .tabla td, .cierre-conteo .tabla th { height: 34px; }
+.cierre-conteo .tabla th:first-child, .cierre-conteo .tabla td:first-child { padding-left: 0; }
+.cierre-conteo .tabla th:last-child, .cierre-conteo .tabla td:last-child { padding-right: 0; }
+.cierre-conteo .tabla tbody th, .cierre-conteo .tabla tfoot th {   /* el rótulo de cada renglón se lee como una celda */
+  font-size: var(--t-14); line-height: var(--l-14); letter-spacing: 0; text-transform: none; color: var(--tinta);
+  border-bottom: 1px solid var(--filete-suave);
+}
+.cierre-conteo .tabla tbody th label { cursor: pointer; }
+.cierre-conteo .c-cantidad { width: 112px; }
+.cierre-conteo .c-subtotal { width: 120px; }      /* «Otras monedas o sueltos» sigue en un renglón (170 de 176 px) */
+.cierre-conteo .entrada { height: var(--alto-t); }
+.cierre-conteo .tabla tbody tr:last-child th, .cierre-conteo .tabla tbody tr:last-child td { border-bottom-color: transparent; }
+.cierre-conteo .tabla tfoot th, .cierre-conteo .tabla tfoot td {
+  height: 40px; border-top: 1px solid var(--filete-fuerte); border-bottom: 0; font-weight: 700;
+}
+.cierre-resumen { display: flex; flex-direction: column; gap: var(--e-2); }
+.cierre-resumen .cifras > div { min-height: 26px; padding: 3px 0; }
+.cierre-resumen textarea.entrada { min-height: 0; }
+/* Lo que se entrega y a quién, en un renglón (el destino aparece al escribir la entrega, sin mover lo de abajo); los
+   botones rápidos, debajo de los dos. «Se entrega al cerrar · opcional» cabe en 174 px y «La propietaria, en
+   efectivo», en los 214 del destino; 20 px entre los dos para que «opcional» no se lea con «Se entrega a» */
+.cierre-entrega { display: grid; grid-template-columns: 174px minmax(0, 1fr); column-gap: var(--e-5); align-items: end; }
+.cierre-entrega .cierre-rapidas { grid-column: 1 / -1; }
+.cierre-resumen .es-falta dt, .cierre-resumen .es-falta dd { color: var(--error); }
+.cierre-resumen .es-sobra dt, .cierre-resumen .es-sobra dd { color: var(--alerta); }
+.cierre-resumen .es-cuadra dd { color: var(--bien); }
+.cierre-resumen .es-falta .din i, .cierre-resumen .es-sobra .din i, .cierre-resumen .es-cuadra .din i { color: inherit; }
+.cierre-rapidas { display: flex; flex-wrap: wrap; gap: var(--e-1); margin-top: 6px; }
+.cierre-pie-nota { margin-right: auto; font-size: var(--t-14); line-height: var(--l-14); color: var(--tinta); }
+.cierre-pie-nota .din { color: inherit; }
+.cierre-pie-nota.es-bien { color: var(--bien); }
+.cierre-pie-nota.es-alerta { color: var(--alerta); }
+.cierre-pie-nota.es-error { color: var(--error); }
+.cierre-certipostal { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); }
+.cierre-certipostal .btn { margin-left: auto; margin-right: -10px; }
+/* Al cerrar de nuevo un día reabierto, el conteo del cierre anterior ya viene puesto (QA1-cajero-03): lo dice la
+   cabeza del cuadro, en lugar de la indicación de contar, y en tinta (es lo que hay que saber antes de cambiar nada) */
+.dialogo-cabeza .cierre-anterior { color: var(--tinta); }
+
+/* Con menos de 1760 px, «Soportes», «Imprimir» y «Reabrir la caja» van en el menú «Más» (R2-10; ver arriba) */
+@media (max-width: 1759.98px) {
+  .encabezado-acciones .caja-ancho { display: none; }
+  .encabezado-acciones .caja-angosto { display: inline-flex; }
+}
+/* Con menos de 1600 px el título no lleva el año de este año (está en la barra de arriba) y el de otro año va sin el
+   día de la semana (caja.html y caja.js, tituloCorto); el grupo del título se aprieta y los botones siguen con su
+   rótulo completo */
+@media (max-width: 1599.98px) {
+  .encabezado-titulo { gap: var(--e-2); }
+  .encabezado-titulo .caja-calendario { margin-left: 0; }
+  .encabezado .caja-largo { display: none; }
+  .encabezado .caja-corto { display: inline; }
+  .caja-pie .franja > .es-cero { display: none; }
+  /* La franja del pie no corta los rótulos (QA1-cajero-11): las columnas se acercan para que un día corriente quepa
+     en un renglón; si aun así no cabe, solo los rótulos largos bajan a un segundo renglón, partidos en dos mitades
+     parejas y con el «· N» pegado a su palabra (caja.html), y las cifras siguen en línea al pie */
+  .caja-pie .franja dt { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
+  .caja-pie .franja > div { display: flex; flex-direction: column; justify-content: space-between; min-width: auto; padding: 0 var(--e-2); }
+  .caja-pie .franja > div:first-child { padding-left: 0; }
+  /* con muchas cuentas a la vez, lo que no cabe se esconde detrás del total: «Vendido» no se corta nunca */
+  .caja-pie .franja > .franja-final { padding-right: 0; position: sticky; right: 0; background: var(--hoja); }
+  /* Gastos y entregas: la cuenta va debajo del concepto, en letra pequeña; el concepto se lleva el ancho de la
+     columna (QA1-cajero-15: entre la cuenta y el valor le quedaban 127 px y se cortaba aun en dos renglones) */
+  .salida:not(.salida-total) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; row-gap: 0; padding: 5px 0; }
+  .salida:not(.salida-total) > span:first-child { grid-column: 1; grid-row: 1; padding: 0; }
+  .salida:not(.salida-total) > .cta { grid-column: 1; grid-row: 2; font-size: var(--t-12); line-height: var(--l-12); }
+  .salida:not(.salida-total) > span:last-child { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (min-width: 1600px) {
+  .registro-mas { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); }
+}
+
+/* =====================================================================================================================
+   Hoja impresa de la caja y comprobante de egreso: piezas que la sección 28 de sistema.css no trae
+   ===================================================================================================================== */
+.doc-aviso {
+  padding: 6px 8px;
+  border: 1px solid var(--tinta); border-radius: var(--r-1);
+  font-size: var(--t-11); line-height: var(--l-11);
+  break-inside: avoid; page-break-inside: avoid;
+}
+.doc-aviso b { font-weight: 700; }
+.doc-cuadre { break-inside: avoid; page-break-inside: avoid; }
+/* Las firmas no quedan solas en una hoja: pasan con lo último que se firma (una hoja con solo las firmas no dice qué
+   se firmó) */
+.doc-hoja .doc-firmas { break-before: avoid; page-break-before: avoid; }
+/* El total de una tabla no pasa solo a la hoja siguiente (con el encabezado repetido y sin renglones): se lleva el
+   último renglón */
+.doc-hoja .doc-tabla tfoot tr { break-before: avoid; page-break-before: avoid; }
+.doc-cuadre td.cifra { width: 96px; }
+/* Caja sin cerrar en el programa: renglones en blanco para escribir a mano lo contado, la diferencia y lo entregado */
+.doc-cuadre tr.a-mano td { height: 26px; vertical-align: bottom; }
+.doc-cuadre tr.a-mano td.cifra { border-bottom: 1px solid var(--tinta); }
+/* Anulados: tachados y en gris, sin número y sin sumar (ui.md §2.3) */
+.doc-anulados { table-layout: fixed; }
+.doc-anulados td { color: var(--tinta-2); }
+.doc-anulados .h { width: 68px; text-align: right; }
+.doc-anulados .p { width: 96px; }
+.doc-anulados .m { width: 34%; overflow: hidden; text-overflow: ellipsis; }
+.doc-anulados .v { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.doc-anulados s { text-decoration: line-through; }
+.doc-salidas { table-layout: fixed; }
+.doc-salidas th:first-child, .doc-salidas td:first-child { width: 48px; }
+.doc-salidas th:nth-child(3), .doc-salidas td:nth-child(3) { width: 90px; }
+/* La cuenta con que se pagó un gasto baja a un segundo renglón, como el concepto, en vez de quedar en «Banco Caja …» */
+.doc-salidas td:nth-child(3) { overflow: hidden; white-space: normal; overflow-wrap: break-word; }
+.doc-salidas th:last-child, .doc-salidas td:last-child { width: 72px; }
+/* Lista de ventas y pagos de crédito (dos columnas de 345 px): la guía de 13 cifras, «Efectivo» y «100.000» caben
+   enteros; el detalle se lleva lo que queda y termina en «…». Una cuenta de nombre largo también termina en «…» en
+   vez de montarse sobre el valor (la forma de pago ya va corta: web/caja.nombres_cortos; completa, en «Ventas por
+   forma de pago»). Partida en renglones quedaba en tres («Banco / Caja / Social») y descuadraba la lista */
+.doc-guias th, .doc-guias td { padding: 0 3px; }
+.doc-guias .h { width: 68px; }
+.doc-guias .g { width: 100px; }
+.doc-guias .p { width: 54px; }
+.doc-guias .v { width: 50px; }
+.doc-guias td.p { overflow: hidden; text-overflow: ellipsis; }
+/* En papel, el concepto de un gasto o una entrega se lee completo: baja de renglón en vez de cortarse */
+.doc-tabla .doc-concepto { white-space: normal; overflow-wrap: anywhere; padding-top: 2px; padding-bottom: 2px; }
+.doc-lista-una { display: block; }
+/* Más de 12 ventas: una sola tabla en dos columnas que se llenan en orden, la izquierda y después la derecha, hoja
+   por hoja (QA1-cajero-05: eran dos tablas ya partidas por la mitad y, al pasar de hoja, el orden saltaba de una
+   columna a otra) */
+.doc-lista-cols { column-count: 2; column-gap: 20px; }
+.doc-comprobante td { height: 26px; white-space: normal; }
+.doc-comprobante td:first-child { width: 96px; vertical-align: top; padding-top: 5px; }
+.doc-comprobante td b { font-weight: 700; }

@@ -1,0 +1,391 @@
+{#- ======================================================================================================
+    Comparar la caja de un día con el reporte de Certipostal (F05). Parcial de Caja · mes.
+
+    Lo incluye la vista Mes (caja_mes.html) y puede incluirlo la caja del día. Quien lo incluye carga también
+    js/caja_reporte.js (bloque scripts) y css/paginas/caja_reporte.css (bloque estilos):
+
+        {% include "_caja_reporte.html" %}
+        abrirComparacionReporte('2026-03-10')           (también el evento abrir-comparacion-reporte)
+
+    Al cargar un reporte, agregar o corregir guías dispara en window `reporte-aplicado`
+    (detail: {fecha, estado, n_diferencias}). Rutas: /api/conciliacion/… de app/web/calendario.py.
+
+    Qué hace: soltar o elegir el archivo (.csv o .xlsx); encabezado con guías y valor del reporte, de la caja y la
+    diferencia; «Posible error de digitación» (los dos números juntos, con la cifra distinta marcada); «Están en el
+    reporte y faltan en la caja» (casillas sin marcar, valor y forma de pago por guía y para todas las marcadas,
+    total y confirmación antes de agregar); «Están en la caja y no en el reporte» («Ver»); «Con valor distinto»
+    (cobradas por debajo del reporte: «Usar el valor del reporte»); «En la caja de otro día»; «Cobradas por encima
+    del reporte» (plegada, no cuenta); todo vacío: «La caja coincide con el reporte».
+    Observación; quitar la comparación; las guías de otros días que traía el archivo, aparte y guardables en su día.
+    La pistola, con el cursor en «Buscar o pasar la pistola», busca la guía y marca las que faltan.
+    ====================================================================================================== -#}
+{%- from "_componentes.html" import boton, boton_icono, cargando -%}
+{%- from "_iconos.html" import icono -%}
+<div class="comparacion-reporte" x-data="comparacionReporte" @movimiento-guardado.window="alCambiarMovimiento()">
+  <div class="velo" hidden x-dialogo="abierto" x-dialogo:cambios="hayCambios()" x-dialogo:foco="focoInicial()"
+       x-dialogo:opciones="{ descartar: () => textoDescartar() }" @dialogo-cerrado="alCerrar()">
+    <div class="dialogo dialogo-ancho dialogo-reporte" aria-labelledby="cr-titulo" aria-describedby="cr-subtitulo"
+         :class="encima ? 'es-arrastrando' : ''" :aria-busy="carga.cargando || subiendo ? 'true' : 'false'"
+         @dragenter.prevent="entrar($event)" @dragover.prevent="sobre($event)" @dragleave="salir($event)"
+         @drop.prevent="soltar($event)">
+      <div class="dialogo-cabeza">
+        <h2 id="cr-titulo">Comparar con el reporte de Certipostal<small id="cr-subtitulo" x-text="subtitulo()"></small></h2>
+        <span class="estado" :class="claseEstado()" x-show="c" x-cloak x-text="textoEstado()"></span>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+
+      <div class="dialogo-cuerpo cr-cuerpo" x-ref="cuerpo">
+        <template x-if="carga.lento && !c">{{ cargando('Cargando la comparación…') }}</template>
+        <template x-if="carga.error && !c">
+          <div class="fallo" :class="sinPermiso ? 'fallo-neutro' : ''" role="alert">
+            {{ icono('error') }}
+            <div>
+              <h3 x-text="sinPermiso ? 'No puede ver la caja de este día' : 'No se pudo cargar la comparación'"></h3>
+              <p x-text="carga.error"></p>
+              <div class="vacio-acciones" x-show="!sinPermiso">
+                <button class="btn btn-secundario" type="button" @click="cargar()">{{ icono('refrescar') }}Reintentar</button>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <div class="cr-contenido" x-show="c" x-cloak>
+          {#- ------------------------------------------------------------------- lo que no se puede -#}
+          <template x-if="c && c.mes_cerrado">
+            <div class="aviso aviso-alerta" role="status">{{ icono('candado') }}
+              <div class="aviso-cuerpo"><p x-text="c.mes_cerrado.mensaje"></p></div></div>
+          </template>
+          <template x-if="c && !c.mes_cerrado && !c.puede_corregir">
+            <div class="aviso aviso-info" role="status">{{ icono('candado') }}
+              <div class="aviso-cuerpo"><p><strong>La caja de este día está cerrada.</strong></p>
+                <p class="nota">Puede comparar y anotar; para agregar o corregir guías, la administradora debe reabrirla.</p></div></div>
+          </template>
+
+          {#- ------------------------------------------------------- el archivo: soltar, elegir, de dónde salió -#}
+          <div class="soportes-zona cr-zona" x-show="c && !c.conciliacion && c.puede_cargar" :class="encima ? 'es-encima' : ''">
+            <div class="cr-zona-texto">
+              {{ icono('subir') }}
+              <div>
+                <p class="cr-zona-titulo" x-text="'Suelte aquí el reporte de Certipostal del ' + diaLargo()"></p>
+                <p class="nota">El archivo report_….csv que descarga de la plataforma al final del día, o su copia en Excel.</p>
+              </div>
+            </div>
+            <div class="soportes-acciones">
+              <button class="btn btn-secundario" type="button" x-ref="elegir" :disabled="subiendo"
+                      @click="$refs.archivo.click()">{{ icono('carpeta') }}Elegir el archivo</button>
+              <span class="soportes-guardando nota" x-show="subiendo" role="status"><span class="giro" aria-hidden="true"></span>Leyendo el reporte…</span>
+            </div>
+          </div>
+
+          <div class="cr-fuente" x-show="c && c.conciliacion" :class="encima ? 'es-encima' : ''">
+            {{ icono('documento') }}
+            <div class="cr-fuente-texto">
+              <p class="cr-archivos" x-text="archivosTexto()"></p>
+              <p class="nota" x-text="cargadoTexto()"></p>
+            </div>
+            <div class="fin">
+              <span class="nota cr-leyendo" x-show="subiendo" role="status"><span class="giro" aria-hidden="true"></span>Leyendo el reporte…</span>
+              <button class="btn btn-texto btn-s" type="button" x-show="c && c.puede_cargar && !subiendo"
+                      title="Un segundo reporte del mismo día se suma al primero" @click="$refs.archivo.click()">
+                {{- icono('subir') }}Agregar otro reporte</button>
+            </div>
+          </div>
+          <input type="file" hidden x-ref="archivo" accept=".csv,.xlsx,.xlsm" @change="elegido($event)">
+          <p class="campo-error" role="alert" x-show="errorCarga">{{ icono('error') }}<span x-text="errorCarga"></span></p>
+
+          {#- ----------------------------------------------------------------- lo que trajo el archivo -#}
+          <template x-if="info">
+            <div class="cr-resultado">
+              <div class="aviso aviso-bien" role="status" x-show="info.guias_dia">{{ icono('bien') }}
+                <div class="aviso-cuerpo"><p x-text="textoCarga()"></p><p class="nota" x-text="textoCatalogo()"></p></div>
+              </div>
+              <div class="aviso aviso-alerta" role="status" x-show="!info.guias_dia">{{ icono('alerta') }}
+                <div class="aviso-cuerpo"><p><strong x-text="'Este archivo no trae guías del ' + diaLargo() + '.'"></strong></p>
+                  <p class="nota" x-text="textoCatalogo()"></p></div>
+              </div>
+              <template x-if="info.otros_dias.length">
+                <div class="aviso aviso-alerta" role="status">{{ icono('calendario') }}
+                  <div class="aviso-cuerpo"><p><strong x-text="otrosTitulo()"></strong></p><p class="nota" x-text="otrosDetalle()"></p></div>
+                  <div class="aviso-acciones">
+                    <button class="btn btn-secundario btn-s" type="button" x-show="!otrosGuardados && otrosPorGuardar().length"
+                            :disabled="guardandoOtros" @click="guardarOtros()">Guardarlas en su día</button>
+                    <span class="nota cr-hecho" x-show="otrosGuardados">{{ icono('bien', 'ico-16') }}Guardadas</span>
+                  </div>
+                </div>
+              </template>
+              <template x-if="info.pista">
+                <div class="aviso aviso-alerta" role="status">{{ icono('alerta') }}
+                  <div class="aviso-cuerpo"><p><strong x-text="pistaTitulo()"></strong></p><p class="nota" x-text="pistaDetalle()"></p></div>
+                  <div class="aviso-acciones" x-show="puedeMover()">
+                    <button class="btn btn-secundario btn-s" type="button" :disabled="moviendo" @click="moverAlDia()"
+                            x-text="'Pasarlo al ' + diaLargo(info.pista.fecha)"></button>
+                  </div>
+                </div>
+              </template>
+              <template x-if="info.advertencias.length">
+                <div class="aviso aviso-info" role="status">{{ icono('info') }}
+                  <div class="aviso-cuerpo"><template x-for="(a, i) in info.advertencias" :key="i"><p class="nota" x-text="a"></p></template></div>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          {#- ------------------------------------------------------------------------------ totales -#}
+          <dl class="franja franja-compacta cr-totales" aria-label="Totales de la comparación" x-show="c && c.conciliacion">
+            <div><dt>En el reporte</dt><dd x-pesos="c ? c.totales.reporte.valor : null"></dd>
+              <dd class="franja-nota" x-text="c ? plural(c.totales.reporte.guias, 'guía', 'guías') : ''"></dd></div>
+            <div><dt>En la caja</dt><dd x-pesos="c ? c.totales.caja.valor : null"></dd>
+              <dd class="franja-nota" x-text="c ? plural(c.totales.caja.guias, 'guía', 'guías') : ''"></dd></div>
+            <div x-show="hayEncima()"><dt>Por encima del reporte</dt><dd x-pesos="hayEncima() ? c.totales.encima.valor : null"></dd>
+              <dd class="franja-nota" x-text="hayEncima() ? 'en ' + plural(c.totales.encima.guias, 'guía', 'guías') + ' · no es diferencia' : ''"></dd></div>
+            <div class="franja-final"><dt>Diferencia</dt>
+              <dd><span class="cr-dif" :class="claseDif(c ? c.totales.diferencia.valor : 0)"><span x-show="c && c.totales.diferencia.valor > 0">+&nbsp;</span><span x-pesos="c ? c.totales.diferencia.valor : null"></span></span></dd>
+              <dd class="franja-nota" x-text="notaDiferencia()"></dd></div>
+          </dl>
+
+          <template x-if="c && c.estado === 'coincide'">
+            <div class="vacio cr-coincide">
+              {{ icono('bien') }}
+              <h3>La caja coincide con el reporte</h3>
+              <p x-text="textoCoincide()"></p>
+            </div>
+          </template>
+
+          {#- ------------------------------------------------------------------------------- listas -#}
+          <div class="cr-barra" x-show="c && c.estado === 'diferencias'">
+            <label class="oculto-visual" for="cr-buscar">Buscar una guía en la comparación, escrita o con la pistola</label>
+            <span class="entrada-grupo cr-buscar">{{ icono('buscar') }}<input class="entrada entrada-s num" id="cr-buscar"
+                  type="text" x-ref="buscar" x-model="q" placeholder="Buscar o pasar la pistola" autocomplete="off"
+                  spellcheck="false" maxlength="40" data-acepta-lectura @lectura="leerGuia($event.detail.codigo)"
+                  @keydown.enter.prevent="buscarExacta()"></span>
+            <span class="nota cr-resumen" x-text="resumenDiferencias()"></span>
+          </div>
+          <p class="nota cr-sin-resultado" x-show="q.trim() && !hayResultado()" x-text="'Ninguna diferencia con la guía «' + q.trim() + '».'"></p>
+
+          {#- Posible error de digitación -#}
+          {#- data-diferencias: las listas de diferencias, por donde sigue el foco cuando una queda vacía (caja_reporte.js,
+              _volverAlLugar); data-accion: el botón que vuelve a recibir el foco en el renglón que sigue -#}
+          <section class="cr-lista" aria-labelledby="cr-t-pares" x-show="pares().length" data-diferencias>
+            <div class="cr-lista-cabeza">
+              <h3 id="cr-t-pares">Posible error de digitación</h3>
+              <span class="nota" x-text="plural(pares().length, 'pareja', 'parejas') + ' con el mismo valor y casi el mismo número'"></span>
+            </div>
+            <table class="tabla tabla-compacta cr-tabla">
+              <thead><tr><th scope="col">En el reporte</th><th scope="col">En la caja</th><th scope="col" class="cifra">Valor</th>
+                <th scope="col" class="der"><span class="oculto-visual">Acciones</span></th></tr></thead>
+              <tbody>
+                <template x-for="p in pares()" :key="p.reporte + '-' + p.caja">
+                  <tr :class="encontrada(p.reporte) || encontrada(p.caja) ? 'es-encontrada' : ''" :data-guia="p.reporte + ' ' + p.caja">
+                    <td class="num"><span class="cr-guia"><template x-for="(s, i) in segmentos(p.reporte, p.caja)" :key="i"><span :class="s.distinto ? 'cr-distinta' : ''" x-text="s.texto"></span></template></span></td>
+                    <td class="num"><span class="cr-guia"><template x-for="(s, i) in segmentos(p.caja, p.reporte)" :key="i"><span :class="s.distinto ? 'cr-distinta' : ''" x-text="s.texto"></span></template></span></td>
+                    <td class="cifra" x-pesos="p.valor"></td>
+                    <td class="der"><span class="cr-acciones">
+                      <button class="btn btn-texto btn-s" type="button" @click="ver(p.movimiento)" :aria-label="'Ver la venta de la guía ' + p.caja">{{ icono('ojo') }}Ver</button>
+                      <button class="btn btn-texto btn-s" type="button" data-accion="separar" @click="separar(p, $el)"
+                              :aria-label="'Las guías ' + p.reporte + ' y ' + p.caja + ' son distintas'">Son guías distintas</button>
+                      <button class="btn btn-secundario btn-s" type="button" x-show="puedeCorregir()" :disabled="ocupado"
+                              data-accion="usar-guia" @click="usarGuia(p, $el)">Usar el número del reporte</button>
+                    </span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+
+          {#- Faltan en la caja -#}
+          <section class="cr-lista" aria-labelledby="cr-t-faltan" x-show="faltanSueltas().length" data-diferencias>
+            <div class="cr-lista-cabeza">
+              <h3 id="cr-t-faltan">Están en el reporte y faltan en la caja</h3>
+              <span class="nota" x-text="notaFaltan()"></span>
+              <div class="fin" x-show="puedeCorregir()">
+                <button class="btn btn-texto btn-s" type="button" data-accion="marcar-todas" @click="marcarTodas(true)" x-show="nMarcadas() < faltanSueltas().length">Marcar todas</button>
+                <button class="btn btn-texto btn-s" type="button" data-accion="quitar-marcas" @click="marcarTodas(false)" x-show="nMarcadas()">Quitar marcas</button>
+              </div>
+            </div>
+            <div class="cr-pago-todas" x-show="puedeCorregir() && nMarcadas() > 1">
+              <label for="cr-pago-todas">Forma de pago de las marcadas</label>
+              <select class="entrada entrada-s" id="cr-pago-todas" @change="pagoTodas = $event.target.value">
+                <template x-for="cu in cuentas()" :key="cu.id"><option :value="'c:' + cu.id" :selected="pagoTodas === 'c:' + cu.id" x-text="cu.nombre"></option></template>
+                <option value="credito" :selected="pagoTodas === 'credito'">Crédito</option>
+              </select>
+              <button class="btn btn-secundario btn-s" type="button" @click="ponerPagoATodas()">Poner a las marcadas</button>
+            </div>
+            <table class="tabla tabla-compacta cr-tabla cr-tabla-faltan">
+              <thead><tr>
+                <th scope="col" class="cr-col-marca"><span class="oculto-visual">Marcar</span></th>
+                <th scope="col">Guía</th><th scope="col">Destino</th>
+                <th scope="col" class="cifra cr-col-valor">Valor</th><th scope="col" class="cr-col-pago">Forma de pago</th>
+              </tr></thead>
+              <tbody>
+                <template x-for="f in faltanSueltas()" :key="f.guia">
+                  <tr :class="{ 'es-marcada': f.marcada, 'es-encontrada': encontrada(f.guia) }" :data-guia="f.guia">
+                    <td class="cr-col-marca"><label class="casilla"><input type="checkbox" x-model="f.marcada" :disabled="!puedeCorregir()"
+                        :aria-label="'Marcar la guía ' + f.guia" @change="alMarcar(f)"></label></td>
+                    <td class="num" x-text="f.guia"></td>
+                    <td class="celda-2 cr-col-destino"><span x-text="f.destino || 'Sin destino en el reporte'" :class="f.destino ? '' : 'gris'"></span><small x-text="personas(f)" x-show="personas(f)"></small></td>
+                    <td class="cifra cr-col-valor">
+                      <span x-show="!f.marcada" x-pesos="f.valor_reporte || null"></span>
+                      <template x-if="f.marcada">
+                        <span class="entrada-grupo campo-dinero"><input class="entrada entrada-s num" type="text" inputmode="numeric"
+                              autocomplete="off" x-dinero="f.valor" :id="'cr-valor-' + f.guia" :aria-label="'Valor de la guía ' + f.guia"
+                              :aria-invalid="f.error === 'valor' ? 'true' : null"><span class="prefijo" aria-hidden="true">$</span></span>
+                      </template>
+                    </td>
+                    <td class="cr-col-pago">
+                      <span class="gris" x-show="!f.marcada">—</span>
+                      <template x-if="f.marcada">
+                        <div class="cr-pago">
+                          <select class="entrada entrada-s" :id="'cr-pago-' + f.guia" :aria-label="'Forma de pago de la guía ' + f.guia"
+                                  :aria-invalid="f.error === 'pago' ? 'true' : null" @change="f.pago = $event.target.value; f.error = ''">
+                            <template x-for="cu in cuentas()" :key="cu.id"><option :value="'c:' + cu.id" :selected="f.pago === 'c:' + cu.id" x-text="cu.nombre"></option></template>
+                            <option value="credito" :selected="f.pago === 'credito'">Crédito</option>
+                          </select>
+                          <input class="entrada entrada-s" type="text" x-show="f.pago === 'credito'" x-model="f.cliente" maxlength="200"
+                                 placeholder="Cliente" :id="'cr-cliente-' + f.guia" :aria-label="'Cliente de la guía ' + f.guia"
+                                 :aria-invalid="f.error === 'cliente' ? 'true' : null">
+                        </div>
+                      </template>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+              <tfoot x-show="nMarcadas()">
+                <tr>
+                  <td></td>
+                  <td colspan="2" x-text="plural(nMarcadas(), 'guía marcada', 'guías marcadas')"></td>
+                  <td class="cifra" x-pesos="totalMarcadas()"></td>
+                  <td class="gris cr-desglose" x-text="desglose()"></td>
+                </tr>
+              </tfoot>
+            </table>
+            <p class="campo-error" role="alert" x-show="errorLista">{{ icono('error') }}<span x-text="errorLista"></span></p>
+          </section>
+
+          {#- En la caja y no en el reporte -#}
+          <section class="cr-lista" aria-labelledby="cr-t-sobran" x-show="sobranSueltas().length" data-diferencias>
+            <div class="cr-lista-cabeza">
+              <h3 id="cr-t-sobran">Están en la caja y no en el reporte</h3>
+              <span class="nota" x-text="notaSobran()"></span>
+            </div>
+            <table class="tabla tabla-compacta cr-tabla">
+              <thead><tr><th scope="col">Guía</th><th scope="col">En la caja</th><th scope="col" class="cifra">Valor</th>
+                <th scope="col" class="der"><span class="oculto-visual">Acciones</span></th></tr></thead>
+              <tbody>
+                <template x-for="s in sobranSueltas()" :key="s.movimiento.id">
+                  <tr :class="encontrada(s.guia) ? 'es-encontrada' : ''" :data-guia="s.guia">
+                    <td class="num" x-text="s.guia"></td>
+                    <td class="celda-2"><span x-text="registro(s.movimiento)"></span>
+                      <small class="cr-alerta" x-show="s.repetida">Registrada dos veces en el día</small>
+                      <small x-show="!s.repetida && s.fecha_catalogo" x-text="s.fecha_catalogo ? 'En Certipostal es del ' + diaLargo(s.fecha_catalogo) : ''"></small></td>
+                    <td class="cifra" x-pesos="s.valor"></td>
+                    <td class="der"><button class="btn btn-texto btn-s" type="button" @click="ver(s.movimiento)"
+                        :aria-label="'Ver la venta de la guía ' + s.guia">{{ icono('ojo') }}Ver</button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+
+          {#- Con valor distinto -#}
+          <section class="cr-lista" aria-labelledby="cr-t-valor" x-show="valorDistinto().length" data-diferencias>
+            <div class="cr-lista-cabeza">
+              <h3 id="cr-t-valor">Con valor distinto</h3>
+              <span class="nota" x-text="notaValor()"></span>
+            </div>
+            <table class="tabla tabla-compacta cr-tabla">
+              <thead><tr><th scope="col">Guía</th><th scope="col" class="cifra">En la caja</th><th scope="col" class="cifra">En el reporte</th>
+                <th scope="col" class="cifra">Diferencia</th><th scope="col" class="der"><span class="oculto-visual">Acciones</span></th></tr></thead>
+              <tbody>
+                <template x-for="v in valorDistinto()" :key="v.guia">
+                  <tr :class="encontrada(v.guia) ? 'es-encontrada' : ''" :data-guia="v.guia">
+                    <td class="num" x-text="v.guia"></td>
+                    <td class="cifra" x-pesos="v.valor_caja"></td>
+                    <td class="cifra" x-pesos="v.valor_reporte"></td>
+                    <td class="cifra"><span class="cr-dif" :class="claseDif(v.valor_reporte - v.valor_caja)"><span x-show="v.valor_reporte > v.valor_caja">+&nbsp;</span><span x-pesos="v.valor_reporte - v.valor_caja"></span></span></td>
+                    <td class="der"><span class="cr-acciones">
+                      <button class="btn btn-texto btn-s" type="button" @click="ver(v.movimiento)" :aria-label="'Ver la venta de la guía ' + v.guia">{{ icono('ojo') }}Ver</button>
+                      <button class="btn btn-secundario btn-s" type="button" x-show="puedeCorregir()" :disabled="ocupado"
+                              data-accion="usar-valor" @click="usarValor(v, $el)">Usar el valor del reporte</button>
+                    </span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+
+          {#- En la caja de otro día: no cuentan -#}
+          <section class="cr-lista" aria-labelledby="cr-t-otro" x-show="otroDia().length">
+            <div class="cr-lista-cabeza">
+              <h3 id="cr-t-otro">En la caja de otro día</h3>
+              <span class="nota">No cuentan como diferencia: la venta está registrada, en otra fecha.</span>
+            </div>
+            <table class="tabla tabla-compacta cr-tabla">
+              <thead><tr><th scope="col">Guía</th><th scope="col">Dónde está</th><th scope="col" class="cifra">Valor</th>
+                <th scope="col" class="der"><span class="oculto-visual">Acciones</span></th></tr></thead>
+              <tbody>
+                <template x-for="o in otroDia()" :key="o.lado + o.guia + o.movimiento.id">
+                  <tr :class="encontrada(o.guia) ? 'es-encontrada' : ''" :data-guia="o.guia">
+                    <td class="num" x-text="o.guia"></td>
+                    <td x-text="textoOtroDia(o)"></td>
+                    <td class="cifra" x-pesos="o.valor_caja"></td>
+                    <td class="der"><button class="btn btn-texto btn-s" type="button" @click="ver(o.movimiento)"
+                        :aria-label="'Ver la venta de la guía ' + o.guia">{{ icono('ojo') }}Ver</button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+
+          {#- Cobradas por encima del reporte (el precio de la oficina sobre el de Certipostal): no cuentan; plegada -#}
+          <section class="cr-lista" aria-labelledby="cr-t-encima" x-show="porEncima().length">
+            <div class="cr-lista-cabeza">
+              <h3 id="cr-t-encima">Cobradas por encima del reporte</h3>
+              <span class="nota" x-text="notaEncima()"></span>
+              <div class="fin" x-show="!q.trim()">
+                <button class="btn btn-texto btn-s" type="button" aria-controls="cr-encima" :aria-expanded="verEncima ? 'true' : 'false'"
+                        @click="verEncima = !verEncima" x-text="verEncima ? 'Ocultar la lista' : 'Ver la lista'"></button>
+              </div>
+            </div>
+            <table class="tabla tabla-compacta cr-tabla" id="cr-encima" x-show="encimaVisible()">
+              <thead><tr><th scope="col">Guía</th><th scope="col" class="cifra">En la caja</th><th scope="col" class="cifra">En el reporte</th>
+                <th scope="col" class="cifra">Por encima</th><th scope="col" class="der"><span class="oculto-visual">Acciones</span></th></tr></thead>
+              <tbody>
+                <template x-for="v in porEncima()" :key="v.guia">
+                  <tr :class="encontrada(v.guia) ? 'es-encontrada' : ''" :data-guia="v.guia">
+                    <td class="num" x-text="v.guia"></td>
+                    <td class="cifra" x-pesos="v.valor_caja"></td>
+                    <td class="cifra" x-pesos="v.valor_reporte"></td>
+                    <td class="cifra" x-pesos="v.valor_caja - v.valor_reporte"></td>
+                    <td class="der"><button class="btn btn-texto btn-s" type="button" @click="ver(v.movimiento)"
+                        :aria-label="'Ver la venta de la guía ' + v.guia">{{ icono('ojo') }}Ver</button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </section>
+
+          {#- --------------------------------------------------------------------------- observación -#}
+          <div class="campo cr-observacion" x-show="c && c.conciliacion">
+            <label for="cr-obs">Observación de la comparación <span class="opcional">opcional</span></label>
+            <textarea class="entrada" id="cr-obs" rows="2" maxlength="500" x-model="obs" :disabled="!c || !c.puede_cargar"
+                      placeholder="Por qué hay diferencias; por ejemplo, guía anulada en Certipostal"></textarea>
+            <div class="cr-obs-pie">
+              <span class="campo-ayuda" x-text="anotadaTexto()"></span>
+              <button class="btn btn-secundario btn-s" type="button" x-show="obs.trim() !== obsGuardada" :disabled="guardandoObs"
+                      @click="guardarObs()">Guardar la observación</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialogo-pie">
+        <button class="btn btn-texto izq cr-quitar" type="button" x-show="c && c.conciliacion && c.puede_corregir"
+                :disabled="ocupado" @click="quitar()">{{ icono('papelera') }}Quitar la comparación</button>
+        <span class="nota cr-pie-nota" x-show="nMarcadas()" x-text="plural(nMarcadas(), 'marcada', 'marcadas') + ' · ' + pesos(totalMarcadas())"></span>
+        {{ boton('Cerrar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" data-principal x-show="faltanSueltas().length && puedeCorregir()"
+                :disabled="agregando || !nMarcadas()" @click="agregarMarcadas()">Agregar las marcadas<span class="tecla">Enter</span></button>
+      </div>
+    </div>
+  </div>
+</div>

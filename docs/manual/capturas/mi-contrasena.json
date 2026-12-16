@@ -1,0 +1,289 @@
+{
+ "id": "mi-contrasena",
+ "pantalla": "/ayuda",
+ "url_final": "/ayuda",
+ "titulo_pagina": "Ayuda · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:33",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 439,
+  "y": 106,
+  "w": 516,
+  "h": 505
+ },
+ "png": "mi-contrasena.png",
+ "png_px": [
+  1032,
+  1010
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#dlg-miclave-actual",
+   "en_plantilla": "#dlg-miclave-actual",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 99.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    126.55,
+    117.5
+   ]
+  },
+  {
+   "en": "#dlg-miclave-nueva",
+   "en_plantilla": "#dlg-miclave-nueva",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 171.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    122.27,
+    189.5
+   ]
+  },
+  {
+   "en": "#dlg-miclave-repetir",
+   "en_plantilla": "#dlg-miclave-repetir",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 279.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    122.27,
+    297.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-miclave-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-miclave-titulo] [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 264.14,
+    "y": 436.5,
+    "w": 179.86,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    375.65,
+    462.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-miclave-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-miclave-titulo] [data-principal]",
+   "tipo": "tecla",
+   "tecla": "Enter",
+   "numero": 0,
+   "lado": null,
+   "caja": {
+    "x": 264.14,
+    "y": 436.5,
+    "w": 179.86,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   44,
+   12.5,
+   107.8,
+   20,
+   16
+  ],
+  [
+   44,
+   35.5,
+   164.6,
+   16,
+   13
+  ],
+  [
+   44,
+   79.5,
+   108.6,
+   16,
+   13
+  ],
+  [
+   44,
+   151.5,
+   108.4,
+   16,
+   13
+  ],
+  [
+   44,
+   211.5,
+   54.1,
+   15,
+   12
+  ],
+  [
+   98.1,
+   211.5,
+   7.0,
+   15,
+   12
+  ],
+  [
+   105.1,
+   211.5,
+   330.9,
+   15,
+   12
+  ],
+  [
+   44,
+   227.5,
+   31.6,
+   15,
+   12
+  ],
+  [
+   44,
+   259.5,
+   159.2,
+   16,
+   13
+  ],
+  [
+   68,
+   332.5,
+   139.0,
+   18,
+   14
+  ],
+  [
+   44,
+   368.5,
+   377.7,
+   16,
+   13
+  ],
+  [
+   44,
+   386.5,
+   86.6,
+   16,
+   13
+  ],
+  [
+   183.7,
+   445.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   279.1,
+   445.5,
+   149.9,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   418,
+   13.5,
+   36,
+   36
+  ],
+  [
+   426,
+   21.5,
+   20,
+   20
+  ],
+  [
+   44,
+   99.5,
+   400,
+   36
+  ],
+  [
+   44,
+   171.5,
+   400,
+   36
+  ],
+  [
+   44,
+   279.5,
+   400,
+   36
+  ],
+  [
+   44,
+   333.5,
+   16,
+   16
+  ],
+  [
+   168.7,
+   436.5,
+   87.4,
+   36
+  ],
+  [
+   264.1,
+   436.5,
+   179.9,
+   36
+  ]
+ ]
+}

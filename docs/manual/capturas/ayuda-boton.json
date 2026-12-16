@@ -1,0 +1,96 @@
+{
+ "id": "ayuda-boton",
+ "pantalla": "/movimientos",
+ "url_final": "/movimientos",
+ "titulo_pagina": "Movimientos · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:47",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 222,
+  "y": 12,
+  "w": 280,
+  "h": 110
+ },
+ "png": "ayuda-boton.png",
+ "png_px": [
+  560,
+  220
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 20,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".btn-ayuda",
+   "en_plantilla": ".btn-ayuda",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": null,
+   "lado": "arriba",
+   "caja": {
+    "x": 147.47,
+    "y": 40,
+    "w": 36,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    177.71,
+    69.52
+   ]
+  },
+  {
+   "en": ".btn-ayuda",
+   "en_plantilla": ".btn-ayuda",
+   "tipo": "tecla",
+   "tecla": "F1",
+   "numero": 0,
+   "lado": null,
+   "caja": {
+    "x": 147.47,
+    "y": 40,
+    "w": 36,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   14,
+   46,
+   121.5,
+   24,
+   20
+  ]
+ ],
+ "controles": [
+  [
+   147.5,
+   40,
+   36,
+   36
+  ],
+  [
+   155.5,
+   48,
+   20,
+   20
+  ]
+ ]
+}

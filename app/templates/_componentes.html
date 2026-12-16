@@ -1,0 +1,418 @@
+{#- ======================================================================================================
+    Componentes de pantalla (macros Jinja). Todos se ven, en todos sus estados, en /muestra.
+    Guía con ejemplos: docs/INTERFAZ.md.
+
+        {% from "_componentes.html" import boton, campo, dinero, tabla %}
+
+    Reglas que ya cumplen y que no hay que romper al usarlos:
+    - Una sola acción principal por pantalla (boton(..., 'principal')).
+    - El atajo de teclado va escrito dentro del botón (atajo='Ctrl+P').
+    - Estados con punto de color y una palabra, nunca píldoras ni cajas de color.
+    - Cifras de dinero con dinero(): «$ 1.234.567», «− $ 19.000», «$ 0» en gris y «—» si no hay dato.
+    - Atributos extra (Alpine, data-*, id) van en `atributos`, un dict: {'@click': 'guardar()', 'x-ref': 'boton'}.
+      Nada de estilos escritos en el elemento (el atributo style): si falta una clase, se pide en sistema.css.
+    ====================================================================================================== -#}
+{%- from "_iconos.html" import icono -%}
+
+{#- ---------------------------------------------------------------------------------------------- dinero
+    dinero(valor, total=False, clase='')
+    valor: entero en pesos (o None). total=True: el total final, con doble subrayado contable. -#}
+{%- macro dinero(valor, total=False, clase='') -%}
+{%- if valor is none or valor == '' -%}
+<span class="din din-nada{{ ' ' ~ clase if clase }}" title="Sin dato">—</span>
+{%- else -%}
+{%- set n = valor|int -%}
+<span class="din{{ ' din-cero' if n == 0 }}{{ ' din-total' if total }}{{ ' ' ~ clase if clase }}"><i>{% if n < 0 %}−&nbsp;{% endif %}$</i>{{ '{:,}'.format(n|abs)|replace(',', '.') }}</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- ------------------------------------------------------------------------------- encabezado de sección
+    {% call encabezado_seccion('Pendientes', nota='4 por hacer') %}{{ boton('Ver todos', 'fantasma') }}{% endcall %}
+    El contenido del call va a la derecha. Sin call, solo título y nota. nivel: 2 (h2) o 3 (h3). -#}
+{%- macro encabezado_seccion(titulo, nota=None, nivel=2, id=None) -%}
+<div class="seccion-cabeza">
+  <h{{ nivel }}{% if id %} id="{{ id }}"{% endif %}>{{ titulo }}</h{{ nivel }}>
+  {%- if nota %}<span class="nota">{{ nota }}</span>{% endif %}
+  {%- if caller %}<div class="fin">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- ---------------------------------------------------------------------------------- franja de cifras
+    franja([{'rotulo': 'Vendido', 'valor': 1204300, 'nota': '79 registros'},
+            {'rotulo': 'Guías', 'valor': 76, 'dinero': False},
+            {'rotulo': 'Efectivo esperado', 'valor': 824000, 'final': True}], compacta=False, etiqueta='Cifras de hoy')
+    La cifra con final=True cierra la franja: aparte, a la derecha y con doble subrayado.
+    cifra(...) arma una sola, para escribir la <dl class="franja"> a mano. Nunca tarjetas. -#}
+{%- macro cifra(rotulo, valor, nota=None, final=False, dinero_=True) -%}
+<div{% if final %} class="franja-final"{% endif %}>
+  <dt>{{ rotulo }}</dt>
+  <dd>{% if dinero_ %}{{ dinero(valor, total=final) }}{% elif valor is none %}<span class="din-nada">—</span>{% else %}{{ '{:,}'.format(valor)|replace(',', '.') if valor is number else valor }}{% endif %}</dd>
+  {%- if nota %}<dd class="franja-nota">{{ nota }}</dd>{% endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro franja(cifras, compacta=False, etiqueta=None) -%}
+<dl class="franja{{ ' franja-compacta' if compacta }}"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  {%- for c in cifras %}
+  {{ cifra(c.rotulo, c.valor, c.nota, c.final, c.dinero if c.dinero is defined else True) }}
+  {%- endfor %}
+</dl>
+{%- endmacro -%}
+
+{#- ------------------------------------------------------------------------------------------- botones
+    boton(texto, tipo='secundario', ico=None, atajo=None, tam=None, tipo_boton='button', href=None,
+          inactivo=False, cargando=False, clase='', atributos={})
+    tipo: 'principal' (una por pantalla) · 'secundario' · 'peligro' · 'peligro-lleno' (solo en la confirmación) ·
+          'fantasma' (acciones de barra, de fila y de sección) · 'enlace'
+    tam: None (36 px) · 's' (32 px; 28 px dentro de una tabla) · 'l' (44 px)
+    atajo: se escribe dentro del botón ('Ctrl+P', 'F2', 'Enter').
+    cargando=True: el botón se desactiva y muestra el giro; el texto no cambia.
+    Con href sale un enlace con forma de botón (navegar), sin href un <button> (hacer algo). -#}
+{%- macro boton(texto, tipo='secundario', ico=None, atajo=None, tam=None, tipo_boton='button', href=None,
+                inactivo=False, cargando=False, clase='', atributos={}) -%}
+{%- set CLASES = {'principal': 'btn-primario', 'secundario': 'btn-secundario', 'peligro': 'btn-peligro',
+                  'peligro-lleno': 'btn-peligro-lleno', 'fantasma': 'btn-texto', 'enlace': 'btn-texto btn-enlace'} -%}
+{%- set c = 'btn ' ~ CLASES.get(tipo, 'btn-secundario') ~ (' btn-' ~ tam if tam else '') ~ (' es-cargando' if cargando else '')
+            ~ (' ' ~ clase if clase else '') -%}
+{%- set atajo_aria = atajo|replace('Ctrl', 'Control')|replace('Mayús', 'Shift') if atajo else '' -%}
+{%- if href and not inactivo -%}
+<a class="{{ c }}" href="{{ href }}"{% if atajo %} aria-keyshortcuts="{{ atajo_aria }}"{% endif %}{{ atributos|xmlattr }}>
+  {%- if ico %}{{ icono(ico) }}{% endif %}{{ texto }}{% if atajo %}<span class="tecla">{{ atajo }}</span>{% endif %}</a>
+{%- else -%}
+<button class="{{ c }}" type="{{ tipo_boton }}"{% if inactivo or cargando %} disabled{% endif %}{% if cargando %} aria-busy="true"{% endif %}
+  {%- if atajo %} aria-keyshortcuts="{{ atajo_aria }}"{% endif %}{{ atributos|xmlattr }}>
+  {%- if cargando %}<span class="giro" aria-hidden="true"></span>{% elif ico %}{{ icono(ico) }}{% endif %}{{ texto }}
+  {%- if atajo %}<span class="tecla">{{ atajo }}</span>{% endif %}</button>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- boton_icono(ico, etiqueta, tipo='fantasma', tam=None, atajo=None, inactivo=False, atributos={})
+    Solo ícono. `etiqueta` es obligatoria: es lo que lee el lector de pantalla y lo que sale al pasar el cursor. -#}
+{%- macro boton_icono(ico, etiqueta, tipo='fantasma', tam=None, atajo=None, inactivo=False, href=None, clase='', atributos={}) -%}
+{%- set CLASES = {'principal': 'btn-primario', 'secundario': 'btn-secundario', 'peligro': 'btn-peligro', 'fantasma': 'btn-texto'} -%}
+{%- set c = 'btn btn-icono ' ~ CLASES.get(tipo, 'btn-texto') ~ (' btn-' ~ tam if tam else '') ~ (' ' ~ clase if clase else '') -%}
+{%- set ayuda = etiqueta ~ (' (' ~ atajo ~ ')' if atajo else '') -%}
+{%- if href and not inactivo -%}
+<a class="{{ c }}" href="{{ href }}" aria-label="{{ etiqueta }}" title="{{ ayuda }}"{{ atributos|xmlattr }}>{{ icono(ico) }}</a>
+{%- else -%}
+<button class="{{ c }}" type="button" aria-label="{{ etiqueta }}" title="{{ ayuda }}"{% if inactivo %} disabled{% endif %}
+  {%- if atajo %} aria-keyshortcuts="{{ atajo|replace('Ctrl', 'Control') }}"{% endif %}{{ atributos|xmlattr }}>{{ icono(ico) }}</button>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- --------------------------------------------------------------------------------------------- campos
+    campo(nombre, etiqueta, valor='', tipo='text', ayuda=None, error=None, opcional=False, id=None, tam=None,
+          ejemplo=None, inactivo=False, clase='', atributos={})
+    El rótulo va unido al campo (for/id). `ayuda`: una frase corta debajo. `error`: el problema y cómo
+    arreglarlo; marca el campo (aria-invalid) y queda unido a él (aria-describedby).
+    tipo='textarea' da un área de texto. -#}
+{%- macro _describe(id_, ayuda, error) -%}
+{%- if ayuda or error %} aria-describedby="{{ ((id_ ~ '-ayuda ') if ayuda else '') ~ ((id_ ~ '-error') if error else '') }}"{% endif -%}
+{%- if error %} aria-invalid="true"{% endif -%}
+{%- endmacro -%}
+
+{%- macro _pie_campo(id_, ayuda, error) -%}
+{%- if ayuda %}<p class="campo-ayuda" id="{{ id_ }}-ayuda">{{ ayuda }}</p>{% endif -%}
+{%- if error %}<p class="campo-error" id="{{ id_ }}-error">{{ icono('error') }}<span>{{ error }}</span></p>{% endif -%}
+{%- endmacro -%}
+
+{%- macro _rotulo(id_, etiqueta, opcional) -%}
+<label for="{{ id_ }}">{{ etiqueta }}{% if opcional %} <span class="opcional">opcional</span>{% endif %}</label>
+{%- endmacro -%}
+
+{%- macro campo(nombre, etiqueta, valor='', tipo='text', ayuda=None, error=None, opcional=False, id=None, tam=None,
+                ejemplo=None, inactivo=False, clase='', atributos={}) -%}
+{%- set id_ = id or nombre -%}
+{%- set c = 'entrada' ~ (' entrada-' ~ tam if tam else '') ~ (' num' if tipo in ('number', 'date', 'tel') else '') -%}
+<div class="campo{{ ' ' ~ clase if clase }}">
+  {{ _rotulo(id_, etiqueta, opcional) }}
+  {%- if tipo == 'textarea' %}
+  <textarea class="{{ c }}" id="{{ id_ }}" name="{{ nombre }}"{% if ejemplo %} placeholder="{{ ejemplo }}"{% endif %}
+    {%- if inactivo %} disabled{% endif %}{{ _describe(id_, ayuda, error) }}{{ atributos|xmlattr }}>{{ valor if valor is not none }}</textarea>
+  {%- else %}
+  <input class="{{ c }}" id="{{ id_ }}" name="{{ nombre }}" type="{{ tipo }}" value="{{ valor if valor is not none }}"
+    {%- if ejemplo %} placeholder="{{ ejemplo }}"{% endif %}{% if inactivo %} disabled{% endif %}
+    {{- _describe(id_, ayuda, error) }}{{ atributos|xmlattr }}>
+  {%- endif %}
+  {{ _pie_campo(id_, ayuda, error) }}
+</div>
+{%- endmacro -%}
+
+{#- campo_dinero(nombre, etiqueta, valor=None, modelo=None, negativo=False, ...): «$» fijo a la izquierda y la cifra a
+    la derecha, con puntos de mil.
+    Con modelo (dentro de un componente de Alpine) lleva x-dinero="modelo" de app.js: puntos de mil mientras se
+    escribe, el modelo recibe el entero (null si está vacío), los centavos se ignoran con aviso, pegar «$ 1.250.000»
+    funciona. negativo=True acepta valores negativos (x-dinero.negativo).
+    Sin modelo es un campo de formulario corriente: el servidor lee el texto con util.a_pesos. -#}
+{%- macro campo_dinero(nombre, etiqueta, valor=None, modelo=None, negativo=False, ayuda=None, error=None, opcional=False,
+                       id=None, tam=None, inactivo=False, clase='', atributos={}) -%}
+{%- set id_ = id or nombre -%}
+<div class="campo{{ ' ' ~ clase if clase }}">
+  {{ _rotulo(id_, etiqueta, opcional) }}
+  <span class="entrada-grupo campo-dinero">
+    <input class="entrada num{{ ' entrada-' ~ tam if tam }}" id="{{ id_ }}" name="{{ nombre }}" type="text"
+      inputmode="{{ 'text' if negativo else 'numeric' }}" autocomplete="off" spellcheck="false"
+      {%- if modelo %} x-dinero{{ '.negativo' if negativo }}="{{ modelo }}"{% endif %}
+      {%- if valor is not none and valor != '' %} value="{% if valor|int < 0 %}-{% endif %}{{ '{:,}'.format(valor|int|abs)|replace(',', '.') }}"{% endif %}
+      {%- if inactivo %} disabled{% endif %}{{ _describe(id_, ayuda, error) }}{{ atributos|xmlattr }}>
+    <span class="prefijo" aria-hidden="true">$</span>
+  </span>
+  {{ _pie_campo(id_, ayuda, error) }}
+</div>
+{%- endmacro -%}
+
+{#- selector(nombre, etiqueta, opciones, elegida=None, ...): lista desplegable.
+    opciones: [('efectivo', 'Efectivo'), ...] o ['Efectivo', ...]. vacia='Elija una cuenta' agrega la opción vacía. -#}
+{%- macro selector(nombre, etiqueta, opciones, elegida=None, vacia=None, ayuda=None, error=None, opcional=False, id=None,
+                   tam=None, inactivo=False, clase='', atributos={}) -%}
+{%- set id_ = id or nombre -%}
+<div class="campo{{ ' ' ~ clase if clase }}">
+  {{ _rotulo(id_, etiqueta, opcional) }}
+  <select class="entrada{{ ' entrada-' ~ tam if tam }}" id="{{ id_ }}" name="{{ nombre }}"{% if inactivo %} disabled{% endif %}
+    {{- _describe(id_, ayuda, error) }}{{ atributos|xmlattr }}>
+    {%- if vacia %}<option value="">{{ vacia }}</option>{% endif %}
+    {%- for o in opciones %}
+    {%- set v, t = (o[0], o[1]) if o is not string else (o, o) %}
+    <option value="{{ v }}"{% if elegida is not none and v|string == elegida|string %} selected{% endif %}>{{ t }}</option>
+    {%- endfor %}
+  </select>
+  {{ _pie_campo(id_, ayuda, error) }}
+</div>
+{%- endmacro -%}
+
+{#- casilla(nombre, texto, marcada=False, valor='1', id=None, radio=False, inactivo=False, error=False, atributos={}) -#}
+{%- macro casilla(nombre, texto, marcada=False, valor='1', id=None, radio=False, inactivo=False, error=False, clase='', atributos={}) -%}
+<label class="casilla{{ ' ' ~ clase if clase }}">
+  <input type="{{ 'radio' if radio else 'checkbox' }}" name="{{ nombre }}" value="{{ valor }}"{% if id %} id="{{ id }}"{% endif %}
+    {%- if marcada %} checked{% endif %}{% if inactivo %} disabled{% endif %}{% if error %} aria-invalid="true"{% endif %}{{ atributos|xmlattr }}>
+  <span>{{ texto }}</span>
+</label>
+{%- endmacro -%}
+
+{#- interruptor(nombre, texto, encendido=False, ...): para lo que se enciende y se apaga (copia automática). -#}
+{%- macro interruptor(nombre, texto, encendido=False, id=None, inactivo=False, clase='', atributos={}) -%}
+<label class="interruptor{{ ' ' ~ clase if clase }}">
+  <input type="checkbox" role="switch" name="{{ nombre }}"{% if id %} id="{{ id }}"{% endif %}{% if encendido %} checked{% endif %}
+    {%- if inactivo %} disabled{% endif %}{{ atributos|xmlattr }}><span class="interruptor-pista" aria-hidden="true"></span>{{ texto }}
+</label>
+{%- endmacro -%}
+
+{#- --------------------------------------------------------------------------------- control segmentado
+    segmentado(nombre, etiqueta, opciones, elegida, tam=None): una de pocas opciones, con radios de verdad.
+    opciones: [('dia', 'Día'), ('mes', 'Mes')]. La etiqueta no se ve pero la lee el lector de pantalla. -#}
+{%- macro segmentado(nombre, etiqueta, opciones, elegida=None, tam=None, inactivo=False, atributos={}) -%}
+<fieldset class="segmentado{{ ' segmentado-' ~ tam if tam }}"{% if inactivo %} disabled{% endif %}>
+  <legend class="oculto-visual">{{ etiqueta }}</legend>
+  {%- for o in opciones %}
+  {%- set v, t = (o[0], o[1]) if o is not string else (o, o) %}
+  <label class="segmento"><input type="radio" name="{{ nombre }}" value="{{ v }}"{% if v|string == elegida|string %} checked{% endif %}{{ atributos|xmlattr }}><span data-t="{{ t }}"><span>{{ t }}</span></span></label>
+  {%- endfor %}
+</fieldset>
+{%- endmacro -%}
+
+{#- ------------------------------------------------------------------------------------------ pestañas
+    pestanas(etiqueta, opciones, activa): opciones [('todos', 'Todos', 1234), ('gastos', 'Gastos', None)].
+    El tercer valor (opcional) es la cuenta que va junto al nombre. Cada pestaña controla el panel
+    id="panel-<clave>" (role="tabpanel", aria-labelledby="pestana-<clave>"), que escribe la pantalla. -#}
+{%- macro pestanas(etiqueta, opciones, activa, atributos={}) -%}
+<div class="pestanas" role="tablist" aria-label="{{ etiqueta }}">
+  {%- for o in opciones %}
+  {%- set clave, texto = o[0], o[1] %}
+  <button class="pestana" type="button" role="tab" id="pestana-{{ clave }}" aria-controls="panel-{{ clave }}"
+          aria-selected="{{ 'true' if clave == activa else 'false' }}" tabindex="{{ '0' if clave == activa else '-1' }}"{{ atributos|xmlattr }}>
+    <span class="pestana-nombre" data-t="{{ texto }}"><span>{{ texto }}</span></span>
+    {%- if o|length > 2 and o[2] is not none %}<span class="cuenta">{{ '{:,}'.format(o[2])|replace(',', '.') if o[2] is number else o[2] }}</span>{% endif %}
+  </button>
+  {%- endfor %}
+</div>
+{%- endmacro -%}
+
+{#- -------------------------------------------------------------------------------------------- estado
+    estado(texto, tipo=None, nota=None): punto de color y una palabra o frase corta. Sin cajas ni píldoras.
+    tipo: 'bien' (cuadrada, cerrada) · 'alerta' (sin cerrar, por cobrar) · 'error' (diferencia) ·
+          'activo' (abierta ahora) · None (neutro, gris) -#}
+{%- macro estado(texto, tipo=None, nota=None) -%}
+<span class="estado{{ ' estado-' ~ tipo if tipo }}">{{ texto }}{% if nota %} <small>{{ nota }}</small>{% endif %}</span>
+{%- endmacro -%}
+
+{#- ------------------------------------------------------------------------------------- aviso en línea
+    aviso(texto, tipo='info', titulo=None): dentro de una hoja o de un diálogo.
+    tipo: 'info' · 'bien' · 'alerta' · 'error' (este se anuncia de inmediato: role="alert").
+    Con call, lo de adentro va a la derecha (acciones). -#}
+{%- macro aviso(texto, tipo='info', titulo=None, id=None) -%}
+{%- set ICONO = {'info': 'info', 'bien': 'bien', 'alerta': 'alerta', 'error': 'error'} -%}
+<div class="aviso aviso-{{ tipo }}" role="{{ 'alert' if tipo == 'error' else 'status' }}"{% if id %} id="{{ id }}"{% endif %}>
+  {{- icono(ICONO.get(tipo, 'info')) }}
+  <div class="aviso-cuerpo">
+    {%- if titulo %}<p><strong>{{ titulo }}</strong></p><p class="nota">{{ texto }}</p>{% else %}<p>{{ texto }}</p>{% endif %}
+  </div>
+  {%- if caller %}<div class="aviso-acciones">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- --------------------------------------------------------------------------------------------- banda
+    {% call banda('Está en la caja del martes 1 de diciembre, no es hoy.', 'alerta', 'calendario') %}
+      {{ boton('Ir a hoy', 'secundario', tam='s', href='/caja') }}{% endcall %}
+    Va en el bloque «banda» de base.html: de borde a borde, bajo la barra superior.
+    tipo: 'alerta' (atención) · 'info' · 'cerrado' (día o mes cerrado: solo lectura).
+    Para poner una parte en negrita arme el texto con {% set t %}…<strong>…</strong>{% endset %}. -#}
+{%- macro banda(texto, tipo='alerta', ico=None) -%}
+{%- set ICONO = {'alerta': 'alerta', 'info': 'info', 'cerrado': 'candado'} -%}
+<div class="banda{{ ' banda-' ~ tipo if tipo != 'alerta' }}" role="status">
+  <div class="banda-interior">
+    {{- icono(ico or ICONO.get(tipo, 'info')) }}<p>{{ texto }}</p>
+    {%- if caller %}<div class="fin">{{ caller() }}</div>{% endif %}
+  </div>
+</div>
+{%- endmacro -%}
+
+{#- ------------------------------------------------------------------------- vacío, cargando y error
+    vacio(titulo, texto=None, ico='info'): una frase que dice qué pasa y, en el call, el botón que lo resuelve.
+    cargando(texto='Cargando…'): giro y texto, alineado con la sangría de la hoja.
+    fallo(titulo, texto, atributos={'@click': 'cargar()'}, error='$data.carga && $data.carga.error'): no se pudo
+      cargar; siempre trae «Reintentar». El párrafo dice la frase del error (estadoCarga de app.js la guarda en
+      carga.error: sesión terminada, sin permiso, sin conexión, lo que explicó el programa) y, si no la hay, `texto`
+      (también sin JavaScript). La pantalla que guarda su estado con otro nombre pasa el suyo:
+      error='$data.cargaDif && $data.cargaDif.error'; error=None deja el texto fijo (la muestra). -#}
+{%- macro vacio(titulo, texto=None, ico='info') -%}
+<div class="vacio">
+  {{- icono(ico) }}
+  <h3>{{ titulo }}</h3>
+  {%- if texto %}<p>{{ texto }}</p>{% endif %}
+  {%- if caller %}<div class="vacio-acciones">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro cargando(texto='Cargando…') -%}
+<p class="cargando" role="status"><span class="giro" aria-hidden="true"></span>{{ texto }}</p>
+{%- endmacro -%}
+
+{%- macro fallo(titulo, texto='El programa no respondió. Sus datos no se perdieron.', atributos={},
+                error='$data.carga && $data.carga.error') -%}
+<div class="fallo" role="alert">
+  {{- icono('error') }}
+  <div>
+    <h3>{{ titulo }}</h3>
+    {%- if error %}
+    <p data-texto="{{ texto }}" x-text="typeof ({{ error }}) === 'string' && ({{ error }}) ? ({{ error }}) : $el.dataset.texto">{{ texto }}</p>
+    {%- else %}
+    <p>{{ texto }}</p>
+    {%- endif %}
+    <div class="vacio-acciones">
+      <button class="btn btn-secundario" type="button"{{ atributos|xmlattr }}>{{ icono('refrescar') }}Reintentar</button>
+      {%- if caller %}{{ caller() }}{% endif %}
+    </div>
+  </div>
+</div>
+{%- endmacro -%}
+
+{#- --------------------------------------------------------------------------------------------- tabla
+    {% call tabla('Ventas del día', [{'titulo': 'Guía'}, {'titulo': 'Valor', 'clase': 'cifra'}],
+                  pie=[{'texto': 'Total'}, {'dinero': 1234567, 'total': True, 'clase': 'cifra'}]) %}
+      <tr><td>2936955101165</td><td class="cifra">{{ dinero(14000) }}</td></tr>
+    {% endcall %}
+    Encabezado fijo arriba y totales fijos abajo mientras las filas se desplazan (fija=True, dentro de una zona
+    con alto definido). densidad: None (36 px) · 'compacta' (32 px). Las columnas de cifras llevan clase 'cifra'
+    en el encabezado Y en cada celda. -#}
+{%- macro tabla(etiqueta, columnas, pie=None, fija=True, densidad=None, clase='', id=None, desplaza=True) -%}
+{%- set t -%}
+<table class="tabla{{ ' tabla-fija' if fija }}{{ ' tabla-' ~ densidad if densidad }}{{ ' ' ~ clase if clase }}"{% if id %} id="{{ id }}"{% endif %}{% if not desplaza %} aria-label="{{ etiqueta }}"{% endif %}>
+  <thead>
+    <tr>
+      {%- for c in columnas %}
+      {%- set col = c if c is mapping else {'titulo': c} %}
+      <th scope="col"{% if col.clase %} class="{{ col.clase }}"{% endif %}{% if col.ancho %} data-ancho="{{ col.ancho }}"{% endif %}>
+        {%- if col.oculto %}<span class="oculto-visual">{{ col.titulo }}</span>{% else %}{{ col.titulo }}{% endif %}</th>
+      {%- endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {{- caller() if caller }}
+  </tbody>
+  {%- if pie %}
+  <tfoot>
+    <tr>
+      {%- for p in pie %}
+      {%- set cel = p if p is mapping else {'texto': p} %}
+      <td{% if cel.clase %} class="{{ cel.clase }}"{% endif %}{% if cel.columnas %} colspan="{{ cel.columnas }}"{% endif %}>
+        {%- if cel.dinero is defined %}{{ dinero(cel.dinero, total=cel.total) }}{% else %}{{ cel.texto }}{% endif %}</td>
+      {%- endfor %}
+    </tr>
+  </tfoot>
+  {%- endif %}
+</table>
+{%- endset -%}
+{%- if desplaza -%}
+<div class="desplaza" tabindex="0" role="region" aria-label="{{ etiqueta }}">{{ t }}</div>
+{%- else -%}
+{{ t }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- ----------------------------------------------------------------------------------------- paginador
+    paginador(pagina, paginas, total=None, por_pagina=50, url='?pagina={n}', que='movimientos')
+    Muestra «1–50 de 1.234 movimientos» y los números de página (con «…» si son muchos). url lleva {n}.
+    Si la pantalla pagina con Alpine, copie este marcado y cambie los href por @click. -#}
+{%- macro paginador(pagina, paginas, total=None, por_pagina=50, url='?pagina={n}', que='registros') -%}
+{%- set pagina = pagina|int -%}{%- set paginas = [paginas|int, 1]|max -%}
+<nav class="paginacion" aria-label="Páginas de {{ que }}">
+  {%- if total is not none %}
+  {%- set desde = (pagina - 1) * por_pagina + 1 %}{% set hasta = [pagina * por_pagina, total]|min %}
+  <span>{% if total %}<strong>{{ desde }}–{{ hasta }}</strong> de <strong>{{ '{:,}'.format(total)|replace(',', '.') }}</strong> {{ que }}{% else %}Sin {{ que }}{% endif %}</span>
+  {%- endif %}
+  <div class="paginas">
+    {%- if pagina > 1 %}
+    <a class="pag" href="{{ url|replace('{n}', (pagina - 1)|string) }}" aria-label="Página anterior">{{ icono('anterior') }}</a>
+    {%- else %}
+    <button class="pag" type="button" disabled aria-label="Página anterior">{{ icono('anterior') }}</button>
+    {%- endif %}
+    {%- set ns = namespace(previa=0) %}
+    {%- for n in range(1, paginas + 1) %}
+    {%- if n == 1 or n == paginas or (n >= pagina - 1 and n <= pagina + 1) %}
+    {%- if ns.previa and n - ns.previa > 1 %}<span class="hueco" aria-hidden="true">…</span>{% endif %}
+    {%- set ns.previa = n %}
+    <a class="pag" href="{{ url|replace('{n}', n|string) }}"{% if n == pagina %} aria-current="page"{% endif %} aria-label="Página {{ n }}">{{ n }}</a>
+    {%- endif %}
+    {%- endfor %}
+    {%- if pagina < paginas %}
+    <a class="pag" href="{{ url|replace('{n}', (pagina + 1)|string) }}" aria-label="Página siguiente">{{ icono('siguiente') }}</a>
+    {%- else %}
+    <button class="pag" type="button" disabled aria-label="Página siguiente">{{ icono('siguiente') }}</button>
+    {%- endif %}
+  </div>
+</nav>
+{%- endmacro -%}
+
+{#- --------------------------------------------------------------------------------------- menú «Más»
+    menu_mas(opciones, etiqueta='Más', id='mas', solo_icono=False)
+    opciones: [{'texto': 'Exportar a Excel', 'ico': 'descargar', 'href': '/…'},
+               {'texto': 'Anular', 'ico': 'anular', 'peligro': True, 'accion': 'anular()'},
+               {'separador': True}, {'texto': 'Imprimir', 'atajo': 'Ctrl+P', 'accion': 'window.print()'}]
+    'accion' es código de Alpine (o de JavaScript) que corre al elegir. Usa el componente menuDesplegable de app.js
+    (el mismo del menú de la persona): se abre con clic, Enter o flecha abajo; se recorre con las flechas, Inicio y
+    Fin; Escape lo cierra y devuelve el foco al botón. -#}
+{%- macro menu_mas(opciones, etiqueta='Más', id='mas', solo_icono=False, tam=None) -%}
+<div class="ancla-menu" x-data="menuDesplegable" @keydown.escape.stop="cerrar(true)" @click.outside="cerrar(false)">
+  <button class="btn btn-texto{{ ' btn-icono' if solo_icono }}{{ ' btn-' ~ tam if tam }}" type="button" x-ref="boton" id="{{ id }}-boton"
+          aria-haspopup="menu" aria-controls="{{ id }}-menu" aria-expanded="false" :aria-expanded="abierto ? 'true' : 'false'"
+          {%- if solo_icono %} aria-label="{{ etiqueta }}" title="{{ etiqueta }}"{% endif %}
+          @click="alternar()" @keydown.down.prevent="abrir()">
+    {%- if solo_icono %}{{ icono('mas-opciones') }}{% else %}{{ etiqueta }}{{ icono('abajo') }}{% endif %}</button>
+  <div class="menu" id="{{ id }}-menu" role="menu" aria-labelledby="{{ id }}-boton" x-ref="menu" x-show="abierto" x-cloak
+       @keydown.down.prevent="mover(1)" @keydown.up.prevent="mover(-1)" @keydown.home.prevent="primero()"
+       @keydown.end.prevent="ultimo()" @keydown.tab="cerrar(false)">
+    {%- for o in opciones %}
+    {%- if o.separador %}
+    <div class="menu-separador" role="separator"></div>
+    {%- elif o.href and not o.inactivo %}
+    <a class="menu-opcion{{ ' es-peligro' if o.peligro }}" role="menuitem" href="{{ o.href }}">
+      {%- if o.ico %}{{ icono(o.ico) }}{% endif %}{{ o.texto }}{% if o.atajo %}<span class="tecla">{{ o.atajo }}</span>{% endif %}</a>
+    {%- else %}
+    <button class="menu-opcion{{ ' es-peligro' if o.peligro }}" role="menuitem" type="button"
+      {%- if o.inactivo %} aria-disabled="true"{% else %} @click="cerrar(true); {{ o.accion }}"{% endif %}>
+      {%- if o.ico %}{{ icono(o.ico) }}{% endif %}{{ o.texto }}{% if o.atajo %}<span class="tecla">{{ o.atajo }}</span>{% endif %}</button>
+    {%- endif %}
+    {%- endfor %}
+  </div>
+</div>
+{%- endmacro -%}

@@ -1,0 +1,148 @@
+{
+ "id": "03-reabrir-motivo",
+ "pantalla": "/caja/{ayer}",
+ "url_final": "/caja/2026-12-08",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:42:46",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 419,
+  "y": 201,
+  "w": 508,
+  "h": 301
+ },
+ "png": "03-reabrir-motivo.png",
+ "png_px": [
+  1016,
+  602
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#dlg-confirmacion-motivo",
+   "en_plantilla": "#dlg-confirmacion-motivo",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 64,
+    "y": 168.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    225.06,
+    186.5
+   ]
+  },
+  {
+   "en": ".dialogo.confirmacion [data-principal]",
+   "en_plantilla": ".dialogo.confirmacion [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 341.52,
+    "y": 224.5,
+    "w": 122.48,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    417.46,
+    250.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   64,
+   36.5,
+   322.7,
+   20,
+   16
+  ],
+  [
+   64,
+   67.5,
+   396.0,
+   18,
+   14
+  ],
+  [
+   64,
+   87.5,
+   396.7,
+   18,
+   14
+  ],
+  [
+   64,
+   115.5,
+   299.5,
+   16,
+   13
+  ],
+  [
+   64,
+   148.5,
+   41.5,
+   16,
+   13
+  ],
+  [
+   261.1,
+   233.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   356.5,
+   233.5,
+   92.5,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   64,
+   168.5,
+   400,
+   36
+  ],
+  [
+   246.1,
+   224.5,
+   87.4,
+   36
+  ],
+  [
+   341.5,
+   224.5,
+   122.5,
+   36
+  ]
+ ]
+}

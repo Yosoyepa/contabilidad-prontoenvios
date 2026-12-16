@@ -1,0 +1,582 @@
+# Capítulo 13 (PLAN.md, 5): Configuración. Rótulos copiados de /configuracion/<sección>. Cambiar su contraseña
+# (13.8 del PLAN) no lleva sección propia: el índice remite al capítulo 1 (1.5), donde está explicado.
+# Las figuras no guardan nada: no marcan casillas de permisos, no prueban la pistola, no agregan palabras ni cuentas.
+clave = "configuracion"
+parte = "administracion"
+titulo = "Configuración"
+orden = 13
+quien = "La administradora"
+resumen = """Los datos de la oficina, los avisos, las cuentas, las categorías, las personas, los gastos fijos y el \
+equipo de la oficina."""
+
+# ------------------------------------------------------------------------------------------------------- el índice
+[[tema]]
+id = "partes-de-la-configuracion"
+tipo = "referencia"
+titulo = "Encontrar cada ajuste en Configuración"
+para_que = """**Configuración** tiene a la izquierda un índice con sus secciones, en tres grupos. Al hacer clic en una, \
+se abre a la derecha."""
+donde = "**Configuración**, en el menú"
+solo_administradora = true
+
+# El índice, sin el resto de la pantalla. Los grupos van pegados: solo el número junto al título de cada grupo, sin
+# recuadro. El margen de la derecha (para los números) mostraba tiras de los cuadros de la sección: van ocultos.
+[[tema.figura]]
+id = "13-configuracion"
+pantalla = "/configuracion/negocio"
+recorte = "nav.config-nav"
+margen = [18, 46, 10, 10]
+ocultar = [".config-cuerpo"]
+leyenda = "El índice de **Configuración**."
+
+[[tema.figura.marca]]
+en = "#config-grupo-1"
+tipo = "zona"
+numero = 1
+lado = "derecha"
+recuadro = false
+
+[[tema.figura.marca]]
+en = "#config-grupo-2"
+tipo = "zona"
+numero = 2
+lado = "derecha"
+recuadro = false
+
+[[tema.figura.marca]]
+en = "#config-grupo-3"
+tipo = "zona"
+numero = 3
+lado = "derecha"
+recuadro = false
+
+[[tema.bloque]]
+figura = "13-configuracion"
+zonas = [
+  { numero = 1, nombre = "El negocio.", texto = """**Datos del negocio** (sección @[datos-del-negocio]), **Avisos y \
+plazos** (sección @[avisos-y-plazos]), **Cuentas** (sección @[cuentas]), **Categorías** (sección @[categorias]) y \
+**Gastos fijos** (sección @[gastos-fijos]).""" },
+  { numero = 2, nombre = "Personas.", texto = """**Usuarios y permisos** (sección @[usuarios-y-permisos]) y **Mi \
+contraseña** (sección @[cambiar-su-contrasena]).""" },
+  { numero = 3, nombre = "Equipo y datos.", texto = """**Escáner, pistola y conteo** (sección \
+@[escaner-pistola-y-conteo]), **Copias de seguridad** e **Historial de cambios**, que se explican en el capítulo \
+@[copias-e-historial].""" },
+]
+
+[[tema.bloque]]
+texto = """El cajero, en **Configuración**, solo ve **Mi contraseña**.
+
+Si sale de una sección con cambios sin guardar, el programa pregunta «¿Salir sin guardar los cambios?». **Seguir \
+aquí** vuelve a la sección; **Salir sin guardar** deja todo como estaba."""
+
+# ------------------------------------------------------------------------------------------- datos del negocio
+# Sin figura (13-negocio es opcional en el PLAN): nueve campos y un botón.
+[[tema]]
+id = "datos-del-negocio"
+titulo = "Cambiar los datos del negocio"
+para_que = """El nombre de la oficina, el NIT y los demás datos salen en el encabezado de los documentos que se \
+imprimen: cierres de caja, recibos y estados de cuenta."""
+donde = "((Configuración › Datos del negocio))"
+solo_administradora = true
+
+[[tema.bloque]]
+pasos = [
+  """Escriba o corrija los datos: **Nombre del negocio**, **NIT**, **Descripción**, **Dirección**, **Ciudad**, \
+**Teléfono**, **Correo**, **Responsable** y **Pie de los documentos**.""",
+  "Revise a la derecha, en «Así sale en los documentos», cómo queda el encabezado.",
+  "Haga clic en **Guardar los datos**.",
+]
+
+[[tema.bloque]]
+texto = """El **Nombre del negocio** no puede quedar vacío: sale en la barra de arriba y en todo lo que se imprime. La \
+**Descripción** va junto al nombre; mejor corta. **Responsable** es quien firma los documentos, y el **Pie de los \
+documentos** es una frase corta que va al final de cada uno.
+
+Abajo, la pantalla dice «Hay cambios sin guardar» o «Todo está guardado». **Descartar los cambios** deja los datos \
+como estaban."""
+
+# ------------------------------------------------------------------------------------------- avisos y plazos
+[[tema]]
+id = "avisos-y-plazos"
+titulo = "Ajustar los avisos y los plazos"
+para_que = """Lo que revisa **Pendientes**, las confirmaciones de la caja y el texto del recordatorio de pago se \
+ajustan a la oficina."""
+donde = "((Configuración › Avisos y plazos))"
+solo_administradora = true
+
+# El recordatorio con sus botones y la vista previa. No se guarda.
+[[tema.figura]]
+id = "13-avisos"
+pantalla = "/configuracion/avisos"
+acciones = [
+  { desplazar = ".cfg-recordatorio" },
+  { esperar = ".cfg-recordatorio .cfg-marcas button" },
+  { pausa = 0.3 },
+]
+recorte = ".cfg-recordatorio"
+ocultar = ["nav.config-nav"]           # el filo del índice de Configuración, que el margen dejaría ver
+margen = [10, 10, 10, 44]
+leyenda = "El recordatorio de pago, con los datos que se le pueden poner y cómo queda."
+
+# Sin recuadro: el campo ya tiene su borde y el cursor, y un recuadro quedaba pegado al de los botones del paso 2
+[[tema.figura.marca]]
+en = "#cfg-texto_recordatorio"
+tipo = "escribir"
+numero = 1
+recuadro = false
+
+# Los botones del paso 2, juntos en un recuadro con el número a la izquierda: el puntero sobre un botón tapaba la nota
+# de abajo y el número quedaba encima de los botones de la primera fila
+[[tema.figura.marca]]
+en = ".cfg-recordatorio .cfg-marcas"
+tipo = "zona"
+numero = 2
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = ".cfg-vista-mensaje"
+tipo = "zona"
+numero = 3
+
+[[tema.bloque]]
+texto = """Cada renglón explica debajo para qué sirve. Escriba el valor nuevo y haga clic en **Guardar los avisos**, \
+abajo: todos se guardan juntos. **Descartar los cambios** deja todo como estaba."""
+
+[[tema.bloque]]
+tabla = { columnas = ["Renglón", "De entrada", "Para qué"], anchos = [33, 17, 50], filas = [
+  ["**Fecha de inicio de uso**", "Vacía", "Pendientes revisa la operación desde ese día. Vacía, desde el primer movimiento registrado en el programa. **Quitar la fecha** la deja vacía."],
+  ["**Avisar gastos sin soporte desde**", "$ 100.000", "Un gasto desde ese valor sin foto ni PDF del recibo aparece en Pendientes. Con 0, no avisa."],
+  ["**Avisar diferencias de caja desde**", "$ 5.000", "Un sobrante o un faltante del cuadre desde ese valor aparece en Pendientes. Con 0, avisa cualquier diferencia."],
+  ["**Días para considerar vencido un crédito**", "30", "Desde ese día, el crédito se ve vencido en **Cartera** y en Pendientes."],
+  ["**Días sin segunda copia antes de avisar**", "7", "Días sin copia fuera de este computador antes de avisar. Con 0, no avisa."],
+  ["**Días sin verificar saldos antes de avisar**", "15", "Días sin comparar el saldo de Nequi o del banco antes de avisar. Con 0, no avisa."],
+  ["**Confirmar ventas desde**", "$ 200.000", "Una venta desde ese valor pide confirmar antes de guardarse: así se ve un cero de más. Con 0, no pide confirmar."],
+  ["**Confirmar gastos desde**", "$ 500.000", "Lo mismo para los gastos."],
+  ["**Número de comprobante automático**", "Sí", "El campo del comprobante de un gasto propone el número siguiente."],
+] }
+
+[[tema.bloque]]
+subtitulo = "El recordatorio de pago"
+
+[[tema.bloque]]
+texto = """Es el mensaje que **Cartera** copia para enviarlo por WhatsApp a un cliente que debe. Los datos entre llaves, \
+como {valor}, se cambian por los de cada cliente."""
+
+[[tema.bloque]]
+pasos = [
+  "Escriba el mensaje en **Texto del recordatorio de pago**.",
+  """Para poner un dato de cada cliente, haga clic en su botón en «Poner en el texto:», por ejemplo **Valor**. Queda \
+donde está el cursor.""",
+  "Revise el mensaje en «Así queda, con datos de ejemplo».",
+]
+figura = "13-avisos"
+disposicion = "debajo"
+
+[[tema.bloque]]
+paso = "Haga clic en **Guardar los avisos**."
+
+[[tema.bloque]]
+texto = """**Volver al texto de fábrica** deja el mensaje como venía. Si el texto queda vacío, se usa el de fábrica."""
+
+# ---------------------------------------------------------------------------------------------------- cuentas
+[[tema]]
+id = "cuentas"
+titulo = "Crear o cambiar una cuenta"
+para_que = """Las cuentas son el efectivo de la caja, cada Nequi y el banco. Aquí se crean, se renombran, se les pone \
+su tecla en la caja o se desactivan."""
+donde = "((Configuración › Cuentas))"
+solo_administradora = true
+
+# El cuadro de Nequi 2 abierto con «Editar». Se cierra sin guardar.
+[[tema.figura]]
+id = "13-cuenta"
+pantalla = "/configuracion/cuentas"
+acciones = [
+  { clic = ".cfg-tabla-cuentas button >> Editar la cuenta Nequi 2" },
+  { esperar = "#dlg-cuenta-tecla" },
+  # solo la vista: sin los saldos de abajo del cuadro, que no vienen al caso (el texto dice dónde se cambian); así la
+  # figura y lo que sigue caben en una página
+  { js = "const d = document.querySelector('.dialogo[aria-labelledby=dlg-cuenta-titulo]'); d.querySelectorAll('.cfg-datos-dialogo, p.nota').forEach(e => e.style.display = 'none');" },
+  { pausa = 0.4 },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=dlg-cuenta-titulo]"
+margen = [14, 46, 14, 46]
+leyenda = "El cuadro **Editar la cuenta** de Nequi 2."
+
+[[tema.figura.marca]]
+en = "#dlg-cuenta-nombre"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#dlg-cuenta-tipo"
+tipo = "zona"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#dlg-cuenta-tecla"
+tipo = "zona"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-cuenta-titulo] [data-principal]"
+tipo = "clic"
+numero = 5
+
+[[tema.bloque]]
+paso = "Haga clic en **Agregar cuenta** o, en la fila de la cuenta, en **Editar**."
+
+[[tema.bloque]]
+pasos = [
+  "Escriba el **Nombre**.",
+  "Elija el **Tipo**: «Efectivo», «Digital (Nequi y otras)» o «Banco».",
+  "Elija la **Tecla en la caja**: al agregar una cuenta, el programa propone la primera libre. También puede dejarla «Sin tecla».",
+  "Haga clic en **Agregar la cuenta** o en **Guardar la cuenta**.",
+]
+figura = "13-cuenta"
+
+[[tema.bloque]]
+texto = """En la caja, cada cuenta se elige con su tecla; una cuenta «Sin tecla», con un clic. [[F4]] es siempre \
+Crédito. Las teclas que ya usa otra cuenta activa no se pueden elegir. **Orden en las listas** dice en qué orden salen \
+las cuentas en las listas y en los totales, de menor a mayor; en la caja, las formas de pago van en el orden de su \
+tecla.
+
+Para que una cuenta no se use más, apague **Activa** en **Editar**. La cuenta de la caja no se puede desactivar. Si la \
+cuenta todavía tiene saldo, el programa pregunta antes: **Sí, desactivarla** la desactiva de todas formas.
+
+El saldo inicial no se cambia aquí: el botón **Saldos iniciales**, abajo, lleva a **Bancos y Nequi**."""
+
+# ------------------------------------------------------------------------------------------------- categorías
+[[tema]]
+id = "categorias"
+titulo = "Cambiar las categorías y sus palabras clave"
+para_que = """Las palabras clave hacen que el programa ponga la categoría sola al registrar o al importar. Por ejemplo, \
+un gasto que dice «arriendo» queda en la categoría Arriendo."""
+donde = "((Configuración › Categorías))"
+solo_administradora = true
+
+# La categoría Arriendo abierta, con una palabra escrita (sin agregarla).
+[[tema.figura]]
+id = "13-categorias"
+pantalla = "/configuracion/categorias"
+acciones = [
+  { clic = ".cfg-cat-fila >> Arriendo" },
+  { esperar = ".cfg-cat.es-abierta .cfg-palabras-lista li" },
+  { escribir = "renta*", en = ".cfg-cat.es-abierta .cfg-agregar-palabra input" },
+  { pausa = 0.4 },
+]
+recorte = ".cfg-cat.es-abierta"
+margen = [10, 46, 10, 10]
+leyenda = "La categoría Arriendo abierta, con sus palabras clave."
+
+[[tema.figura.marca]]
+en = ".cfg-cat.es-abierta .cfg-cat-fila"
+tipo = "clic"
+numero = 1
+
+[[tema.figura.marca]]
+en = ".cfg-cat.es-abierta .cfg-agregar-palabra input"
+tipo = "escribir"
+numero = 2
+
+# Sin recuadro: el botón va pegado al campo del paso 2 y los dos recuadros quedarían juntos
+[[tema.figura.marca]]
+en = ".cfg-cat.es-abierta .cfg-agregar-palabra button"
+tipo = "clic"
+numero = 3
+recuadro = false
+
+# Recuadro sin puntero: el puntero taparía el enlace de la fila de abajo
+[[tema.figura.marca]]
+en = ".cfg-cat.es-abierta .cfg-palabras-lista li:nth-of-type(1) a"
+tipo = "zona"
+numero = 4
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en la categoría.",
+  "Escriba la palabra en «Nueva palabra clave».",
+  "Haga clic en **Agregar**.",
+  """Si quiere clasificar los gastos de antes que tienen esa palabra, haga clic en **Ver gastos anteriores que \
+coinciden**.""",
+]
+figura = "13-categorias"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Una palabra con \\* al final cubre las que empiezan así: «transp\\*» sirve para transporte y transportes. El \
+icono de la papelera quita una palabra; el aviso trae **Deshacer**.
+
+En la categoría abierta también se cambia el **Nombre** (con **Guardar el nombre**) y se apaga **Activa**. Las \
+categorías que dicen «del programa» se pueden renombrar, pero no desactivar.
+
+Las pestañas **Gastos** e **Ingresos** separan las categorías, y el buscador encuentra una categoría o una palabra. \
+**Agregar categoría** abre «Agregar una categoría»: elija si es de **Gastos** o de **Ingresos**, escriba el **Nombre** y \
+haga clic en **Agregar la categoría**.
+
+Abajo, «Probar una descripción» dice a qué categoría iría un texto: escríbalo y haga clic en **Probar**."""
+
+# ------------------------------------------------------------------------------------------ usuarios y permisos
+[[tema]]
+id = "usuarios-y-permisos"
+titulo = "Crear una persona y elegir lo que ve el cajero"
+para_que = """Cada persona entra al programa con su usuario y su contraseña. Lo que registra queda a su nombre, y lo \
+que ve el cajero lo decide la administradora."""
+donde = "((Configuración › Usuarios y permisos))"
+solo_administradora = true
+
+# El cuadro «Agregar una persona» con datos inventados. Se cierra sin guardar.
+[[tema.figura]]
+id = "13-persona"
+pantalla = "/configuracion/usuarios"
+acciones = [
+  { clic = ".config-cuerpo .seccion-cabeza button >> Agregar persona" },
+  { esperar = "#dlg-usuario-nombre" },
+  { escribir = "Andrea Muñoz", en = "#dlg-usuario-nombre" },
+  { escribir = "andrea", en = "#dlg-usuario-usuario" },
+  { escribir = "{clave_cajero}", en = "#dlg-usuario-clave" },
+  { pausa = 0.3 },
+]
+velo_liso = true
+recorte = ".dialogo[aria-labelledby=dlg-usuario-titulo]"
+margen = [14, 46, 14, 46]
+leyenda = "El cuadro **Agregar una persona**."
+
+[[tema.figura.marca]]
+en = "#dlg-usuario-nombre"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = "#dlg-usuario-usuario"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-usuario-titulo] .segmentado"
+tipo = "zona"
+numero = 3
+
+[[tema.figura.marca]]
+en = "#dlg-usuario-clave"
+tipo = "escribir"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".dialogo[aria-labelledby=dlg-usuario-titulo] [data-principal]"
+tipo = "clic"
+numero = 5
+
+# Las cuatro casillas. No se marca ninguna: se guardan al marcar.
+[[tema.figura]]
+id = "13-usuarios"
+pantalla = "/configuracion/usuarios"
+recorte = "section[aria-labelledby=t-permisos]"
+ocultar = ["nav.config-nav"]           # el filo del índice de Configuración, que el margen dejaría ver
+margen = [10, 10, 10, 44]
+leyenda = "Lo que puede ver el cajero, con las cuatro casillas marcadas."
+
+[[tema.figura.marca]]
+en = ".cfg-permisos"
+tipo = "zona"
+numero = 6
+
+[[tema.bloque]]
+paso = "Haga clic en **Agregar persona**."
+
+[[tema.bloque]]
+pasos = [
+  "Escriba el **Nombre** y el **Usuario** con el que va a entrar. El usuario después no se cambia.",
+  "Elija el **Rol**: **Cajero** o **Administrador**.",
+  """Escriba la **Contraseña**: al menos 6 caracteres para un cajero y 8 para un administrador. Para ver lo que \
+escribe, marque **Mostrar la contraseña**.""",
+  "Haga clic en **Agregar la persona**.",
+]
+figura = "13-persona"
+
+[[tema.bloque]]
+texto = """El aviso dice que la persona ya puede entrar al programa. Entréguele la contraseña en persona."""
+
+[[tema.bloque]]
+subtitulo = "Lo que puede ver el cajero"
+
+[[tema.bloque]]
+texto = """El cajero siempre puede registrar ventas, gastos y pagos de crédito en la caja, y cerrarla. No cambia días \
+cerrados, no importa ni configura."""
+
+[[tema.bloque]]
+pasos = [
+  "Marque o quite la marca a cada casilla de «Lo que puede ver el cajero».",
+]
+figura = "13-usuarios"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Cada casilla se guarda al marcarla, y el aviso trae **Deshacer**. El cambio rige desde la próxima pantalla \
+que abra el cajero."""
+
+[[tema.bloque]]
+tabla = { columnas = ["Casilla", "Sin la casilla, el cajero…"], anchos = [32, 68], filas = [
+  ["**Informes y utilidad**", "No ve **Informes** ni el mes en **Inicio**. Al entrar, va a **Caja del día**."],
+  ["**Bancos y Nequi**", "No ve **Bancos y Nequi** ni los saldos en **Inicio**."],
+  ["**Movimientos de otros días**", "No ve **Movimientos** en el menú: ve los de hoy y los que él registró."],
+  ["**Cartera completa**", "No ve la lista de lo que deben los clientes. Igual puede registrar el pago de un cliente que busque."],
+] }
+
+[[tema.bloque]]
+subtitulo = "Cambiar o desactivar a una persona"
+
+[[tema.bloque]]
+texto = """En la fila de la persona, haga clic en **Editar**: se abre un cuadro con su nombre. Ahí se cambia el nombre o \
+el rol, se pone una **Contraseña nueva** a quien la olvidó (si se deja vacía, no cambia) y se apaga **Puede entrar al \
+programa** a quien ya no trabaja en la oficina: lo que registró se conserva. Haga clic en **Guardar los cambios**.
+
+Si le cambia la contraseña a alguien, el programa le pide entrar otra vez, con la nueva, en todos los computadores. \
+A quien se desactiva, el programa lo saca de todos."""
+
+# ------------------------------------------------------------------------------------------------- gastos fijos
+[[tema]]
+id = "gastos-fijos"
+titulo = "Programar los gastos fijos"
+para_que = """Los pagos que se repiten, como el arriendo, la energía o el internet, se programan una vez. El programa \
+reconoce cada mes el pago y **Pendientes** avisa cuando se acerca el día o cuando se atrasa."""
+donde = "((Configuración › Gastos fijos))"
+solo_administradora = true
+
+[[tema.figura]]
+id = "13-gastos-fijos"
+pantalla = "/configuracion/gastos-fijos"
+acciones = [
+  { esperar = ".cfg-tabla-fijos tbody tr" },
+  { pausa = 0.4 },
+]
+recorte = "section[aria-labelledby=t-gastos-fijos]"
+margen = 8
+leyenda = "Los gastos fijos del mes, cada uno con su estado."
+
+[[tema.figura.marca]]
+en = "section[aria-labelledby=t-gastos-fijos] .seccion-cabeza button >> Agregar gasto fijo"
+tipo = "clic"
+numero = 1
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en **Agregar gasto fijo**.",
+]
+figura = "13-gastos-fijos"
+disposicion = "debajo"
+
+[[tema.bloque]]
+pasos = [
+  "En «Agregar un gasto fijo», escriba el **Nombre** y el **Día de pago**. Con 31, vence el último día de cada mes.",
+  "Escriba el **Valor habitual**. Déjelo en 0 si cambia mucho.",
+  "Elija cada cuánto **Se paga** y **Desde el mes de**.",
+  """Escriba las **Palabras para reconocer el pago**, separadas por coma, por ejemplo «energía\\*, luz\\*». Sin \
+palabras, el pago se enlaza a mano.""",
+  "Haga clic en **Agregar el gasto fijo**.",
+]
+
+[[tema.bloque]]
+texto = """Si quiere, elija también la **Categoría**, la cuenta en **Se paga desde** y las **Palabras que lo \
+descartan**."""
+
+[[tema.bloque]]
+subtitulo = "El estado de cada gasto fijo"
+
+[[tema.bloque]]
+lista = [
+  "**Pagado**: el pago se encontró en los gastos del mes, por sus palabras o enlazado a mano.",
+  "**Por pagar**: todavía no se ha pagado; dice cuándo vence.",
+  "**Atrasado** con los días: ya pasó el día de pago.",
+  "«No toca en» el mes: los que no se pagan todos los meses.",
+  "**Pausado**: no se revisa ni avisa.",
+]
+
+[[tema.bloque]]
+texto = """Arriba, la franja suma lo del mes: «Más o menos, este mes», «Ya pagado», «Por pagar» y «Atrasados». Las \
+flechas de al lado pasan al mes anterior o al siguiente.
+
+Si un pago no se reconoce solo, haga clic en **Enlazar el pago**, elija el gasto del mes y haga clic en **Es este \
+pago**. El enlace a mano gana sobre las palabras; **Soltar** lo quita.
+
+Si el programa encuentra en los gastos pagos que se repiten todos los meses, los ofrece arriba: «Estos pagos se \
+repiten todos los meses», con **Agregarlos**."""
+
+# ---------------------------------------------------------------------------------- escáner, pistola y conteo
+[[tema]]
+id = "escaner-pistola-y-conteo"
+titulo = "Preparar el escáner, la pistola y el conteo"
+para_que = """Se elige la carpeta donde el escáner deja lo que copia, se prueba que el programa lea bien la pistola y \
+se marcan los billetes y las monedas con que se cuenta la caja."""
+donde = "((Configuración › Escáner, pistola y conteo))"
+solo_administradora = true
+
+# Solo la pistola y el conteo: la carpeta de escaneos de la corrida muestra una ruta de este computador (GUIA 14), así
+# que el paso de la carpeta va sin figura. No se prueba la pistola ni se guarda nada.
+[[tema.figura]]
+id = "13-escaner"
+pantalla = "/configuracion/escaner"
+acciones = [
+  { desplazar = ".config-par" },
+  { esperar = "#cfg-pistola" },
+  { pausa = 0.3 },
+]
+recorte = ".config-par"
+margen = 8
+leyenda = "La prueba de la pistola y el conteo de la caja."
+
+[[tema.figura.marca]]
+en = "#cfg-pistola"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".cfg-denominaciones"
+tipo = "zona"
+numero = 3
+
+[[tema.figura.marca]]
+en = "section[aria-labelledby=t-conteo] button >> Guardar billetes y monedas"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+paso = """En **Carpeta de escaneos**, haga clic en **Elegir carpeta…** y elija la carpeta donde el escáner guarda los \
+documentos. Queda guardada al elegirla."""
+
+[[tema.bloque]]
+texto = """El programa toma de esa carpeta las fotos y los PDF para ponerlos como soporte. Si escribe la carpeta en \
+lugar de elegirla, haga clic en **Guardar la carpeta**. **Abrir la carpeta** la muestra en Windows."""
+
+[[tema.bloque]]
+pasos = [
+  "Haga clic en el campo **Pase aquí la pistola por una guía** y pase la pistola por cualquier guía.",
+  "En **Conteo de la caja**, marque los billetes y las monedas que recibe la oficina.",
+  "Haga clic en **Guardar billetes y monedas**.",
+]
+figura = "13-escaner"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Si la pistola funciona, sale «La pistola funciona» y el estado pasa a «Probada». Si sale «La pistola leyó, pero no \
+terminó con Enter», la pistola se debe configurar para que mande Enter al final.
+
+**Guardar billetes y monedas** se activa al cambiar una casilla; **Descartar** deja las casillas como estaban. Para \
+contar otra denominación, escríbala en «Agregar otra denominación» y haga clic en **Agregar**."""
+
+[[tema.bloque]]
+atencion = """Lo que haya en la carpeta de escaneos (fotos y PDF) lo pueden ver todas las personas del programa. No \
+guarde allí documentos personales."""
+
+# «navegador» (segundo párrafo): lo dice la pantalla («abra el navegador y escriba», app\templates\config\_escaner.html:54)
+# y ahí el programa sí se abre en el navegador del celular o del otro equipo: excepción de la GUIA (6.3).
+[[tema.bloque]]
+texto = """Al lado de la carpeta, «En este computador» dice que el programa solo se usa en este computador: otros \
+equipos y celulares no pueden entrar. Para que entren, en el computador principal abra **Instalar Contabilidad**, elija \
+**Cambiar opciones** y marque la casilla de las cajas (sección @[cambiar-la-instalacion]).
+
+Con ese permiso, ahí sale «Usar desde otro equipo o el celular»: dice qué escribir en el navegador de un celular o de \
+otro computador conectado a la red de la oficina. Cada persona entra con su usuario. El escáner se maneja \
+solo desde el computador principal: en los otros equipos se toma una foto o se elige el archivo en la carpeta de \
+escaneos."""

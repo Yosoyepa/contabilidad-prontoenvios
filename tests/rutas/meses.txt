@@ -1,0 +1,6 @@
+# Rutas de app/web/meses.py (meses cerrados, F14; la pantalla es Informes). Formato: METODO RUTA funcion. Si agrega
+# una ruta al modulo, agreguela aqui.
+GET     /api/meses-cerrados                 listar_meses_cerrados
+POST    /api/meses/{anio}/{mes}/cerrar      cerrar_mes
+POST    /api/meses/{anio}/{mes}/reabrir     reabrir_mes
+GET     /api/meses/{anio}/{mes}/paquete     paquete_mes

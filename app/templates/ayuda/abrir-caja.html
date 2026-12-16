@@ -1,0 +1,19 @@
+{#- Ayuda · Abrir la caja. Texto del tema (bloque «tema»): lo arma app/web/ayuda.py para la página y el panel. -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>La base es el efectivo con que empieza la caja: lo que quedó al cerrar el día anterior. Revísela antes de la
+  primera venta.</p>
+<ol>
+  <li>Entre a {{ ir('/caja', 'Caja del día') }}. El título es la fecha de hoy.</li>
+  <li>En «Cuadre de efectivo», a la derecha, está la «Base al abrir la caja». El programa propone lo que quedó en el
+    último cierre.</li>
+  <li>Cuente el efectivo. Si coincide, presione {{ tecla('Enter') }} en ese campo: la base queda guardada y el cursor
+    pasa a la guía.</li>
+  <li>Si es otra cifra, escríbala y presione {{ tecla('Enter') }}. El programa pide una nota con el motivo, por ejemplo
+    «la propietaria dejó $ 50.000 más».</li>
+  <li>Empiece a registrar: {{ enlace('pistola', 'ventas con la pistola') }}.</li>
+</ol>
+<p class="nota">Si un día anterior quedó sin cerrar, la base lo tiene en cuenta y la nota bajo el campo lo dice. En
+  {{ ir('/', 'Inicio') }}, «Abrir la caja de hoy» lleva al mismo lugar.</p>
+{%- endblock -%}

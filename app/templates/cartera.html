@@ -1,0 +1,558 @@
+{#- ======================================================================================================
+    Cartera (F04, CA1-CA9): lo que deben los clientes y el cobro. Pantalla fija: la lista y el cliente elegido, cada
+    uno con su propio desplazamiento.
+    - Arriba, las cifras: con cliente, sin cliente (aparte, REN-06), vencido (más de cartera_plazo_dias) y el total.
+    - La lista por antigüedad (0 a 30, 31 a 60, 61 a 90, más de 90 días) con su total; se ordena desde el
+      encabezado, se busca por nombre, documento o teléfono y se filtra «Solo vencidos». Los créditos sin cliente,
+      en su propio renglón aparte, al pie de la tabla (siempre a la vista y con las mismas columnas).
+    - A la derecha, el cliente: teléfono y documento (se cambian en el sitio y se traen del reporte de Certipostal),
+      estado de cuenta (imprimir, ver o Excel), recordatorio para copiar, las guías pendientes para marcar (o el
+      «Valor que entrega», que marca las más antiguas que alcanza), los pagos con su recibo y, abajo y siempre a la
+      vista, la barra del pago: «Recibido en · Fecha · N guías · $ X · Registrar pago». Registrar pago pide
+      confirmación con la cantidad y el valor, y ahí va la nota opcional (Enter registra).
+    - Con la casilla «movimientos» (la administradora siempre): cada fecha lleva a la caja de ese día y el lápiz de la
+      guía abre el crédito para corregirlo.
+    - El cajero sin la casilla «cartera» (F15) no ve la lista: busca al cliente y cobra.
+    Dirección: /cartera?cliente=<id> (0 = sin cliente) &vencidos=1 &q= &orden= &dir= &guia=<número> (una sola vez:
+    marca esa guía como la pistola; la usa «Registrar el pago» de Buscar guía)
+    Datos de la ruta: cuentas (activas) y plazo. Comportamiento: static/js/cartera.js (componente «cartera»).
+    Estilos: static/css/paginas/cartera.css.
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, boton_icono, cargando -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/cartera.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ estatico('js/cartera.js') }}"></script>{% endblock %}
+{% block pagina_clase %}pagina-fija{% endblock %}
+
+{% block acciones %}
+{%- if es_admin %}
+{{ boton('Depurar la cartera', 'fantasma', ico='filtro', href='/cartera/depurar') }}
+{%- endif %}
+{%- if permisos.cartera %}
+{{ boton('Exportar a Excel', 'fantasma', ico='descargar', atributos={'x-data': '', '@click': "descargar('/api/cartera/exportar.xlsx')"}) }}
+{%- endif %}
+{% endblock %}
+
+{% block contenido %}
+<script type="application/json" id="ca-datos">{{ {'cuentas': cuentas, 'plazo': plazo, 'puede_ver': permisos.cartera, 'es_admin': es_admin, 'ver_movimientos': permisos.movimientos}|tojson }}</script>
+<div class="cartera disp-lista-detalle ca-disp" x-data="cartera" data-dia="{{ hoy }}"
+     @movimiento-guardado.window="alGuardarMovimiento()">
+
+  {%- if permisos.cartera %}
+  {#- =================================================================================== la lista #}
+  <section class="hoja ca-lista" aria-label="Cartera por cliente">
+    <dl class="franja ca-cifras" aria-label="Cartera de hoy">
+      <div><dt>Con cliente</dt><dd><span x-pesos="datos ? datos.con_cliente.valor : null"></span></dd><dd class="franja-nota" x-text="notaConCliente()"></dd></div>
+      <div><dt>Sin cliente</dt><dd><span x-pesos="datos ? (datos.sin_cliente ? datos.sin_cliente.valor : 0) : null"></span></dd><dd class="franja-nota" x-text="notaSinCliente()"></dd></div>
+      <div><dt>Vencido</dt><dd><span x-pesos="datos ? datos.vencido.valor : null"></span></dd><dd class="franja-nota" x-text="notaVencido()"></dd></div>
+      <div class="franja-final"><dt>Total por cobrar</dt><dd><span class="din-total" x-pesos="datos ? datos.total : null"></span></dd><dd class="franja-nota" x-text="notaTotal()"></dd></div>
+    </dl>
+
+    <div class="filtros ca-filtros">
+      <div class="entrada-grupo ca-buscar">
+        {{- icono('buscar') }}
+        <input class="entrada entrada-s" id="ca-buscar" type="text" x-ref="buscar" x-model="texto" maxlength="100"
+               placeholder="Nombre, documento o teléfono" aria-label="Buscar un cliente en la cartera" autocomplete="off"
+               spellcheck="false" enterkeyhint="search" @keydown.escape="borrarTexto($event)" @keydown.enter.prevent="primeroDeLaLista()"
+               @keydown.down.prevent="primeroDeLaLista()">
+        <span class="sufijo">
+          <button class="btn btn-texto btn-icono btn-s" type="button" aria-label="Borrar la búsqueda" title="Borrar la búsqueda (Esc)"
+                  x-show="texto" x-cloak @click="texto = ''; $refs.buscar.focus()">{{ icono('cerrar') }}</button>
+          <span class="tecla" x-show="!texto">F3</span>
+        </span>
+      </div>
+      <label class="casilla casilla-s ca-vencidos"><input type="checkbox" x-model="soloVencidos"><span>Solo vencidos <span class="gris">(más de {{ plazo }} días)</span></span></label>
+      <div class="fin">
+        <span class="ca-actualizando" x-show="carga.lento && datos" x-cloak><span class="giro" aria-hidden="true"></span>Actualizando…</span>
+        <span class="nota ca-conteo" aria-live="polite" x-text="textoConteo()"></span>
+      </div>
+    </div>
+
+    {%- if es_admin %}
+    <div class="aviso aviso-info ca-aviso" role="status" x-show="avisoDepurar()" x-cloak>
+      {{- icono('info') }}
+      <div class="aviso-cuerpo"><p>La cartera que llegó del Excel todavía no se ha depurado: hay pagos que ya aparecen y créditos sin cliente.</p></div>
+      <div class="aviso-acciones">{{ boton('Depurar', 'secundario', tam='s', href='/cartera/depurar') }}</div>
+    </div>
+    {%- endif %}
+
+    <div class="ca-zona">
+      <template x-if="carga.lento && !datos">
+        <div>
+          {{ cargando('Cargando la cartera…') }}
+          <table class="tabla tabla-compacta tabla-cargando ca-huesos" aria-hidden="true">
+            <tbody>
+              {%- for i in range(8) %}
+              <tr><td><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td></tr>
+              {%- endfor %}
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template x-if="carga.error && !datos">
+        <div class="fallo" role="alert">
+          {{- icono('error') }}
+          <div>
+            <h3>No se pudo cargar la cartera</h3>
+            <p x-text="carga.error"></p>
+            <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargar()">{{ icono('refrescar') }}Reintentar</button></div>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="datos && !datos.n_creditos">
+        <div class="vacio">
+          {{- icono('cartera') }}
+          <h3>Nadie debe nada</h3>
+          <p>Las ventas a crédito que registre en la caja aparecen aquí hasta que el cliente las pague.</p>
+        </div>
+      </template>
+
+      <div class="desplaza ca-tabla" x-ref="tabla" tabindex="0" role="region" aria-label="Clientes que deben, por antigüedad"
+           x-show="datos && datos.n_creditos" x-cloak @keydown="teclaTabla($event)">
+        <table class="tabla tabla-fija tabla-compacta antiguedad ca-antiguedad" :class="{ 'con-sin': haySinCliente() }">
+          <thead>
+            <tr>
+              <th scope="col" :aria-sort="ordenDe('nombre')"><button class="ca-orden" type="button" @click="ordenarPor('nombre')" title="Ordenar por nombre">Cliente{{ icono('abajo', 'ca-baja') }}{{ icono('arriba', 'ca-sube') }}</button></th>
+              <th scope="col" class="cifra ca-col-guias" :aria-sort="ordenDe('guias')"><button class="ca-orden" type="button" @click="ordenarPor('guias')" title="Ordenar por cantidad de guías">{{ icono('abajo', 'ca-baja') }}{{ icono('arriba', 'ca-sube') }}Guías</button></th>
+              {%- for t in ['0 a 30', '31 a 60', '61 a 90', 'Más de 90'] %}
+              <th scope="col" class="cifra ca-c-tramo" :aria-sort="ordenDe('t{{ loop.index0 }}')"><button class="ca-orden" type="button" @click="ordenarPor('t{{ loop.index0 }}')" title="Ordenar por lo que debe de {{ t|lower }} días">{{ icono('abajo', 'ca-baja') }}{{ icono('arriba', 'ca-sube') }}{{ t }}</button></th>
+              {%- endfor %}
+              <th scope="col" class="cifra ca-c-total" :aria-sort="ordenDe('valor')"><button class="ca-orden" type="button" @click="ordenarPor('valor')" title="Ordenar por el total">{{ icono('abajo', 'ca-baja') }}{{ icono('arriba', 'ca-sube') }}Total</button></th>
+            </tr>
+          </thead>
+          <tbody x-ref="cuerpo">
+            <template x-for="c in filas()" :key="c.tercero_id">
+              <tr tabindex="-1" :data-id="c.tercero_id" :class="{ 'es-elegida': elegido === c.tercero_id }" :title="tituloFila(c)"
+                  :aria-selected="elegido === c.tercero_id ? 'true' : 'false'" @click="elegir(c.tercero_id)">
+                {#- Las guías de cada cliente: en su columna desde 1600 px; más angosto, al final de la celda del nombre (las
+                    de los totales y de los créditos sin cliente ya están en la franja de arriba) #}
+                <td class="corta ca-nombre"><span class="ca-nombre-dentro"><span class="ca-nombre-texto" x-resaltado="[c.nombre, q]"></span><span class="nota ca-nota-guias" x-text="plural(c.pendientes, 'guía', 'guías')"></span></span></td>
+                <td class="cifra gris ca-col-guias"><span x-text="numero(c.pendientes)"></span></td>
+                <template x-for="(v, i) in c.tramos" :key="i">
+                  <td class="cifra" :class="{ 'es-vencido': esTramoVencido(i) && v }"><span x-show="v" x-pesos="v"></span></td>
+                </template>
+                <td class="cifra fuerte"><span x-pesos="c.valor"></span></td>
+              </tr>
+            </template>
+            <template x-if="!filas().length">
+              <tr class="ca-fila-vacia">
+                <td colspan="7">
+                  <div class="vacio">
+                    {{- icono('buscar') }}
+                    <h3 x-text="tituloSinFilas()"></h3>
+                    <p x-text="textoSinFilas()"></p>
+                    <div class="vacio-acciones" x-show="q || soloVencidos"><button class="btn btn-secundario" type="button" @click="quitarFiltros()">Quitar filtros</button></div>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+          <tfoot>
+            <tr class="ca-fila-total" x-show="filas().length">
+              <td class="corta" x-text="textoTotalLista()"></td>
+              <td class="cifra ca-col-guias"><span x-text="numero(sumaLista('pendientes'))"></span></td>
+              <template x-for="i in [0, 1, 2, 3]" :key="i">
+                <td class="cifra" :class="{ 'ca-cero': !sumaTramo(i) }"><span x-pesos="sumaTramo(i)"></span></td>
+              </template>
+              <td class="cifra"><span class="din-total" x-pesos="sumaLista('valor')"></span></td>
+            </tr>
+            {#- Créditos sin cliente: su propio renglón, aparte y con las mismas columnas (REN-06) #}
+            <tr class="ca-fila-sin" tabindex="-1" data-id="0" x-show="haySinCliente()" :class="{ 'es-elegida': elegido === 0 }"
+                :aria-selected="elegido === 0 ? 'true' : 'false'" title="Guías vendidas a crédito que llegaron sin el nombre del cliente" @click="elegir(0)">
+              <td class="corta"><strong>Créditos sin cliente</strong></td>
+              <td class="cifra gris ca-col-guias"><span x-text="haySinCliente() ? numero(datos.sin_cliente.pendientes) : ''"></span></td>
+              <template x-for="i in [0, 1, 2, 3]" :key="i">
+                <td class="cifra" :class="{ 'es-vencido': esTramoVencido(i) && tramoSin(i) }"><span x-show="tramoSin(i)" x-pesos="tramoSin(i)"></span></td>
+              </template>
+              <td class="cifra fuerte"><span x-pesos="haySinCliente() ? datos.sin_cliente.valor : 0"></span></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  {%- else %}
+  {#- ========================================================== el cajero sin la casilla «cartera»: buscar y cobrar #}
+  <section class="hoja ca-lista ca-busqueda" aria-labelledby="ca-busqueda-titulo">
+    <div class="seccion ca-busqueda-cabeza">
+      <div class="seccion-cabeza"><h2 id="ca-busqueda-titulo">Buscar al cliente</h2></div>
+      <div class="entrada-grupo ca-buscar ca-buscar-grande">
+        {{- icono('buscar') }}
+        <input class="entrada" id="ca-buscar" type="text" x-ref="buscar" x-model="busq" maxlength="100"
+               placeholder="Nombre, documento o teléfono" aria-label="Buscar al cliente"
+               autocomplete="off" spellcheck="false" enterkeyhint="search" @keydown.enter.prevent="primeroDeLaBusqueda()"
+               @keydown.down.prevent="primeroDeLaBusqueda()">
+        <span class="sufijo"><span class="tecla">F3</span></span>
+      </div>
+    </div>
+    <div class="ca-zona">
+      <template x-if="!busq.trim() || busq.trim().length < 2">
+        <div class="vacio">
+          {{- icono('clientes') }}
+          <h3>¿Quién le va a pagar?</h3>
+          <p>Escriba arriba el nombre, el documento o el teléfono del cliente: verá lo que debe y podrá registrar el pago. También puede pasar la pistola por una de las guías que le pagan.</p>
+        </div>
+      </template>
+      <template x-if="buscando && resultados === null">{{ cargando('Buscando…') }}</template>
+      <template x-if="resultados !== null && !resultados.length">
+        <div class="vacio">{{ icono('buscar') }}<h3>No hay clientes con ese nombre</h3><p>Revise cómo está escrito, o búsquelo por el documento o el teléfono.</p></div>
+      </template>
+      <div class="desplaza ca-tabla" x-ref="tabla" tabindex="0" role="region" aria-label="Clientes encontrados"
+           x-show="resultados && resultados.length" x-cloak @keydown="teclaTabla($event)">
+        <table class="tabla tabla-fija tabla-compacta">
+          <thead><tr><th scope="col">Cliente</th><th scope="col" class="cifra">Guías</th><th scope="col" class="cifra">Debe</th></tr></thead>
+          <tbody x-ref="cuerpo">
+            <template x-for="c in resultados || []" :key="c.id">
+              <tr tabindex="-1" :data-id="c.id" :class="{ 'es-elegida': elegido === c.id }" @click="elegir(c.id)">
+                <td class="corta ca-nombre"><span class="ca-nombre-texto"><span x-resaltado="[c.nombre, busq]"></span><span class="gris" x-show="c.documento" x-text="' · ' + (c.documento || '')"></span></span></td>
+                <td class="cifra gris" x-text="c.n_pendientes ? numero(c.n_pendientes) : ''"></td>
+                <td class="cifra"><span x-pesos="c.pendiente"></span></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  {%- endif %}
+
+  {#- ============================================================================== el cliente elegido #}
+  <aside class="hoja detalle ca-detalle" aria-labelledby="ca-d-titulo" @keydown.escape="escDetalle($event)">
+    <template x-if="elegido === null">
+      <div class="vacio ca-d-vacio">
+        {{- icono('cartera') }}
+        <h2 class="ca-d-vacio-titulo" id="ca-d-titulo">Elija un cliente</h2>
+        <p>{{ 'Haga clic en un cliente de la lista' if permisos.cartera else 'Busque al cliente' }} para ver sus guías pendientes, registrar el pago o sacar su estado de cuenta.</p>
+        <p class="ca-d-pistola">{{ icono('pistola') }}<span>Pase la pistola por la guía que le pagan: el programa abre al cliente y la deja marcada.</span></p>
+      </div>
+    </template>
+
+    <template x-if="elegido !== null">
+      <div class="ca-d">
+        <div class="detalle-cabeza">
+          <h2 id="ca-d-titulo"><span x-text="nombreElegido()"></span><small x-text="notaElegido()"></small></h2>
+          <div class="ancla-menu ca-d-mas" x-data="menuDesplegable" x-show="hayMasOpciones()" @keydown.escape.stop="cerrar(true)" @click.outside="cerrar(false)">
+            <button class="btn btn-texto btn-icono" type="button" x-ref="boton" id="ca-d-mas-boton" aria-haspopup="menu" aria-controls="ca-d-mas-menu"
+                    aria-label="Más opciones" title="Más opciones" :aria-expanded="abierto ? 'true' : 'false'" @click="alternar()" @keydown.down.prevent="abrir()">{{ icono('mas-opciones') }}</button>
+            <div class="menu" id="ca-d-mas-menu" role="menu" aria-labelledby="ca-d-mas-boton" x-ref="menu" x-show="abierto" x-cloak
+                 @keydown.down.prevent="mover(1)" @keydown.up.prevent="mover(-1)" @keydown.home.prevent="primero()" @keydown.end.prevent="ultimo()" @keydown.tab="cerrar(false)">
+              {%- if permisos.movimientos %}
+              <a class="menu-opcion" role="menuitem" x-show="tercero()" :href="'/movimientos?tercero_id=' + elegido">{{ icono('movimientos') }}Ver sus movimientos</a>
+              {%- endif %}
+              <a class="menu-opcion" role="menuitem" x-show="tercero()" :href="'/clientes?id=' + elegido">{{ icono('clientes') }}Ver en Clientes</a>
+              <button class="menu-opcion" role="menuitem" type="button" x-show="tercero() && det && det.pendientes.length" @click="cerrar(true); descargarEstado()">{{ icono('descargar') }}Estado de cuenta en Excel</button>
+              {%- if es_admin %}
+              <div class="menu-separador" role="separator" x-show="tercero() && det && det.pendientes.length"></div>
+              <button class="menu-opcion" role="menuitem" type="button" x-show="det && det.pendientes.length" @click="cerrar(true); abrirDarPorPagados()">{{ icono('comprobado') }}Dar por pagados los antiguos…</button>
+              <a class="menu-opcion" role="menuitem" x-show="!tercero()" href="/cartera/depurar?paso=3">{{ icono('clientes') }}Ponerles el cliente…</a>
+              {%- endif %}
+            </div>
+          </div>
+          {{ boton_icono('cerrar', 'Cerrar el cliente', atributos={'@click': 'cerrarDetalle()'}) }}
+        </div>
+
+        <div class="detalle-cuerpo ca-d-cuerpo" x-ref="cuerpoDetalle">
+          <template x-if="cargaDet.lento && !det">{{ cargando('Cargando lo que debe…') }}</template>
+          <template x-if="cargaDet.error && !det">
+            <div class="fallo" role="alert">
+              {{- icono('error') }}
+              <div>
+                <h3>No se pudo cargar el cliente</h3>
+                <p x-text="cargaDet.error"></p>
+                <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="cargarDetalle()">{{ icono('refrescar') }}Reintentar</button></div>
+              </div>
+            </div>
+          </template>
+
+          <template x-if="det">
+            <div class="ca-d-contenido">
+              {#- Ficha: teléfono y documento, que se cambian aquí mismo #}
+              <template x-if="tercero()">
+                <div class="ca-d-ficha">
+                  <dl class="ca-ficha">
+                    <template x-for="campo in ['telefono', 'documento']" :key="campo">
+                      <div class="ca-dato" :class="{ 'es-editando': editando === campo }">
+                        <dt x-text="campo === 'telefono' ? 'Teléfono' : 'Documento'"></dt>
+                        <dd>
+                          <template x-if="editando !== campo">
+                            <span class="ca-dato-valor">
+                              <span :class="{ 'gris': !tercero()[campo] }" x-text="tercero()[campo] || (campo === 'telefono' ? 'Sin teléfono' : 'Sin documento')"></span>
+                              <button class="btn btn-texto btn-icono btn-s" type="button" @click="editar(campo)"
+                                      :aria-label="campo === 'telefono' ? 'Cambiar el teléfono' : 'Cambiar el documento'"
+                                      :title="campo === 'telefono' ? 'Cambiar el teléfono' : 'Cambiar el documento'">{{ icono('lapiz') }}</button>
+                            </span>
+                          </template>
+                          <template x-if="editando === campo">
+                            <span class="ca-dato-editar">
+                              <input class="entrada entrada-s num" type="text" x-model="valorEdicion" maxlength="40" autocomplete="off" spellcheck="false"
+                                     :aria-label="campo === 'telefono' ? 'Teléfono' : 'Documento'" x-init="$nextTick(() => { $el.focus(); $el.select(); })"
+                                     :aria-invalid="errorDato ? 'true' : null" @keydown.enter.prevent="guardarDato()" @keydown.escape.stop.prevent="cancelarDato()">
+                              <button class="btn btn-secundario btn-s" type="button" @click="guardarDato()" :disabled="guardandoDato">Guardar</button>
+                              <button class="btn btn-texto btn-icono btn-s" type="button" aria-label="Cancelar" title="Cancelar (Esc)" @click="cancelarDato()">{{ icono('cerrar') }}</button>
+                            </span>
+                          </template>
+                        </dd>
+                      </div>
+                    </template>
+                  </dl>
+                  <p class="campo-error" role="alert" x-show="errorDato" x-cloak>{{ icono('error') }}<span x-text="errorDato"></span></p>
+                  <div class="ca-reporte" x-show="propuestaReporte()" x-cloak>
+                    <p><span class="gris">El reporte de Certipostal trae</span> <span x-text="propuestaReporte()"></span></p>
+                    <button class="btn btn-texto btn-s" type="button" @click="traerDelReporte()" :disabled="trayendo">{{ icono('importar') }}Traer del reporte de Certipostal</button>
+                  </div>
+                </div>
+              </template>
+
+              <template x-if="tercero()">
+                <div class="ca-d-acciones">
+                  <button class="btn btn-secundario btn-s" type="button" @click="abrirEstado()" :disabled="!det.pendientes.length && !det.pagos.length">{{ icono('documento') }}Estado de cuenta</button>
+                  <button class="btn btn-texto btn-s" type="button" @click="copiarRecordatorio()" :disabled="!det.pendientes.length">{{ icono('copiar') }}Copiar recordatorio</button>
+                </div>
+              </template>
+              <template x-if="!tercero()">
+                <p class="nota ca-sin-nota">Guías vendidas a crédito que llegaron sin el nombre del cliente. Si le pagan una, márquela y registre el pago.</p>
+              </template>
+
+              {#- Guías pendientes: se marcan las que paga #}
+              <section class="ca-d-seccion" aria-labelledby="ca-d-guias">
+                <div class="ca-d-seccion-cabeza">
+                  <h3 id="ca-d-guias">Guías pendientes <span class="cuenta" x-text="numero(det.pendientes.length)"></span></h3>
+                  <button class="btn btn-texto btn-s" type="button" x-show="det.pendientes.length > 1" @click="alternarTodas()"
+                          x-text="todasMarcadas() ? 'Desmarcar todas' : 'Marcar todas'"></button>
+                </div>
+                <template x-if="!det.pendientes.length">
+                  <p class="nota ca-d-nada" x-text="tercero() ? 'No debe ninguna guía.' + (det.pagos.length ? ' Lo que pagó está en «Pagos recibidos».' : '') : 'No quedan créditos sin cliente.'"></p>
+                </template>
+                <template x-if="det.pendientes.length">
+                  <div class="ca-d-guias">
+                    <div class="ca-entrega">
+                      <div class="ca-entrega-fila">
+                        <label for="ca-entrega">Valor que entrega</label>
+                        <span class="entrada-grupo campo-dinero">
+                          <input class="entrada entrada-s num" id="ca-entrega" type="text" x-dinero="valorEntrega" aria-describedby="ca-entrega-nota"
+                                 @keydown.enter.prevent="aplicarEntrega()">
+                          <span class="prefijo" aria-hidden="true">$</span>
+                        </span>
+                      </div>
+                      <p class="campo-ayuda" id="ca-entrega-nota" aria-live="polite" :class="{ 'ca-entrega-aviso': avisoEntrega() }" x-text="mensajeEntrega()"></p>
+                    </div>
+                    {#- La fecha lleva a la caja de ese día y el lápiz abre el crédito (con la casilla «movimientos»; sin ella
+                        el cajero no ve otros días ni los edita) #}
+                    <table class="tabla tabla-compacta ca-guias{{ ' tabla-acciones-ocultas' if permisos.movimientos }}" aria-label="Guías pendientes">
+                      <thead>
+                        <tr>
+                          <th scope="col" class="ca-g-marca"><label class="casilla"><input type="checkbox" :checked="todasMarcadas()" x-effect="$el.indeterminate = algunaMarcada() && !todasMarcadas()"
+                              @change="alternarTodas()" aria-label="Marcar todas las guías"></label></th>
+                          <th scope="col">Guía</th>
+                          <th scope="col" class="cifra ca-g-dias">Días</th>
+                          <th scope="col" class="cifra ca-g-valor">Saldo</th>
+                          {%- if permisos.movimientos %}
+                          <th scope="col" class="ca-g-editar"><span class="oculto-visual">Acciones</span></th>
+                          {%- endif %}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <template x-for="g in guiasVisibles()" :key="g.id">
+                          <tr :id="'ca-g-' + g.id" :class="{ 'es-elegida': marcado(g.id), 'fila-nueva': g.id === recienLeida }" @click="alternar(g.id)">
+                            <td class="ca-g-marca"><label class="casilla" @click.stop><input type="checkbox" :checked="marcado(g.id)" @change="alternar(g.id)"
+                                :aria-label="'Marcar la guía ' + (g.guia || 'sin número') + ' de ' + pesos(g.valor)"></label></td>
+                            <td class="celda-2 ca-g-guia"><span class="num" x-text="g.guia || 'Sin número de guía'"></span><small :title="fechaCorta(g.fecha) + restoGuia(g)">
+                              {%- if permisos.movimientos -%}
+                              <a class="num ca-a-caja" :href="'/caja/' + g.fecha" tabindex="-1" @click.stop :title="'Ver la caja del ' + fechaCorta(g.fecha)" x-text="fechaCorta(g.fecha)"></a>
+                              {%- else -%}
+                              <span class="num" x-text="fechaCorta(g.fecha)"></span>
+                              {%- endif -%}
+                              <span class="ca-g-abono" x-show="g.abonado" x-text="' · abonado ' + pesos(g.abonado) + ' de ' + pesos(g.valor)"></span><span x-text="restoGuia(g)"></span></small></td>
+                            <td class="cifra gris ca-g-dias" :class="{ 'ca-vencida': g.dias > plazo }" x-text="numero(g.dias)" :title="g.dias > plazo ? 'Vencida: más de ' + plazo + ' días' : ''"></td>
+                            <td class="cifra ca-g-valor"><span x-pesos="g.saldo == null ? g.valor : g.saldo"></span></td>
+                            {%- if permisos.movimientos %}
+                            <td class="der ca-g-editar"><span class="fila-acciones">
+                              <button class="btn btn-texto btn-icono btn-s" type="button" @click.stop="editarMovimiento({ id: g.id })"
+                                      :aria-label="'Abrir el crédito de la guía ' + (g.guia || 'sin número')" title="Abrir el crédito (para corregirlo)">{{ icono('lapiz') }}</button>
+                            </span></td>
+                            {%- endif %}
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                    <div class="ca-mas-guias" x-show="guiasSinMostrar()" x-cloak>
+                      <button class="btn btn-texto btn-s" type="button" @click="mostrarMasGuias()">{{ icono('abajo') }}<span x-text="textoMasGuias()"></span></button>
+                    </div>
+                  </div>
+                </template>
+              </section>
+
+              {#- Pagos recibidos, con su recibo: los más recientes; el título dice cuántos son en total y «Mostrar más» pide
+                  los que falten #}
+              <section class="ca-d-seccion" aria-labelledby="ca-d-pagos" x-show="det.pagos.length">
+                <div class="ca-d-seccion-cabeza">
+                  <h3 id="ca-d-pagos">Pagos recibidos <span class="cuenta" x-text="numero(nPagos())"></span></h3>
+                </div>
+                <ul class="ca-pagos">
+                  <template x-for="p in det.pagos" :key="p.id">
+                    <li>
+                      <span class="ca-pago-texto">
+                        {%- if permisos.movimientos %}<a class="num ca-a-caja" :href="'/caja/' + p.fecha" :title="'Ver la caja del ' + fechaCorta(p.fecha)" x-text="fechaCorta(p.fecha)"></a>
+                        {%- else %}<span class="num" x-text="fechaCorta(p.fecha)"></span>{% endif %}<small x-text="textoPago(p)"></small></span>
+                      <span class="cifra" x-pesos="p.valor"></span>
+                      <span class="fila-acciones">
+                        <button class="btn btn-texto btn-icono btn-s" type="button" @click="imprimir('/imprimir/recibo/' + p.id)"
+                                aria-label="Imprimir el recibo" title="Imprimir el recibo">{{ icono('imprimir') }}</button>
+                        <button class="btn btn-texto btn-icono btn-s" type="button" @click="verDocumento('/imprimir/recibo/' + p.id)"
+                                aria-label="Ver el recibo" title="Ver el recibo">{{ icono('recibo') }}</button>
+                        {%- if permisos.movimientos %}
+                        <button class="btn btn-texto btn-icono btn-s" type="button" @click="editarMovimiento({ id: p.id })"
+                                aria-label="Abrir el pago (para corregirlo o anularlo)" title="Abrir el pago">{{ icono('lapiz') }}</button>
+                        {%- endif %}
+                        {#- Apagado cuando no se puede (mes cerrado, la caja del día cerrada para el cajero, un mes cerrado
+                            después): motivo_anular lo calcula el servidor, con la frase de su rechazo #}
+                        <button class="btn btn-texto btn-s" type="button" @click="anularPago(p)" :disabled="enviando || !!p.motivo_anular"
+                                :aria-label="textoAnular(p)" :title="p.motivo_anular || 'Anular el pago: las guías vuelven a deber lo que este pago les dio'">Anular</button>
+                      </span>
+                    </li>
+                  </template>
+                </ul>
+                <div class="ca-mas-pagos" x-show="pagosSinMostrar()" x-cloak>
+                  <button class="btn btn-texto btn-s" type="button" @click="mostrarMasPagos()" :disabled="cargandoPagos"
+                          :class="{ 'es-cargando': cargandoPagos }">{{ icono('abajo') }}<span x-text="textoMasPagos()"></span></button>
+                </div>
+              </section>
+              <p class="nota ca-saldados" x-show="det.saldados && det.saldados.creditos" x-text="textoSaldados()"></p>
+            </div>
+          </template>
+        </div>
+
+        {#- La barra del pago: siempre a la vista, abajo #}
+        <div class="detalle-pie ca-pago" x-show="det && det.pendientes.length" x-cloak>
+          <div class="ca-pago-campos">
+            <div class="campo">
+              <label for="ca-cuenta">Recibido en</label>
+              <select class="entrada entrada-s" id="ca-cuenta" x-model="cuentaId">
+                <option value="">Elija la cuenta</option>
+                {%- for c in cuentas %}
+                <option value="{{ c.id }}">{{ c.nombre }}</option>
+                {%- endfor %}
+              </select>
+            </div>
+            <div class="campo">
+              <label for="ca-fecha">Fecha</label>
+              <input class="entrada entrada-s num" id="ca-fecha" type="date" x-fecha="fecha">
+            </div>
+          </div>
+          <p class="ca-pago-suma" aria-live="polite"><span x-text="textoMarcadas()"></span><strong><span x-pesos="totalMarcado()"></span></strong></p>
+          <button class="btn btn-primario ca-pago-boton" type="button" @click="registrarPago()" :disabled="enviando"
+                  :class="{ 'es-cargando': enviando }" :aria-busy="enviando ? 'true' : null" aria-keyshortcuts="Control+Enter">
+            <span class="giro" aria-hidden="true" x-show="enviando"></span>Registrar pago<span class="tecla">Ctrl+Enter</span></button>
+          <p class="campo-error" role="alert" x-show="errorPago" x-cloak>{{ icono('error') }}<span x-text="errorPago"></span></p>
+        </div>
+      </div>
+    </template>
+  </aside>
+
+  {#- ============================================================ Confirmar el pago, con la nota (diálogo) #}
+  {#- Lo de antes que se conserva (ui.md §2.6): confirmación con la cantidad y el valor, y la nota opcional. Enter registra. #}
+  {#- Un doble clic en «Registrar pago» suelta el segundo clic en el velo: ni cierra el cuadro (fondo: false) ni le
+      quita el cursor a la nota (mousedown sin efecto en el velo), y Enter sigue registrando. #}
+  <div class="velo" hidden x-dialogo="cpAbierto" x-dialogo:foco="$refs.cpNota" x-dialogo:opciones="{ fondo: false }"
+       @mousedown.self.prevent="">
+    <div class="dialogo dialogo-angosto ca-cp" aria-labelledby="ca-cp-titulo" aria-describedby="ca-cp-cifras">
+      <div class="dialogo-cabeza">
+        <h2 id="ca-cp-titulo" x-text="tituloConfirmarPago()">¿Registrar el pago?</h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario">
+          <dl class="cifras cifras-rayadas" id="ca-cp-cifras">
+            <div><dt>Cliente</dt><dd x-text="nombreElegido()"></dd></div>
+            <div><dt>Recibido en</dt><dd x-text="nombreCuenta()"></dd></div>
+            <div><dt>Fecha del pago</dt><dd x-text="fecha ? fechaLarga(fecha) : ''"></dd></div>
+          </dl>
+          <div class="campo">
+            <label for="ca-cp-nota">Nota <span class="gris">(opcional)</span></label>
+            <input class="entrada" id="ca-cp-nota" type="text" x-ref="cpNota" x-model="nota" maxlength="150" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" data-principal @click="confirmarPago()" :disabled="enviando"
+                :class="{ 'es-cargando': enviando }" :aria-busy="enviando ? 'true' : null"><span class="giro" aria-hidden="true" x-show="enviando"></span>Registrar pago<span class="tecla">Enter</span></button>
+      </div>
+    </div>
+  </div>
+
+  {#- ====================================================================== Estado de cuenta (diálogo) #}
+  {#- Con un doble clic en el botón que lo abre, el segundo clic (en el fondo) no lo cierra ni le quita el foco #}
+  <div class="velo" hidden x-dialogo="ecAbierto" x-dialogo:foco="$refs.ecImprimir"
+       x-dialogo:opciones="{ cerrar: cierreSinDobleClic('ecAbierto') }" @mousedown.self.prevent="">
+    <div class="dialogo dialogo-angosto ca-ec" aria-labelledby="ca-ec-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="ca-ec-titulo">Estado de cuenta<small x-text="nombreElegido()"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario">
+          <fieldset class="ca-ec-guias">
+            <legend class="campo-rotulo">Guías que salen</legend>
+            <label class="casilla"><input type="radio" name="ca-ec-alcance" value="todo" x-model="ec.alcance"><span x-text="textoTodasPendientes()">Todas las pendientes</span></label>
+            <label class="casilla"><input type="radio" name="ca-ec-alcance" value="periodo" x-model="ec.alcance"><span>Solo las vendidas en un período</span></label>
+          </fieldset>
+          <div class="formulario formulario-2" x-show="ec.alcance === 'periodo'" x-cloak>
+            <div class="campo"><label for="ca-ec-desde">Del</label><input class="entrada num" id="ca-ec-desde" type="date" x-fecha.vacia="ec.desde"></div>
+            <div class="campo"><label for="ca-ec-hasta">Al</label><input class="entrada num" id="ca-ec-hasta" type="date" x-fecha.vacia="ec.hasta"></div>
+          </div>
+          <label class="casilla"><input type="checkbox" x-model="ec.pagos"><span>Incluir los pagos recibidos <span class="gris" x-text="ec.alcance === 'periodo' ? '(los del período)' : '(los de los últimos tres meses)'"></span></span></label>
+          <p class="campo-error" role="alert" x-show="ec.error" x-cloak>{{ icono('error') }}<span x-text="ec.error"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        <button class="btn btn-texto izq" type="button" @click="estadoExcel()">{{ icono('descargar') }}Excel</button>
+        <button class="btn btn-secundario" type="button" @click="estadoVer()">{{ icono('ojo') }}Ver</button>
+        <button class="btn btn-primario" type="button" data-principal x-ref="ecImprimir" @click="estadoImprimir()">{{ icono('imprimir') }}Imprimir<span class="tecla">Enter</span></button>
+      </div>
+    </div>
+  </div>
+
+  {%- if es_admin %}
+  {#- ================================================================= Dar por pagados (administración) #}
+  <div class="velo" hidden x-dialogo="dpAbierto" x-dialogo:foco="$refs.dpFecha"
+       x-dialogo:opciones="{ cerrar: cierreSinDobleClic('dpAbierto') }" @mousedown.self.prevent="">
+    <div class="dialogo dialogo-angosto ca-dp" aria-labelledby="ca-dp-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="ca-dp-titulo">Dar por pagados los antiguos<small x-text="nombreElegido()"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario">
+          <p>Las guías vendidas hasta la fecha que elija quedan pagadas <strong>sin registrar dinero</strong>. Úselo solo con créditos viejos que ya se pagaron por fuera del programa o que no se van a cobrar. Se puede deshacer.</p>
+          <div class="campo">
+            <label for="ca-dp-hasta">Vendidas hasta el</label>
+            <input class="entrada num ca-dp-fecha" id="ca-dp-hasta" type="date" x-ref="dpFecha" x-fecha="dp.hasta">
+          </div>
+          <div class="ca-dp-vista" aria-live="polite">
+            <template x-if="dp.cargando && !dp.vista">{{ cargando('Contando…') }}</template>
+            <template x-if="dp.vista">
+              <dl class="cifras cifras-rayadas">
+                <div><dt>Quedan pagadas</dt><dd><span x-text="plural(dp.vista.n, 'guía', 'guías')"></span> · <span x-pesos="dp.vista.valor"></span></dd></div>
+                <div><dt>Siguen pendientes</dt><dd><span x-text="plural(dp.vista.queda_n, 'guía', 'guías')"></span> · <span x-pesos="dp.vista.queda_valor"></span></dd></div>
+              </dl>
+            </template>
+          </div>
+          <p class="campo-error" role="alert" x-show="dp.error" x-cloak>{{ icono('error') }}<span x-text="dp.error"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" data-principal @click="darPorPagados()" :disabled="dp.enviando || !dp.vista || !dp.vista.n || !!dp.vista.mes_cerrado"
+                :class="{ 'es-cargando': dp.enviando }"><span class="giro" aria-hidden="true" x-show="dp.enviando"></span><span x-text="textoBotonDp()">Dar por pagadas</span></button>
+      </div>
+    </div>
+  </div>
+  {%- endif %}
+</div>
+{% endblock %}

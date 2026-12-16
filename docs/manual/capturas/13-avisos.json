@@ -1,0 +1,266 @@
+{
+ "id": "13-avisos",
+ "pantalla": "/configuracion/avisos",
+ "url_final": "/configuracion/avisos",
+ "titulo_pagina": "Avisos y plazos · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:00",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 449,
+  "y": 327,
+  "w": 886,
+  "h": 274
+ },
+ "png": "13-avisos.png",
+ "png_px": [
+  1772,
+  548
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#cfg-texto_recordatorio",
+   "en_plantilla": "#cfg-texto_recordatorio",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 1,
+   "lado": null,
+   "caja": {
+    "x": 48,
+    "y": 30,
+    "w": 402,
+    "h": 118
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    437,
+    89
+   ]
+  },
+  {
+   "en": ".cfg-recordatorio .cfg-marcas",
+   "en_plantilla": ".cfg-recordatorio .cfg-marcas",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": "izquierda",
+   "caja": {
+    "x": 44,
+    "y": 152,
+    "w": 406,
+    "h": 76
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".cfg-vista-mensaje",
+   "en_plantilla": ".cfg-vista-mensaje",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 474,
+    "y": 10,
+    "w": 402,
+    "h": 112
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   48,
+   10,
+   181.2,
+   16,
+   13
+  ],
+  [
+   48,
+   164,
+   103.2,
+   16,
+   13
+  ],
+  [
+   194.2,
+   164,
+   49.9,
+   16,
+   13
+  ],
+  [
+   294.1,
+   164,
+   42.9,
+   16,
+   13
+  ],
+  [
+   79,
+   200,
+   101.0,
+   16,
+   13
+  ],
+  [
+   230.0,
+   200,
+   31.0,
+   16,
+   13
+  ],
+  [
+   311.1,
+   200,
+   111.5,
+   16,
+   13
+  ],
+  [
+   48,
+   232,
+   372.9,
+   15,
+   12
+  ],
+  [
+   48,
+   248,
+   170.5,
+   15,
+   12
+  ],
+  [
+   493,
+   22,
+   237.3,
+   15,
+   12
+  ],
+  [
+   493,
+   47,
+   361.6,
+   18,
+   14
+  ],
+  [
+   854.6,
+   47,
+   2.8,
+   18,
+   14
+  ],
+  [
+   493,
+   67,
+   357.8,
+   18,
+   14
+  ],
+  [
+   850.8,
+   67,
+   2.8,
+   18,
+   14
+  ],
+  [
+   493,
+   87,
+   91.2,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   48,
+   30,
+   402,
+   118
+  ],
+  [
+   163.2,
+   156,
+   91.9,
+   32
+  ],
+  [
+   172.2,
+   164,
+   16,
+   16
+  ],
+  [
+   263.1,
+   156,
+   84.9,
+   32
+  ],
+  [
+   272.1,
+   164,
+   16,
+   16
+  ],
+  [
+   48,
+   192,
+   143.0,
+   32
+  ],
+  [
+   57,
+   200,
+   16,
+   16
+  ],
+  [
+   199.0,
+   192,
+   73.0,
+   32
+  ],
+  [
+   208.0,
+   200,
+   16,
+   16
+  ],
+  [
+   280.1,
+   192,
+   153.5,
+   32
+  ],
+  [
+   289.1,
+   200,
+   16,
+   16
+  ]
+ ]
+}

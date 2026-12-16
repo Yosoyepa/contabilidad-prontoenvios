@@ -1,0 +1,55 @@
+{#- ======================================================================================================
+    Página suelta de marca: ingreso, primer uso y páginas de error sin sesión.
+    A la izquierda la marca sobre papel (logo a color con su área de respeto; el negocio como texto, abajo y
+    lejos del logo). A la derecha, sobre blanco, el formulario o el mensaje. Sin degradados, sin Alpine ni app.js:
+    lo poco que hace falta lo trae cada página en el bloque «scripts».
+
+    Bloques: titulo, estilos, marca (debajo del nombre del producto), marca_pie (abajo; por defecto el negocio),
+             form_clase, contenido, pie, scripts
+    El contenido va en una columna que separa sus partes sola (gap): <header class="ingreso-cabeza"> con el h1 y
+    la nota, el aviso si hay, el <form> y, al final, <div class="ingreso-acciones"> con los botones.
+    ====================================================================================================== -#}
+{%- from "_iconos.html" import icono -%}
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ titulo or 'Contabilidad' }}{% endblock %} · {{ negocio }}</title>
+  <link rel="icon" href="{{ estatico('favicon.ico') }}" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="{{ estatico('img/icono-192.png') }}" type="image/png" sizes="192x192">
+  <meta name="theme-color" content="#032E43">
+  <link rel="stylesheet" href="{{ estatico('css/sistema.css') }}">
+  {% block estilos %}{% endblock %}
+</head>
+<body data-pagina="{{ pagina }}">
+<main class="ingreso">
+  <section class="ingreso-marca" aria-label="EU Logística del Sur">
+    <img class="logo" src="{{ estatico('img/marca/eu-horizontal-color.svg') }}" alt="EU Logística del Sur" width="240" height="116">
+    <p class="ingreso-producto">Contabilidad de la oficina</p>
+    {% block marca %}{% endblock %}
+    <div class="ingreso-negocio">
+      <div class="filete-corto" aria-hidden="true"></div>
+      <div>
+        {% block marca_pie -%}
+        <strong>{{ negocio }}</strong>
+        {%- if negocio.descripcion %}<span>{{ negocio.descripcion }}</span>{% endif %}
+        {%- endblock %}
+      </div>
+    </div>
+  </section>
+  <section class="ingreso-panel">
+    <div class="ingreso-centro">
+      <div class="ingreso-form {% block form_clase %}{% endblock %}">
+        {% block contenido %}{% endblock %}
+      </div>
+    </div>
+    <footer class="ingreso-pie">
+      {% block pie %}<span>Versión {{ version }} · Los datos se guardan solo en este computador.</span>
+      {%- if copia is defined and copia %}<span>Copia de seguridad: <time datetime="{{ copia.momento }}">{{ copia.texto }}</time></span>{% endif %}{% endblock %}
+    </footer>
+  </section>
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

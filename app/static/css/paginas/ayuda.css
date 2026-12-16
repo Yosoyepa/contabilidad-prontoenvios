@@ -1,0 +1,105 @@
+/* =====================================================================================================================
+   Ayuda (F18): lo propio de /ayuda y del panel de ayuda (/ayuda/<tema>?panel=1). Lo común (columna de lectura,
+   texto de manual, panel lateral) está en sistema.css, sección 26. ayuda.html solo usa clases de sistema.css: aquí se
+   llega a sus partes por atributo (data-grupo, data-teclas, data-acerca…) o por id. Solo variables de sistema.css.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------- índice de la página entera
+   Por grupos, sin rayas entre renglones. Pegado arriba al desplazar; si no cabe en la ventana (1366 × 697), se
+   desplaza él solo y lleva a la vista el tema en el que va la lectura (js/ayuda.js). */
+.ayuda { grid-template-columns: 232px minmax(0, 680px); column-gap: var(--e-10); }
+/* La hoja de la ayuda, del ancho del índice y la columna de lectura: en pantallas anchas no queda media hoja en blanco */
+.hoja:has(> .seccion > .ayuda) { max-width: calc(232px + var(--e-10) + 680px + 2 * var(--hoja-sangria) + 2px); }
+.ayuda > .ayuda-indice {
+  gap: 0;
+  max-height: calc(100vh - var(--superior-alto) - var(--e-8));
+  overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--filete) transparent;
+  margin-left: calc(-1 * var(--e-2));
+  padding-right: var(--e-1);
+}
+.ayuda-indice .rotulo { padding: var(--e-5) var(--e-2) var(--e-2); }
+.ayuda-indice > .rotulo:first-child { padding-top: var(--e-1); }
+.ayuda-indice ol { border-top: 0; }
+.ayuda-indice a {
+  min-height: 32px; padding: 6px var(--e-2);
+  border-bottom: 0; border-radius: var(--r-2);
+  font-size: var(--t-14); line-height: var(--l-14);
+}
+.ayuda-indice a[aria-current="true"] {
+  background: var(--activo-suave);
+  border-radius: 0 var(--r-2) var(--r-2) 0;
+}
+.ayuda-indice li[hidden], .ayuda-indice [hidden] { display: none; }
+
+/* ---------------------------------------------------------------- la columna: buscador, grupos y temas */
+.ayuda-buscar .entrada { width: 100%; }
+/* «Manual de uso (PDF)» debajo del buscador, con su frase al lado (en el panel, debajo) */
+[data-manual] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); margin: var(--e-3) 0 var(--e-5); }
+[data-manual] .campo-ayuda { margin: 0; }
+/* «Ctrl+F» dentro del campo mientras está vacío; con texto, ahí va la equis de Edge que lo borra */
+.ayuda-buscar .entrada-grupo:has(> .entrada:not(:placeholder-shown)) > .sufijo { display: none; }
+#ayuda-resultado:empty { display: none; }
+/* Página entera: el buscador queda arriba al desplazar (js/ayuda.js marca data-pegado para la raya de abajo) */
+.ayuda .ayuda-buscar {
+  position: sticky; top: 0; z-index: 2;
+  max-width: none;
+  margin-top: calc(-1 * var(--e-4)); padding: var(--e-4) 0 var(--e-3);
+  background: var(--hoja);
+}
+.ayuda .ayuda-buscar > * { max-width: 480px; }
+.ayuda .ayuda-buscar[data-pegado] { box-shadow: 0 1px 0 var(--filete); }
+/* Al ir a un tema, su raya de arriba queda tapada por el buscador (que mide unos 64 px) y el título, a 20 px de la
+   raya del buscador; el primero de un grupo deja ver también el nombre del grupo */
+.ayuda .ayuda-tema { scroll-margin-top: 60px; }
+.ayuda [role="group"] > .rotulo + .ayuda-tema { scroll-margin-top: 116px; }
+.ayuda-buscar .entrada::-webkit-search-cancel-button { cursor: pointer; opacity: .55; }
+#ayuda-temas { display: flex; flex-direction: column; gap: var(--e-10); }
+.ayuda-en-panel #ayuda-temas { gap: var(--e-6); }
+#ayuda-temas > [role="group"] { display: flex; flex-direction: column; gap: var(--e-6); }
+/* El nombre del grupo, con raya fuerte debajo: separa más que el filete entre temas */
+#ayuda-temas > [role="group"] > .rotulo {
+  padding-bottom: var(--e-2);
+  border-bottom: 1px solid var(--filete-fuerte);
+  margin-bottom: calc(-1 * var(--e-2));
+}
+#ayuda-temas [hidden] { display: none; }
+#ayuda-temas:not(:has(article:not([hidden]))) { display: none; }
+#ayuda-nada { padding: var(--e-4) 0 var(--e-6); }
+
+/* ---------------------------------------------------------------- dentro de un tema */
+.texto-ayuda > p:last-child:has(> a[target="_top"]:only-child) { padding-top: var(--e-1); }
+/* Tablas de teclas: alineadas con el texto (sin la sangría de las hojas), con su título visible */
+.texto-ayuda table[data-teclas] { font-size: var(--t-14); line-height: var(--l-14); }
+.texto-ayuda table[data-teclas] caption {
+  caption-side: top; padding-bottom: var(--e-2);
+  font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; color: var(--tinta);
+}
+.texto-ayuda table[data-teclas] th:first-child, .texto-ayuda table[data-teclas] td:first-child { padding-left: 0; }
+.texto-ayuda table[data-teclas] th:last-child, .texto-ayuda table[data-teclas] td:last-child { padding-right: 0; }
+.texto-ayuda table[data-teclas] td { height: auto; padding-top: 6px; padding-bottom: 6px; vertical-align: top; }
+/* La columna de las teclas, del mismo ancho en todas las tablas: las «Qué hace» quedan alineadas una bajo otra */
+.texto-ayuda table[data-teclas] .angosta { width: 148px; padding-right: var(--e-4); white-space: nowrap; }
+.texto-ayuda table[data-teclas] tbody tr:hover td { background: none; }
+.texto-ayuda table[data-teclas] + table[data-teclas] { margin-top: var(--e-3); }
+.texto-ayuda table[data-teclas][hidden] { display: none; }
+
+/* Acerca del programa: datos a la izquierda, acciones en una línea */
+.texto-ayuda [data-acerca] { font-size: var(--t-14); line-height: var(--l-14); }
+.texto-ayuda [data-acerca] dd { text-align: left; }
+.texto-ayuda [data-acciones] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-5); }
+.texto-ayuda [data-acciones] .btn { text-decoration: none; }
+
+/* ---------------------------------------------------------------- panel lateral
+   El tema pedido arriba; debajo, «Otros temas» en dos columnas para que la lista no sea tan larga */
+.ayuda-en-panel .ayuda-columna { gap: var(--e-5); }
+.ayuda-en-panel #ayuda-otros { gap: 0; padding-top: var(--e-2); border-top: 1px solid var(--filete); }
+#ayuda-otros > h2 { padding: var(--e-3) 0 0; font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.ayuda-en-panel #ayuda-otros .rotulo { padding: var(--e-4) 0 var(--e-1); }
+.ayuda-en-panel #ayuda-otros ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-4); }
+.ayuda-en-panel #ayuda-otros a { margin-left: calc(-1 * var(--e-2)); }
+
+/* ---------------------------------------------------------------- ventana angosta: el índice encima, sin desplazarse aparte */
+@media (max-width: 1099.98px) {
+  .ayuda > .ayuda-indice { max-height: none; overflow: visible; margin-left: 0; }
+}

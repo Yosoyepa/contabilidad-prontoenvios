@@ -1,0 +1,26 @@
+{#- Ayuda · Anotar un gasto con su soporte. Texto del tema (bloque «tema»). Sigue al cuadro «Gasto del negocio» de la
+    caja: el comprobante que sigue, «Imprimir el comprobante», «Adjuntar recibo», el aviso «Parece una entrega» y el
+    clip de los gastos con recibo. -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Un gasto es plata que sale para el negocio: papelería, transporte, servicios. Lo que se le entrega a la propietaria
+  no es un gasto: es una entrega.</p>
+<ol>
+  <li>En {{ ir('/caja', 'Caja del día') }}, presione {{ tecla('Ctrl+G') }} o haga clic en «Agregar gasto», junto a «Gastos
+    del negocio».</li>
+  <li>Escriba en qué se gastó y el valor. En «Pagado con», elija de dónde salió la plata; si salió del efectivo, el
+    cuadre lo descuenta.</li>
+  <li>La categoría la pone el programa según lo que escribió; cámbiela si no es la correcta. Si aparece «Parece una
+    entrega a la propietaria», haga clic en «Registrarla como entrega».</li>
+  <li>«Comprobante» trae el número que sigue en la serie; si el recibo tiene otro, escríbalo. Si ese número ya se usó
+    otro día, el programa lo avisa. Marque «Imprimir el comprobante» si lo quiere en papel.</li>
+  <li>Haga clic en «Adjuntar recibo» y elija la foto o el PDF, o arrástrelo al cuadro. Después haga clic en «Registrar
+    gasto».</li>
+</ol>
+<p class="nota">En la lista de gastos, el clip marca los que tienen su recibo. Si el recibo llega después, abra el
+  gasto con un clic y agréguelo en «Soportes». Para una entrega a la propietaria o un traslado entre cuentas, como
+  consignar el efectivo en el banco, use {{ tecla('Ctrl+E') }}.
+  {%- if permisos and permisos.movimientos %} Un gasto de otro día o pagado desde el banco se registra en
+  {{ ir('/movimientos', 'Movimientos') }}, con «Nuevo movimiento».{% endif %}</p>
+{%- endblock -%}

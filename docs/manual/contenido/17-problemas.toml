@@ -1,0 +1,398 @@
+# Capítulo 17 (PLAN.md, 5): lo que puede pasar y qué hacer. Cada fila dice lo que se ve y lo que se hace; los
+# mensajes, exactos (copiados del programa: app\web\deps.py, app\web\errores.py, app\web\admin.py, app\red.py,
+# app\static\js\app.js, caja.js, configuracion.js, importar.js, app\services\periodos.py, abonos.py, movimientos.py y
+# pendientes_copias.py; del instalador: instalador\interfaz\index.html, instalador.js y instalador\motor.py). Un solo
+# tema con el mismo título del capítulo: sale como «17 Problemas frecuentes».
+clave = "problemas-frecuentes"
+parte = "consulta"
+titulo = "Problemas frecuentes"
+orden = 17
+quien = "El cajero y la administradora"
+resumen = """Lo que puede pasar al abrir el programa, en una caja, al instalar o actualizar, al entrar, al buscar, en \
+la caja del día, en Cartera, en Movimientos, en Bancos y Nequi, al importar, con los meses cerrados, la pistola, las \
+copias de seguridad y al imprimir, y qué hacer."""
+
+[[tema]]
+id = "problemas"
+tipo = "problemas"
+titulo = "Problemas frecuentes"
+para_que = """Busque lo que ve en la pantalla. Si el problema no está aquí, anote lo que dice la pantalla y avise a \
+quien le da soporte."""
+quien = ""                                 # sin «Quién» en la cabeza: la tabla empieza enseguida
+
+[[tema.bloque]]
+subtitulo = "Al abrir el programa"
+
+[[tema.bloque]]
+problema = "Hace doble clic en **Contabilidad** y no se ve la ventana."
+solucion = """Espere unos segundos. Si ya estaba abierto, su ventana pasa al frente; si no la ve, búsquela en la barra \
+de tareas."""
+
+[[tema.bloque]]
+problema = "Sale «No se pudo iniciar Contabilidad» con un detalle."
+solucion = "Anote el detalle tal como sale y avise a quien le da soporte."
+
+# «navegador»: aquí es lo exacto (el programa se abrió en el navegador porque no encontró Edge); excepción de la GUIA.
+[[tema.bloque]]
+problema = "Sale «Contabilidad está abierta en su navegador»."
+solucion = """El programa se abrió en el navegador. Trabaje ahí. Al terminar, haga clic en **Aceptar** en ese aviso \
+para cerrar el programa."""
+
+[[tema.bloque]]
+problema = "Sale «Algo salió mal en el programa», con «Código 500»."
+solucion = """Haga clic en **Reintentar**. Si vuelve a salir, haga clic en **Volver al inicio**, anote el código y lo \
+que estaba haciendo, y avise a quien le da soporte."""
+
+[[tema.bloque]]
+problema = "Sale «No se encontró la página», con «Código 404»."
+solucion = "Haga clic en **Volver al inicio** y llegue a la pantalla por el menú."
+
+[[tema.bloque]]
+problema = "Sale «No hay conexión con el programa. Ciérrelo y ábralo de nuevo.»"
+solucion = """En una caja, se perdió la conexión con el computador principal: se apagó, se cerró Contabilidad en él o \
+se cortó la red. Revise el principal y después cierre Contabilidad en la caja y ábrala de nuevo. Revise que lo último \
+que registró haya quedado."""
+
+[[tema.bloque]]
+subtitulo = "En una caja"
+
+[[tema.bloque]]
+problema = """Al abrir Contabilidad, Windows dice «No se encontró el computador principal de Contabilidad», con \
+**Reintentar** y **Cancelar**."""
+solucion = """Encienda el computador principal y abra Contabilidad en él. Revise que la caja esté conectada a la misma \
+red de la oficina y haga clic en **Reintentar** (sección @[instalar-caja])."""
+
+[[tema.bloque]]
+problema = "La caja sigue sin encontrar el computador principal, aunque está encendido y con Contabilidad abierta."
+solucion = """En el principal, abra **Instalar Contabilidad** y elija **Cambiar opciones** y **Computador principal**: \
+la pantalla dice si las cajas ya tienen permiso. Si no lo tienen, guarde con la casilla de las cajas marcada y haga \
+clic en **Sí** cuando Windows pregunte (sección @[cambiar-la-instalacion]). Si lo tienen, en la caja elija **Cambiar \
+opciones** y **Caja**, y pruebe el nombre del principal con **Probar** (sección @[instalar-caja]). Si sigue igual, \
+avise a quien le da soporte: un antivirus puede estar cerrando el paso."""
+
+[[tema.bloque]]
+problema = "Después de cambiar el módem o la red, las cajas no encuentran el computador principal."
+solucion = """La red nueva puede haber quedado como pública, y así Windows no deja entrar a las cajas. En el \
+principal, abra **Instalar Contabilidad**, elija **Cambiar opciones** y **Computador principal**, deje marcada la \
+casilla de las cajas y guarde. Cuando Windows pregunte, haga clic en **Sí**: la red pasa a privada (sección \
+@[cambiar-la-instalacion])."""
+
+[[tema.bloque]]
+problema = """Sale «Esta opción solo se puede usar en el computador principal, porque abre una ventana de Windows en \
+esa pantalla.»"""
+solucion = """Hágalo en el computador principal: elegir una carpeta, recuperar una copia desde un archivo o cambiar \
+una contraseña olvidada se hace allí (sección @[instalar-caja])."""
+
+[[tema.bloque]]
+problema = "En una caja, **Escanear** dice «El escáner de documentos se usa en el computador principal»."
+solucion = """Escanee en el computador principal. Desde la caja, tome una foto del documento o elija el archivo, con \
+**Subir archivo o foto** o **Traer de la carpeta de escaneos** (sección @[usar-el-escaner])."""
+
+[[tema.bloque]]
+problema = """En **Copias de seguridad** no salen **Elegir dónde guardarla…** ni **Elegir el archivo…**: dice «Esto se \
+elige en el computador principal»."""
+solucion = """La segunda copia, su carpeta y la recuperación desde un archivo se manejan en el computador principal \
+(sección @[copias-de-seguridad])."""
+
+[[tema.bloque]]
+subtitulo = "Al instalar o actualizar"
+
+# instalador\construir.py, AVISO_MUY_ADENTRO (textos-cambiados.md del instalador, H2)
+[[tema.bloque]]
+problema = """Al abrir **Instalar Contabilidad** sale «El instalador está en una carpeta muy adentro y Windows no alcanza \
+a abrirlo desde allí.»"""
+solucion = """Copie la carpeta «Instalador de Contabilidad» al Escritorio o a la raíz de la memoria USB y ábrala desde \
+allí."""
+
+[[tema.bloque]]
+problema = "La ventana del instalador dice «No se pudo abrir el instalador»."
+solucion = "Cierre esa ventana y vuelva a hacer doble clic en **Instalar Contabilidad**."
+
+[[tema.bloque]]
+problema = "Al instalar, un cuadro de Windows pide permiso para hacer cambios en el computador."
+solucion = """Es el permiso para que entren las cajas: haga clic en **Sí**. Si pide el usuario y la contraseña de un \
+administrador, que los escriba quien administra el computador (sección @[instalar-principal])."""
+
+[[tema.bloque]]
+problema = "Al instalar el computador principal, se hizo clic en **No** en el cuadro de Windows."
+solucion = """Contabilidad quedó solo para ese computador y las cajas no pueden conectarse. Abra otra vez **Instalar \
+Contabilidad**, elija **Cambiar opciones** y deje marcada la casilla de las cajas (sección \
+@[cambiar-la-instalacion])."""
+
+[[tema.bloque]]
+problema = "Al actualizar, la ventana dice «Cierre Contabilidad»."
+solucion = """Contabilidad está abierta en ese computador. Termine lo que está haciendo y haga clic en **Cerrar \
+Contabilidad**: el instalador sigue solo (sección @[cambiar-la-instalacion])."""
+
+[[tema.bloque]]
+problema = "Al actualizar sale «Un archivo del programa estaba en uso; puede ser el antivirus revisándolo…»."
+solucion = """Espere un momento y haga clic en **Volver a intentar**. Si sigue igual, reinicie el computador y \
+actualice otra vez."""
+
+[[tema.bloque]]
+subtitulo = "Al entrar"
+
+[[tema.bloque]]
+problema = "Sale «Usuario o contraseña incorrectos»."
+solucion = """Revise el usuario y escriba otra vez la contraseña. Si sale «Las mayúsculas están activadas», presione la \
+tecla [[Bloq Mayús]]."""
+
+[[tema.bloque]]
+problema = "Olvidó su contraseña."
+solucion = """Otra persona con cuenta de administrador le pone una nueva en ((Configuración › Usuarios y permisos)). \
+Si no hay otra, vea la sección @[olvido-la-contrasena]: se restablece en el computador principal, no en una caja."""
+
+[[tema.bloque]]
+problema = "Sale el cuadro **Su sesión terminó**."
+solucion = """Escriba su contraseña y haga clic en **Seguir trabajando**. Lo que tenía en la pantalla no se pierde \
+(sección @[salir])."""
+
+[[tema.bloque]]
+subtitulo = "Al buscar"
+
+[[tema.bloque]]
+problema = "El buscador no encuentra una guía."
+solucion = """Revise el número en el papel de la guía. Si no se registró en la caja ni viene en un reporte de \
+Certipostal cargado, no aparece (sección @[buscar])."""
+
+[[tema.bloque]]
+problema = "Pasa la pistola fuera de **Caja del día** y no se registra una venta."
+solucion = """Es lo normal: fuera de **Caja del día**, la pistola busca la guía, en esa misma pantalla o en el \
+buscador (sección @[buscar])."""
+
+[[tema.bloque]]
+problema = "Sale «Se leyó un código con un cuadro abierto»."
+solucion = """No se registró nada. Termine o cierre el cuadro y pase otra vez la pistola (sección \
+@[usar-la-pistola])."""
+
+[[tema.bloque]]
+subtitulo = "En la caja"
+
+[[tema.bloque]]
+problema = "Al pasar una guía sale «Esta guía ya se registró» con el día y el valor."
+solucion = """Esa guía ya está en los libros. Haga clic en **Ver** para mirar ese registro. Solo si de verdad es otra \
+venta, haga clic en **Registrarla otra vez** (sección @[guia-ya-registrada]). Si dice «Crédito sin pagar…», registre \
+el pago (sección @[cobrar-credito-caja])."""
+
+[[tema.bloque]]
+problema = "Al vender a crédito sale «Escriba el cliente del crédito» y la venta no se registra."
+solucion = """Escriba el nombre del cliente en **Cliente del crédito** y registre otra vez (sección \
+@[vender-a-credito])."""
+
+[[tema.bloque]]
+problema = "Una venta quedó con el valor o la forma de pago equivocados."
+solucion = """Enseguida, haga clic en **Deshacer**, en la línea de abajo del registro, o presione [[Ctrl+Z]], y \
+regístrela otra vez (sección @[registrar-venta-pistola])."""
+
+[[tema.bloque]]
+problema = "Al registrar un gasto, el cuadro dice «Parece una entrega a la propietaria: no es un gasto del negocio.»"
+solucion = """Si el dinero es para la propietaria, haga clic en **Registrarla como entrega** (sección \
+@[registrar-entrega]). Si de verdad es un gasto del negocio, siga con **Registrar gasto**."""
+
+[[tema.bloque]]
+problema = """Sale «La caja de hoy ya está cerrada. Pida a la administradora que la reabra», o en otro día la franja \
+dice «La caja del … está cerrada (no es hoy)»."""
+solucion = """El día ya se cerró. Si hay que cambiar algo, la administradora abre ese día en **Caja del día**, hace \
+clic en **Más** y luego en **Reabrir la caja** (en una pantalla ancha, **Reabrir la caja** está a la vista) y \
+después la cierra otra vez (sección @[reabrir-caja])."""
+
+[[tema.bloque]]
+problema = """Se anuló por error un pago de crédito y **Restaurar** sale apagado: «… Regístrelo de nuevo desde \
+Cartera»."""
+solucion = """Un pago de crédito anulado no se restaura. Regístrelo otra vez en **Cartera** (sección \
+@[registrar-el-pago]) o pase la pistola por la guía en la caja (sección @[cobrar-credito-caja])."""
+
+[[tema.bloque]]
+subtitulo = "Al cerrar la caja"
+
+[[tema.bloque]]
+problema = "Abajo a la izquierda del cuadro dice «Falta contar $ …» o «Sobran $ …»."
+solucion = """Cuente otra vez y busque el registro que falta o sobra antes de cerrar (sección @[caja-no-cuadra]). Si \
+la diferencia queda, explíquela en **Observaciones**."""
+
+[[tema.bloque]]
+problema = "Abajo a la izquierda dice «Lo registrado en efectivo da negativo…»."
+solucion = """Algún gasto o entrega quedó en **Efectivo (caja)**, pero el dinero salió de otra cuenta. Revise \
+**Gastos del negocio** y **Entregas a la propietaria** antes de cerrar (sección @[caja-no-cuadra])."""
+
+[[tema.bloque]]
+problema = "Un día del calendario del mes dice «Cambió»."
+solucion = """Algo de ese día se registró, corrigió o anuló después de cerrar la caja. Abra el día: arriba dice cuánto \
+debía haber al cerrar y cuánto hay con los cambios. Si hace falta, la administradora hace clic en **Reabrir y cerrar \
+de nuevo** (sección @[calendario-del-mes])."""
+
+[[tema.bloque]]
+subtitulo = "Al comparar con el reporte de Certipostal"
+
+[[tema.bloque]]
+problema = "Sale «Este archivo no trae guías del …», con **Pasarlo al …**"
+solucion = """El archivo es el reporte de otro día. Descargue el del día que está comparando, o haga clic en \
+**Pasarlo al …** para llevarlo al día que trae el archivo (sección @[comparar-con-el-reporte])."""
+
+[[tema.bloque]]
+problema = "Ventas reales salen en «Están en la caja y no en el reporte»."
+solucion = """El reporte se descargó antes de la última venta. Descárguelo otra vez y súmelo con **Agregar otro \
+reporte** (sección @[comparar-con-el-reporte])."""
+
+[[tema.bloque]]
+subtitulo = "En Cartera"
+
+# «Sobran $ …» es la nota de «Valor que entrega» (cartera.js, mensajeEntrega). El pago se registra por lo que deben
+# las guías marcadas (valorAbono es null si el valor pasa de lo marcado). «El valor es mayor que…» (abonos.py) no sale
+# desde la pantalla.
+[[tema.bloque]]
+problema = "Al recibir un pago, debajo de **Valor que entrega** dice «Sobran $ …»."
+solucion = """El valor es más de lo que deben las guías marcadas. Si el cliente paga también la guía siguiente, \
+márquela; si no, devuélvale el cambio. El pago se registra solo por lo que deben las marcadas (sección \
+@[registrar-el-pago])."""
+
+[[tema.bloque]]
+problema = """Al anular una venta a crédito sale «Esta guía tiene abonos por $ … Para anularla, anule primero esos \
+pagos», o en **Movimientos** sale apagado **Anular** (con su valor o su forma de pago pasa lo mismo)."""
+solucion = """La guía ya recibió abonos. En **Cartera**, abra el cliente y, en **Pagos recibidos**, anule primero esos \
+pagos; después anule o corrija la guía (sección @[anular-un-pago])."""
+
+# Desde el 9 de diciembre (16:20), «Anular» sale apagado cuando no se puede, con la razón al pasar el puntero
+# (cartera.html, motivo_anular; defectos-1630, cambio 2).
+[[tema.bloque]]
+problema = "En **Pagos recibidos**, **Anular** sale apagado."
+solucion = """Ponga el puntero sobre el botón: dice por qué. Si la caja del día del pago ya se cerró, lo anula la \
+administradora. Si el mes del pago está cerrado, o hay un mes cerrado después, la administradora reabre ese mes en \
+**Informes** (sección @[anular-un-pago])."""
+
+[[tema.bloque]]
+problema = "El recibo de un pago anulado dice «ANULADO»."
+solucion = """Ese recibo ya no vale: las guías volvieron a deber lo que el pago les dio. Registre el pago como debía \
+ser e imprima el recibo nuevo (sección @[imprimir-el-recibo])."""
+
+[[tema.bloque]]
+problema = "El cajero no ve la lista de **Cartera**: solo ve **Buscar al cliente**."
+solucion = """Es así sin la casilla **Cartera completa**. Busque al cliente por el nombre, el documento o el \
+teléfono, o pase la pistola por la guía (sección @[registrar-el-pago]). La casilla se marca en \
+((Configuración › Usuarios y permisos))."""
+
+[[tema.bloque]]
+subtitulo = "En Movimientos y en Bancos y Nequi"
+
+[[tema.bloque]]
+problema = "Lo que busca no sale en la lista de **Movimientos**."
+solucion = """Puede ser de otro período o estar filtrado. Haga clic en **Buscar en todas las fechas** o en **Quitar \
+filtros** (sección @[encontrar-movimientos])."""
+
+[[tema.bloque]]
+problema = "Debajo de **Efectivo (caja)** dice, por ejemplo, «Diferencia de $ 20.000 con el programa»."
+solucion = """El efectivo del programa no coincide con el último cuadre. Revise que todo lo de esos días esté \
+registrado; si lo está, la administradora hace clic en **Ajustar el saldo al último cuadre** (sección \
+@[ajustar-efectivo])."""
+
+[[tema.bloque]]
+subtitulo = "Al importar"
+
+[[tema.bloque]]
+problema = "Un archivo de la lista dice «No se reconoce»."
+solucion = """No es un libro de caja diaria, un libro del mes ni un reporte de Certipostal. Revise que sea el archivo \
+correcto (sección @[preparar-los-archivos])."""
+
+[[tema.bloque]]
+problema = "Un archivo de la lista dice «No se puede leer»."
+solucion = """Si es un .xls, ábralo en Excel y guárdelo como .xlsx. Si tiene contraseña, quítesela en Excel. Después \
+agréguelo otra vez a la lista (sección @[preparar-los-archivos])."""
+
+[[tema.bloque]]
+problema = "Las guías del reporte de Certipostal quedaron como 6,11084E+11."
+solucion = """El reporte se abrió y se guardó en Excel antes de importarlo. Descárguelo otra vez e impórtelo sin \
+abrirlo (sección @[preparar-los-archivos])."""
+
+[[tema.bloque]]
+problema = "En la revisión de un libro, un día dice «Cambia un mes cerrado»."
+solucion = """Ese día no se importa: trae créditos que quedarían sin pagar al cierre de un mes que ya se cerró, o el \
+pago de uno de ellos. Para traerlo, la administradora reabre ese mes en **Informes**, importa otra vez el libro (lo \
+que ya entró no se duplica) y cierra el mes (sección @[importar])."""
+
+[[tema.bloque]]
+problema = "Se importó un archivo por error o con las fechas equivocadas."
+solucion = """Deshaga la importación en ((Importar Excel › Importaciones hechas)) y vuelva a importarlo (sección \
+@[deshacer-una-importacion]). Si la importación cambia un mes cerrado, el cuadro lo dice y no deja deshacerla."""
+
+[[tema.bloque]]
+subtitulo = "Meses cerrados"
+
+[[tema.bloque]]
+problema = """Sale, por ejemplo, «Octubre de 2026 está cerrado desde el 3 de noviembre. Para cambiarlo, la \
+administradora debe reabrir el mes en Informes»."""
+solucion = """Lo de un mes cerrado no se cambia. Si de verdad hay que corregirlo, la administradora reabre el mes en \
+**Informes** y lo cierra otra vez al terminar (sección @[cerrar-el-mes])."""
+
+[[tema.bloque]]
+problema = """Al registrar, cambiar o anular un crédito o un pago de crédito sale, por ejemplo, «Octubre de 2026 está \
+cerrado y su cartera al cierre cambiaría. Para anular este pago, la administradora debe reabrir el mes en Informes.»"""
+solucion = """El crédito o el pago es de antes de un mes que ya se cerró, y cambiaría lo que ese mes dejó por cobrar. \
+Si de verdad hace falta, la administradora reabre ese mes en **Informes**, hace el cambio y lo cierra otra vez \
+(sección @[cerrar-el-mes])."""
+
+[[tema.bloque]]
+problema = "En **Depurar la cartera**, un pago sale apagado, con «Mes cerrado»."
+solucion = """Es de un mes cerrado. Para unirlo, la administradora primero reabre el mes en **Informes** (sección \
+@[depurar-la-cartera])."""
+
+[[tema.bloque]]
+subtitulo = "Pistola y escáner"
+
+[[tema.bloque]]
+problema = "Al probar la pistola sale «La pistola leyó, pero no terminó con Enter»."
+solucion = """La pistola no manda Enter al final de cada guía. Configúrela para que lo mande, con el instructivo de la \
+pistola, y pruébela otra vez (sección @[escaner-pistola-y-conteo])."""
+
+[[tema.bloque]]
+problema = "Al probar la pistola sale «Eso parece escrito a mano»."
+solucion = """La pistola escribe mucho más rápido que una persona. Revise que esté conectada y pásela otra vez por la \
+guía (sección @[usar-la-pistola])."""
+
+[[tema.bloque]]
+problema = "Sale «No se encontró un escáner conectado a este computador. Revise que esté encendido y conectado.»"
+solucion = """Encienda el escáner, revise el cable y haga clic otra vez en **Escanear**. Si el escáner guarda en una \
+carpeta, use **Traer de la carpeta de escaneos** (sección @[usar-el-escaner])."""
+
+[[tema.bloque]]
+problema = """Sale «Ya hay un escaneo en curso. Espere a que termine e intente de nuevo» o «El escáner está ocupado. \
+Espere a que termine e intente de nuevo.»"""
+solucion = "Espere a que termine el escaneo anterior y haga clic otra vez en **Escanear**."
+
+[[tema.bloque]]
+problema = "Sale «La carpeta de escaneos no existe. Configúrela en Configuración.»"
+solucion = """La administradora elige otra vez la **Carpeta de escaneos** en ((Configuración › Escáner, pistola y \
+conteo)) (sección @[escaner-pistola-y-conteo])."""
+
+[[tema.bloque]]
+subtitulo = "Copias de seguridad"
+
+[[tema.bloque]]
+problema = "**Pendientes** dice «Hace 9 días no se guarda una copia fuera de este computador» (o los días que sean)."
+solucion = """Conecte la memoria USB o el disco externo de las copias y haga clic en **Copiar ahora**, en ese mismo \
+renglón: el programa guarda ahí la segunda copia (sección @[segunda-copia])."""
+
+[[tema.bloque]]
+problema = "En **Copias de seguridad**, la segunda copia dice «No se encuentra»."
+solucion = """La memoria USB o el disco externo no está conectado. Conéctelo y haga clic en **Guardar ahora** (si la \
+última vez falló, el botón dice **Intentar de nuevo**). Vea la sección @[segunda-copia]."""
+
+[[tema.bloque]]
+problema = "Sale «Esa carpeta está en el mismo disco que los datos»."
+solucion = """Si ese disco se daña, se pierden las dos copias. Haga clic en **Cambiar…** y elija una memoria USB, un \
+disco externo o una carpeta de OneDrive o Google Drive."""
+
+[[tema.bloque]]
+subtitulo = "Al imprimir"
+
+[[tema.bloque]]
+problema = "Presiona [[Ctrl+P]] y sale «Esta pantalla no tiene un documento para imprimir»."
+solucion = """[[Ctrl+P]] no imprime la pantalla: imprime el documento de las pantallas que tienen uno, y esa no \
+tiene."""
+
+[[tema.bloque]]
+subtitulo = "La puesta en marcha"
+
+[[tema.bloque]]
+problema = "Faltan pasos de la puesta en marcha y el bloque ya no se ve en **Inicio**."
+solucion = """Se ocultó. En ((Ayuda › Acerca del programa)), haga clic en **Ver la puesta en marcha en Inicio** \
+(sección @[puesta-en-marcha])."""

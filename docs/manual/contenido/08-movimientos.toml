@@ -1,0 +1,292 @@
+# Capítulo 8 (PLAN.md, 5). Movimientos: buscar en el libro completo, registrar lo que no pasó por la caja, ver la
+# historia de un movimiento, clasificar los gastos y sacar el listado. Rótulos copiados de la pantalla final
+# (Movimientos, /movimientos; Clasificar gastos, /movimientos/clasificar).
+clave = "movimientos"
+parte = "administracion"
+titulo = "Movimientos y clasificar gastos"
+orden = 8
+quien = "La administradora (el cajero, si tiene permiso)"
+resumen = """Buscar cualquier venta, gasto, entrega o traslado de cualquier fecha, registrar lo que no pasó por la \
+caja, ver quién cambió un movimiento y ponerles la categoría a los gastos."""
+
+# ---------------------------------------------------------------------------------------------------------------- 8.1
+[[tema]]
+id = "encontrar-movimientos"
+titulo = "Encontrar movimientos"
+para_que = """En **Movimientos** están todas las ventas, créditos, pagos de créditos, gastos, entregas y traslados, de \
+cualquier fecha: sirve para buscar algo, revisar un mes o sacar un listado."""
+donde = "((Movimientos))"
+
+# La parte de arriba de la lista: pestañas y filtros. Arreglo de vista: la hoja se angosta a 820 px para que la letra
+# salga legible (los filtros pasan a dos renglones, como en una ventana más angosta).
+[[tema.figura]]
+id = "08-movimientos"
+pantalla = "/movimientos"
+acciones = [
+  { esperar = ".mv-tabla tbody tr" },
+  { js = "document.querySelector('.movimientos.hoja').style.maxWidth = '820px';" },
+  { clic = "#mv-pestana-gasto" },
+  { pausa = 0.8 },
+  { escribir = "almuerzo", en = "#mv-buscar" },
+  { pausa = 1.0 },
+]
+contexto = [".mv-pestanas", ".mv-filtros"]
+margen = [6, 6, 6, 6]
+leyenda = "Los gastos del mes que dicen «almuerzo»."
+
+# Sin recuadro: quedaba a 1,4 mm del recuadro del buscador (marca 4); el puntero basta
+[[tema.figura.marca]]
+en = ".mv-periodo-boton"
+tipo = "clic"
+numero = 2
+recuadro = false
+
+# El número debajo de la pestaña: a la izquierda tapaba la cuenta de «Ingresos»
+[[tema.figura.marca]]
+en = "#mv-pestana-gasto"
+tipo = "clic"
+numero = 3
+lado = "abajo"
+
+[[tema.figura.marca]]
+en = "#mv-buscar"
+tipo = "escribir"
+numero = 4
+
+[[tema.bloque]]
+pasos = [
+  "En el menú de la izquierda, haga clic en **Movimientos**.",
+  """Para cambiar el período, haga clic en **Este mes** y elija otro: **Hoy**, **Ayer**, **Últimos 7 días**, **Mes \
+anterior**, **Este año** o **Todas las fechas**. También puede escribir las fechas en **Del** y **Al**.""",
+  """Haga clic en la pestaña de lo que busca: **Todos**, **Ingresos**, **Gastos**, **Entregas**, **Créditos** o \
+**Traslados**.""",
+  """Si busca algo en especial, escríbalo en el buscador («Guía, cliente, detalle o valor»). La tecla [[F3]] lleva el \
+cursor al buscador.""",
+]
+figura = "08-movimientos"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """La lista muestra la fecha, el tipo, la guía y el detalle, la categoría, la cuenta y el valor; la fecha \
+lleva a la caja de ese día. Al pie están los totales de todo lo filtrado, no solo de la página.
+
+Junto al período hay más filtros: la cuenta, la categoría y los anulados (**Sin anulados**, **Con los anulados** o \
+**Solo anulados**). En **Más filtros** se eligen los **Soportes** y **Valor desde**.
+
+Si lo que escribió no está en el período elegido, haga clic en **Buscar en todas las fechas**. **Quitar filtros**, a \
+la derecha de las pestañas, vuelve a **Este mes** sin filtros.
+
+Si el cajero no tiene la casilla **Movimientos de otros días**, no ve **Movimientos** en el menú; con el buscador \
+encuentra solo los movimientos de hoy y los que él registró (sección @[buscar])."""
+
+# ---------------------------------------------------------------------------------------------------------------- 8.2
+[[tema]]
+id = "registrar-movimiento"
+titulo = "Registrar un movimiento que no pasó por la caja"
+para_que = """Un pago hecho por Nequi o por el banco, o un ingreso que no entró por la caja, se registra aquí, con la \
+fecha en que pasó."""
+donde = "((Movimientos))"
+
+[[tema.bloque]]
+pasos = [
+  "Arriba a la derecha, haga clic en **Nuevo movimiento** o presione [[Ctrl+G]].",
+  """Haga clic en **Gasto**, **Ingreso** o **Traslado**. El título del cuadro cambia: «Registrar un gasto», «Registrar \
+un ingreso» o «Registrar un traslado».""",
+  "Escriba la **Fecha** y el **Valor**.",
+  """Elija la cuenta: **Pagado con** en un gasto, **Recibido en** en un ingreso, o **Sale de** y **Entra a** en un \
+traslado.""",
+  """En un gasto, escriba **En qué se gastó** y, si quiere, **Pagado a**, **Guía** y **Factura o recibo N.º**.""",
+  """Para guardar la foto del recibo, haga clic en **Elegir la foto o el PDF**. También puede pegarla con [[Ctrl+V]] o \
+soltarla en el cuadro.""",
+  "Haga clic en **Registrar el gasto** o presione la tecla [[Enter]].",
+]
+
+[[tema.bloque]]
+texto = """El botón dice lo que va a registrar: **Registrar el gasto**, **Registrar el ingreso** o **Registrar el \
+traslado**. **Registrar y otro** guarda y deja el cuadro listo para otro del mismo tipo, con la misma fecha y la misma \
+cuenta. Un gasto pagado por Nequi o por el banco sale de esa cuenta en **Bancos y Nequi**, no de la caja."""
+
+[[tema.bloque]]
+atencion = """En un mes cerrado nadie registra, cambia ni anula movimientos. Si hace falta, la administradora reabre \
+el mes en **Informes** (sección @[cerrar-el-mes])."""
+
+# ---------------------------------------------------------------------------------------------------------------- 8.3
+[[tema]]
+id = "historia-de-un-movimiento"
+titulo = "Corregir o anular un movimiento y ver su historia"
+para_que = """Cualquier movimiento de la lista se abre para corregirlo, anularlo o ver quién lo registró y quién lo \
+cambió."""
+donde = "((Movimientos))"
+
+# La venta corregida de los datos de muestra (D12), con la historia abierta y traída a la vista.
+[[tema.figura]]
+id = "08-historia"
+pantalla = "/movimientos"
+acciones = [
+  { esperar = ".mv-tabla tbody tr" },
+  { escribir = "{guia_cambiada}", en = "#mv-buscar" },
+  { pausa = 1.0 },
+  { esperar = "tr[data-id='{movimiento_cambiado}']" },
+  { clic = "tr[data-id='{movimiento_cambiado}'] .mv-c-detalle" },
+  { esperar = "#dlg-mov-historia" },
+  { pausa = 0.5 },
+  { clic = "button[aria-controls=dlg-mov-historia-lista]" },
+  { pausa = 0.5 },
+  # Arreglo de vista: la sección va pegada a los bordes del cuadro y el texto quedaba contra el borde de la figura
+  { js = "document.querySelector('section[aria-labelledby=dlg-mov-historia]').style.padding = '6px 10px';" },
+  { desplazar = "#dlg-mov-historia-lista li:last-child" },
+  { pausa = 0.4 },
+]
+recorte = "section[aria-labelledby=dlg-mov-historia]"
+margen = [8, 8, 8, 8]
+leyenda = "La historia de una venta corregida: quién la registró y quién le cambió el valor."
+
+[[tema.figura.marca]]
+en = "button[aria-controls=dlg-mov-historia-lista]"
+tipo = "zona"
+numero = 2
+
+[[tema.bloque]]
+pasos = [
+  "En la lista, haga clic en el movimiento. Se abre el cuadro **Editar movimiento**.",
+  """Para ver su historia, haga clic en **Ver todo**, junto a **Historia de este movimiento**. El mismo botón dice \
+después **Ocultar**.""",
+]
+figura = "08-historia"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """La historia dice quién registró el movimiento y cada cambio que tuvo, con la persona, la fecha y la hora. \
+No se puede borrar."""
+
+[[tema.bloque]]
+texto = """En el mismo cuadro se corrige el movimiento: cambie lo que haga falta y haga clic en **Guardar cambios**. Para \
+anularlo, haga clic en **Anular**, escriba el motivo y confirme (por ejemplo, con **Sí, anular el gasto**). Un \
+movimiento anulado no cuenta en la caja, en las cuentas ni en los informes; se ve en la lista con **Con los anulados** \
+o **Solo anulados**, y se recupera con **Restaurar**. Las reglas son las mismas de la caja del día (sección \
+@[corregir-o-anular]): el cajero solo cambia lo de un día abierto. Si algo no se puede hacer, el cuadro lo dice \
+arriba y deja **Anular** o **Restaurar** apagado."""
+
+[[tema.bloque]]
+subtitulo = "Créditos y pagos de créditos que no se dejan anular"
+
+[[tema.bloque]]
+lista = [
+  """Una guía a crédito con abonos no se anula, ni se le cambia el valor o la forma de pago: «Esta guía tiene abonos \
+por $ … Para anularla, anule primero esos pagos» (sección @[anular-un-pago]).""",
+  """Un pago de crédito anulado no se restaura: «… sus guías ya volvieron a deber lo que ese pago les dio. Regístrelo \
+de nuevo desde Cartera» (sección @[registrar-el-pago]).""",
+  """Un crédito o un pago de antes de un mes cerrado, si cambiaría lo que se debía al cierre de ese mes. Por ejemplo: \
+«Octubre de 2026 está cerrado y su cartera al cierre cambiaría. Para anular este crédito, la administradora debe \
+reabrir el mes en Informes».""",
+  """El valor de un pago que se repartió entre varias guías no puede quedar por debajo de lo que repartió: si está \
+mal, anúlelo.""",
+]
+
+[[tema.bloque]]
+atencion = """En un mes cerrado nadie crea, cambia ni anula movimientos de ese mes. El cuadro lo dice y no deja \
+guardar; la administradora reabre el mes en **Informes** (sección @[cerrar-el-mes])."""
+
+# ---------------------------------------------------------------------------------------------------------------- 8.4
+[[tema]]
+id = "clasificar-gastos"
+titulo = "Clasificar los gastos"
+para_que = """Los gastos sin categoría, o en «Otros gastos», se agrupan por descripción para ponerles la categoría de \
+una vez y que los informes digan en qué se va el dinero."""
+donde = "((Movimientos › Clasificar gastos))"
+solo_administradora = true
+
+# El primer grupo del mes anterior, con la categoría puesta. Solo el lado derecho (el grupo): la pantalla entera es muy
+# ancha para que la letra salga legible. La categoría se elige con el teclado, sin abrir la lista.
+[[tema.figura]]
+id = "08-clasificar"
+pantalla = "/movimientos/clasificar"
+acciones = [
+  # En los primeros días del mes puede no haber gastos sin clasificar: se elige el mes anterior (sin cerrar, D5)
+  { esperar = ".cl-filtros label.segmento" },
+  { clic = ".cl-filtros label.segmento >> Mes anterior" },
+  { esperar = ".cl-grupo", segundos = 15 },
+  { pausa = 0.8 },
+  { clic = "label[for=cl-categoria]" },
+  { escribir = "Pap" },
+  { pausa = 0.5 },
+]
+recorte = ".cl-detalle"
+margen = [6, 8, 6, 6]
+leyenda = "Un grupo de gastos con la categoría elegida, listo para clasificar."
+
+[[tema.figura.marca]]
+en = "#cl-categoria"
+tipo = "clic"
+numero = 4
+
+[[tema.figura.marca]]
+en = ".cl-form > .campo:not(.todo)"
+tipo = "zona"
+todos = true
+numero = 5
+
+# Solo el número junto a la casilla: el puntero tapaba «Marcado el único» y un recuadro quedaba pegado al de la marca 5
+[[tema.figura.marca]]
+en = ".cl-recordar label.casilla"
+tipo = "zona"
+numero = 6
+recuadro = false
+
+# Recuadro sin puntero: el botón queda al pie de la ventana y el borde de la figura cortaba la flecha
+[[tema.figura.marca]]
+en = ".cl-detalle .detalle-pie .btn-primario"
+tipo = "zona"
+numero = 7
+
+[[tema.bloque]]
+pasos = [
+  "En **Movimientos**, arriba a la derecha, haga clic en **Clasificar gastos**.",
+  """Arriba, elija las fechas (**Este mes**, **Mes anterior**, **Este año** o **Todo**, o **Del** y **al**) y qué \
+gastos ver: **Sin clasificar**, **Todos los gastos** o los de una categoría.""",
+  """En **Grupos**, a la izquierda, haga clic en el primero. Los grupos van de mayor a menor valor; cada uno junta los \
+gastos con la misma descripción.""",
+]
+
+[[tema.bloque]]
+pasos = [
+  "En **Categoría**, elija la categoría.",
+  """Si el gasto se le pagó a una persona o a una empresa, escriba el nombre en **Pagado a** y elija en **Es** si es \
+**Un proveedor**, **Un empleado** u **Otro**.""",
+  """Para que los próximos gastos con la misma descripción se clasifiquen solos, marque **Recordar para los próximos \
+gastos**.""",
+  "Haga clic en **Clasificar** o presione [[Ctrl+Enter]].",
+]
+figura = "08-clasificar"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """El botón dice cuántos gastos va a clasificar (por ejemplo, **Clasificar 3 gastos**). En **Gastos del \
+grupo** se desmarcan los que no van con los demás. **Dejar para después** salta al grupo siguiente sin clasificar este.
+
+Con **Recordar para los próximos gastos** aparece la palabra clave («Los gastos que digan…»): se puede acortar o \
+cambiar. Si el grupo tiene dos gastos o más, la casilla viene marcada. Cada grupo dice qué parte del dinero lleva; \
+cuando los que quedan son pequeños, puede parar. El aviso que sale al clasificar trae **Deshacer**."""
+
+[[tema.bloque]]
+atencion = """Clasificar cambia solo la categoría y a quién se pagó; nunca el valor, la fecha ni la cuenta. Cambia los \
+informes de los meses pasados, y los gastos de un mes cerrado no se tocan."""
+
+# ---------------------------------------------------------------------------------------------------------------- 8.5
+[[tema]]
+id = "exportar-movimientos"
+titulo = "Imprimir la lista o llevarla a Excel"
+para_que = "La lista de **Movimientos**, con los filtros puestos, sale en papel o en un archivo de Excel."
+donde = "((Movimientos))"
+
+[[tema.bloque]]
+pasos = [
+  "En **Movimientos**, deje los filtros como los quiere: el período, la pestaña, la cuenta o lo que buscó.",
+  "Arriba a la derecha, haga clic en **Exportar**.",
+  """Haga clic en **Exportar a Excel** para descargar el archivo, o en **Imprimir el listado** para sacarlo en papel. \
+El listado también se imprime con [[Ctrl+P]].""",
+]
+
+[[tema.bloque]]
+texto = """Los dos llevan lo filtrado completo, con sus totales, no solo la página que se ve. El archivo de Excel queda \
+en la carpeta Descargas y la pantalla avisa «Archivo descargado»."""

@@ -1,0 +1,275 @@
+{
+ "id": "11-caja-sin-principal",
+ "pantalla": "/",
+ "url_final": "/",
+ "titulo_pagina": "Instalar Contabilidad",
+ "fecha": "2026-12-09T20:47:10",
+ "huella": "iee66e39dc7e5d70",
+ "ventana": {
+  "ancho": 760,
+  "alto": 560,
+  "escala": 2
+ },
+ "programa": "instalador",
+ "recorte": {
+  "x": 214,
+  "y": 18,
+  "w": 546,
+  "h": 469
+ },
+ "png": "11-caja-sin-principal.png",
+ "png_px": [
+  1092,
+  938
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "section[data-pantalla=caja] .aviso-alerta",
+   "en_plantilla": "section[data-pantalla=caja] .aviso-alerta",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 1,
+   "lado": null,
+   "caja": {
+    "x": 46,
+    "y": 148,
+    "w": 468,
+    "h": 126
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "section[data-pantalla=caja] .bloque-cabeza button",
+   "en_plantilla": "section[data-pantalla=caja] .bloque-cabeza button",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 381.7,
+    "y": 104,
+    "w": 132.3,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    463.73,
+    127
+   ]
+  },
+  {
+   "en": "#texto-principal",
+   "en_plantilla": "#texto-principal",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 46,
+    "y": 314,
+    "w": 386.16,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    174.27,
+    332
+   ]
+  },
+  {
+   "en": "section[data-pantalla=caja] .campo .fila button",
+   "en_plantilla": "section[data-pantalla=caja] .campo .fila button",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 440.16,
+    "y": 314,
+    "w": 73.84,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    485.94,
+    340
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   46,
+   14,
+   206.3,
+   24,
+   20
+  ],
+  [
+   46,
+   45,
+   465.5,
+   18,
+   14
+  ],
+  [
+   46,
+   65,
+   90.0,
+   18,
+   14
+  ],
+  [
+   46,
+   111,
+   138.5,
+   18,
+   14
+  ],
+  [
+   412.7,
+   112,
+   90.3,
+   16,
+   13
+  ],
+  [
+   89,
+   159,
+   266.1,
+   18,
+   14
+  ],
+  [
+   355.1,
+   159,
+   75.2,
+   18,
+   14
+  ],
+  [
+   107,
+   181,
+   272.2,
+   18,
+   14
+  ],
+  [
+   107,
+   203,
+   387.9,
+   18,
+   14
+  ],
+  [
+   107,
+   225,
+   365.2,
+   18,
+   14
+  ],
+  [
+   107,
+   245,
+   323.2,
+   18,
+   14
+  ],
+  [
+   46,
+   294,
+   268.8,
+   16,
+   13
+  ],
+  [
+   455.2,
+   323,
+   43.8,
+   18,
+   14
+  ],
+  [
+   46,
+   354,
+   275.0,
+   15,
+   12
+  ],
+  [
+   77.0,
+   414,
+   33.9,
+   18,
+   14
+  ],
+  [
+   434.2,
+   414,
+   63.6,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   381.7,
+   104,
+   132.3,
+   32
+  ],
+  [
+   390.7,
+   112,
+   16,
+   16
+  ],
+  [
+   59,
+   158,
+   20,
+   20
+  ],
+  [
+   46,
+   314,
+   386.2,
+   36
+  ],
+  [
+   440.2,
+   314,
+   73.8,
+   36
+  ],
+  [
+   46,
+   405,
+   96,
+   36
+  ],
+  [
+   418,
+   405,
+   96,
+   36
+  ]
+ ]
+}

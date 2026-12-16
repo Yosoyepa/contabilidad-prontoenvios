@@ -1,0 +1,289 @@
+{
+ "id": "13-persona",
+ "pantalla": "/configuracion/usuarios",
+ "url_final": "/configuracion/usuarios",
+ "titulo_pagina": "Usuarios y permisos · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:11",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 417,
+  "y": 67,
+  "w": 532,
+  "h": 567
+ },
+ "png": "13-persona.png",
+ "png_px": [
+  1064,
+  1134
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#dlg-usuario-nombre",
+   "en_plantilla": "#dlg-usuario-nombre",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 66,
+    "y": 107.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    174.14,
+    125.5
+   ]
+  },
+  {
+   "en": "#dlg-usuario-usuario",
+   "en_plantilla": "#dlg-usuario-usuario",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 66,
+    "y": 179.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    124.66,
+    197.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-usuario-titulo] .segmentado",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-usuario-titulo] .segmentado",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 66,
+    "y": 267.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "#dlg-usuario-clave",
+   "en_plantilla": "#dlg-usuario-clave",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 66,
+    "y": 375.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    148.55,
+    393.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=dlg-usuario-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=dlg-usuario-titulo] [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 309.52,
+    "y": 500.5,
+    "w": 156.48,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    406.54,
+    526.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   66,
+   32.5,
+   159.7,
+   20,
+   16
+  ],
+  [
+   66,
+   87.5,
+   49,
+   16,
+   13
+  ],
+  [
+   66,
+   159.5,
+   45.3,
+   16,
+   13
+  ],
+  [
+   66,
+   219.5,
+   288.5,
+   15,
+   12
+  ],
+  [
+   68,
+   251.5,
+   18.9,
+   16,
+   13
+  ],
+  [
+   81,
+   276.5,
+   43.6,
+   18,
+   14
+  ],
+  [
+   153.6,
+   276.5,
+   92.7,
+   18,
+   14
+  ],
+  [
+   66,
+   307.5,
+   383.4,
+   15,
+   12
+  ],
+  [
+   66,
+   323.5,
+   41.7,
+   15,
+   12
+  ],
+  [
+   66,
+   355.5,
+   69.7,
+   16,
+   13
+  ],
+  [
+   66,
+   415.5,
+   124.2,
+   15,
+   12
+  ],
+  [
+   90,
+   448.5,
+   139.0,
+   18,
+   14
+  ],
+  [
+   229.1,
+   509.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   324.5,
+   509.5,
+   126.5,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   440,
+   24.5,
+   36,
+   36
+  ],
+  [
+   448,
+   32.5,
+   20,
+   20
+  ],
+  [
+   66,
+   107.5,
+   400,
+   36
+  ],
+  [
+   66,
+   179.5,
+   400,
+   36
+  ],
+  [
+   66,
+   375.5,
+   400,
+   36
+  ],
+  [
+   66,
+   449.5,
+   16,
+   16
+  ],
+  [
+   214.1,
+   500.5,
+   87.4,
+   36
+  ],
+  [
+   309.5,
+   500.5,
+   156.5,
+   36
+  ]
+ ]
+}

@@ -1,0 +1,285 @@
+{
+ "id": "09-registrar",
+ "pantalla": "/cuentas?cuenta={cuenta_nequi1}",
+ "url_final": "/cuentas?cuenta=2",
+ "titulo_pagina": "Bancos y Nequi · Prontoenvíos",
+ "fecha": "2026-12-09T20:44:53",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 403,
+  "y": 104,
+  "w": 560,
+  "h": 507
+ },
+ "png": "09-registrar.png",
+ "png_px": [
+  1120,
+  1014
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".cu-clases",
+   "en_plantilla": ".cu-clases",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 20,
+    "y": 83.5,
+    "w": 520,
+    "h": 36
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "#cu-reg-valor",
+   "en_plantilla": "#cu-reg-valor",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 288,
+    "y": 155.5,
+    "w": 252,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    532,
+    173.5
+   ]
+  },
+  {
+   "en": ".cu-registrar .dialogo-pie .btn-primario",
+   "en_plantilla": ".cu-registrar .dialogo-pie .btn-primario",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 347.39,
+    "y": 440.5,
+    "w": 192.61,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 12,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    466.81,
+    466.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   20,
+   12.5,
+   129.5,
+   20,
+   16
+  ],
+  [
+   20,
+   35.5,
+   174.9,
+   16,
+   13
+  ],
+  [
+   58.9,
+   92.5,
+   52.9,
+   18,
+   14
+  ],
+  [
+   195.8,
+   92.5,
+   38.6,
+   18,
+   14
+  ],
+  [
+   292.8,
+   92.5,
+   104.1,
+   18,
+   14
+  ],
+  [
+   447.6,
+   92.5,
+   54.0,
+   18,
+   14
+  ],
+  [
+   20,
+   135.5,
+   36.3,
+   16,
+   13
+  ],
+  [
+   288,
+   135.5,
+   31.0,
+   16,
+   13
+  ],
+  [
+   20,
+   207.5,
+   69.1,
+   16,
+   13
+  ],
+  [
+   225.1,
+   208.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   288,
+   207.5,
+   27.6,
+   16,
+   13
+  ],
+  [
+   493.1,
+   208.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   20,
+   279.5,
+   71.5,
+   16,
+   13
+  ],
+  [
+   493.1,
+   280.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   20,
+   351.5,
+   58.5,
+   16,
+   13
+  ],
+  [
+   267.0,
+   449.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   362.4,
+   449.5,
+   116.3,
+   18,
+   14
+  ],
+  [
+   492.7,
+   450,
+   30.3,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   514,
+   13.5,
+   36,
+   36
+  ],
+  [
+   522,
+   21.5,
+   20,
+   20
+  ],
+  [
+   20,
+   155.5,
+   252,
+   36
+  ],
+  [
+   288,
+   155.5,
+   252,
+   36
+  ],
+  [
+   20,
+   227.5,
+   252,
+   36
+  ],
+  [
+   288,
+   227.5,
+   252,
+   36
+  ],
+  [
+   20,
+   299.5,
+   520,
+   36
+  ],
+  [
+   20,
+   371.5,
+   520,
+   36
+  ],
+  [
+   252.0,
+   440.5,
+   87.4,
+   36
+  ],
+  [
+   347.4,
+   440.5,
+   192.6,
+   36
+  ]
+ ]
+}

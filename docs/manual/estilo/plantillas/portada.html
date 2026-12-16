@@ -1,0 +1,24 @@
+{#- Portada. Variables: m (el manual: titulo, producto, lead, negocio, negocio_detalle, version), fecha, logo.
+    El logo horizontal va a color sobre papel (fondo aprobado), con su área de respeto; el negocio va aparte, como
+    texto, abajo y lejos del logo. El papel no llega al borde: se imprime bien en la impresora de la oficina. -#}
+<section class="pagina portada" data-flujo="portada">
+  <div class="portada-panel">
+    <img class="logo" src="{{ logo }}" alt="EU Logística del Sur">
+    <div class="portada-titulos">
+      <p class="portada-h1">{{ m.titulo }}</p>{#- sin <h1>: la portada no va en los marcadores del PDF #}
+      <p class="portada-producto">{{ m.producto }}</p>
+      <div class="filete-corto"></div>
+      {% if m.lead %}<p class="portada-lead">{{ m.lead }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="portada-pie">
+    <div class="portada-negocio">
+      <strong>{{ m.negocio }}</strong>
+      {% for linea in m.negocio_detalle %}<span>{{ linea }}</span>{% endfor %}
+    </div>
+    <div class="portada-version">
+      <span>Versión {{ m.version }}</span>
+      <span>{{ fecha }}</span>
+    </div>
+  </div>
+</section>

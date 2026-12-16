@@ -1,0 +1,307 @@
+{
+ "id": "menu-lateral",
+ "pantalla": "/movimientos",
+ "url_final": "/movimientos",
+ "titulo_pagina": "Movimientos · Prontoenvíos",
+ "fecha": "2026-12-09T20:40:43",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 0,
+  "y": 89,
+  "w": 262,
+  "h": 608
+ },
+ "png": "menu-lateral.png",
+ "png_px": [
+  524,
+  1216
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#menu-grupo-1, .lateral-nav ul[aria-labelledby=menu-grupo-1]",
+   "en_plantilla": "#menu-grupo-1, .lateral-nav ul[aria-labelledby=menu-grupo-1]",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 1,
+   "lado": "derecha",
+   "caja": {
+    "x": 0,
+    "y": 14.25,
+    "w": 216,
+    "h": 172
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "#menu-grupo-2, .lateral-nav ul[aria-labelledby=menu-grupo-2]",
+   "en_plantilla": "#menu-grupo-2, .lateral-nav ul[aria-labelledby=menu-grupo-2]",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": "derecha",
+   "caja": {
+    "x": 0,
+    "y": 186.25,
+    "w": 216,
+    "h": 180
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "#menu-grupo-3, .lateral-nav ul[aria-labelledby=menu-grupo-3]",
+   "en_plantilla": "#menu-grupo-3, .lateral-nav ul[aria-labelledby=menu-grupo-3]",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 3,
+   "lado": "derecha",
+   "caja": {
+    "x": 0,
+    "y": 366.25,
+    "w": 216,
+    "h": 144
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".lateral-pie",
+   "en_plantilla": ".lateral-pie",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 4,
+   "lado": "derecha",
+   "caja": {
+    "x": 0,
+    "y": 533,
+    "w": 216,
+    "h": 75
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   24,
+   22.2,
+   79.6,
+   15,
+   12
+  ],
+  [
+   56,
+   51.2,
+   34.2,
+   18,
+   14
+  ],
+  [
+   184.8,
+   52.2,
+   7.2,
+   15,
+   12
+  ],
+  [
+   56,
+   87.2,
+   73.1,
+   18,
+   14
+  ],
+  [
+   56,
+   123.2,
+   74.5,
+   18,
+   14
+  ],
+  [
+   56,
+   159.2,
+   48.6,
+   18,
+   14
+  ],
+  [
+   24,
+   202.2,
+   48.0,
+   15,
+   12
+  ],
+  [
+   56,
+   231.2,
+   86.6,
+   18,
+   14
+  ],
+  [
+   56,
+   267.2,
+   98.2,
+   18,
+   14
+  ],
+  [
+   56,
+   303.2,
+   52.8,
+   18,
+   14
+  ],
+  [
+   56,
+   339.2,
+   57.3,
+   18,
+   14
+  ],
+  [
+   24,
+   382.2,
+   117.9,
+   15,
+   12
+  ],
+  [
+   56,
+   411.2,
+   93.8,
+   18,
+   14
+  ],
+  [
+   56,
+   447.2,
+   91.5,
+   18,
+   14
+  ],
+  [
+   56,
+   483.2,
+   40.7,
+   18,
+   14
+  ],
+  [
+   46,
+   544,
+   106.4,
+   15,
+   12
+  ],
+  [
+   46,
+   562,
+   78.8,
+   15,
+   12
+  ],
+  [
+   46,
+   580,
+   64.5,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   24,
+   50.2,
+   20,
+   20
+  ],
+  [
+   24,
+   86.2,
+   20,
+   20
+  ],
+  [
+   24,
+   122.2,
+   20,
+   20
+  ],
+  [
+   24,
+   158.2,
+   20,
+   20
+  ],
+  [
+   24,
+   230.2,
+   20,
+   20
+  ],
+  [
+   24,
+   266.2,
+   20,
+   20
+  ],
+  [
+   24,
+   302.2,
+   20,
+   20
+  ],
+  [
+   24,
+   338.2,
+   20,
+   20
+  ],
+  [
+   24,
+   410.2,
+   20,
+   20
+  ],
+  [
+   24,
+   446.2,
+   20,
+   20
+  ],
+  [
+   24,
+   482.2,
+   20,
+   20
+  ],
+  [
+   24,
+   544,
+   16,
+   16
+  ]
+ ]
+}

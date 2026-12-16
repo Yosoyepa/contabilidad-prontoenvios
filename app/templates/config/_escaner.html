@@ -1,0 +1,163 @@
+{#- Configuración · Escáner, pistola y conteo. La carpeta donde el escáner deja los documentos (API-13: lo que haya
+    allí lo ven todas las personas del programa), cómo entrar desde otro equipo (API-14 c, con las direcciones que da
+    el servidor), la prueba de la pistola (guarda pistola_probada) y los billetes y monedas del conteo de la caja
+    (CF10). Componentes escanerConfig, pistolaConfig y conteoConfig (js/configuracion.js). -#}
+{%- from "_componentes.html" import boton, encabezado_seccion -%}
+{%- from "_iconos.html" import icono -%}
+{%- set red = datos.red -%}
+
+<section class="hoja" x-data="escanerConfig" aria-labelledby="t-escaner">
+  <div class="columnas cfg-columnas-vista">
+    <div class="seccion">
+      {% call encabezado_seccion('Escáner', id='t-escaner') %}
+        <span class="estado" :class="carpetaGuardada ? 'estado-bien' : ''" x-text="carpetaGuardada ? 'Carpeta elegida' : 'Sin carpeta'"></span>
+      {% endcall %}
+      <form class="cfg-carpeta" @submit.prevent="guardar()" novalidate>
+        <div class="campo">
+          <label for="cfg-carpeta">Carpeta de escaneos</label>
+          <div class="cfg-fila-campo">
+            <input class="entrada" id="cfg-carpeta" type="text" spellcheck="false" autocomplete="off" maxlength="500"
+                   placeholder="Por ejemplo, C:\Escaneos"
+                   x-model="carpeta" @input="error = ''" :aria-invalid="error ? 'true' : null"
+                   aria-describedby="cfg-carpeta-ayuda cfg-carpeta-error">
+            {{ boton('Elegir carpeta…', 'secundario', ico='carpeta', atributos={'@click': 'elegir()', ':disabled': 'enviando'}) }}
+          </div>
+          <p class="campo-ayuda" id="cfg-carpeta-ayuda">El programa toma de ahí las fotos y los PDF para ponerlos como soporte.</p>
+          <p class="campo-error" id="cfg-carpeta-error" x-show="error" x-cloak>{{ icono('error') }}<span x-text="error"></span></p>
+        </div>
+
+        <template x-if="sugeridas.length && !carpetaGuardada">
+          <div class="cfg-sugeridas">
+            <p class="nota">Se encontraron estas carpetas de escaneos en este computador:</p>
+            <ul>
+              <template x-for="s in sugeridas" :key="s">
+                <li><button class="btn btn-texto btn-s" type="button" @click="usar(s)">{{ icono('carpeta') }}<span x-text="s"></span></button></li>
+              </template>
+            </ul>
+          </div>
+        </template>
+
+        <div class="cfg-acciones-linea">
+          {{ boton('Guardar la carpeta', 'secundario', tipo_boton='submit', atributos={'x-show': 'cambio()', 'x-cloak': '', ':disabled': 'enviando'}) }}
+          {{ boton('Abrir la carpeta', 'fantasma', ico='carpeta', atributos={'x-show': 'carpetaGuardada && !cambio()', 'x-cloak': '', '@click': 'abrir()'}) }}
+          <p class="nota cfg-revision" role="status" x-show="revision" x-cloak x-text="revision"></p>
+        </div>
+      </form>
+
+      <p class="cfg-linea-info">{{ icono('info') }}<span>Lo que haya en la carpeta de escaneos (fotos y PDF)
+        lo pueden ver todas las personas del programa. No guarde allí documentos personales.</span></p>
+    </div>
+
+    <div class="seccion cfg-lado">
+      {%- if red.en_red %}
+      {{ encabezado_seccion('Usar desde otro equipo o el celular', nivel=3) }}
+      <p>Desde otro computador o un celular conectado a la red de la oficina, abra el navegador y escriba:</p>
+      <ul class="cfg-direcciones">
+        {%- for d in red.para_escribir %}
+        <li><strong>{{ d }}</strong></li>
+        {%- endfor %}
+      </ul>
+      {%- if not red.para_escribir %}
+      <p class="nota">No se encontró la dirección de este computador en la red. Revise que esté conectado.</p>
+      {%- endif %}
+      <p class="nota">Cada persona entra con su usuario. El escáner de documentos se usa solo en el computador
+        principal: en los otros equipos se toma una foto o se elige el archivo en la carpeta de escaneos.</p>
+      {%- else %}
+      {{ encabezado_seccion('En este computador', nivel=3) }}
+      <p>El programa solo se usa en este computador: otros equipos y celulares no pueden entrar.</p>
+      {#- El permiso se da en el instalador (docs/INSTALADOR.md, sección 4), no en la Configuración del programa #}
+      <p class="nota">Para usarlo desde otro equipo de la oficina, abra en este computador «Instalar Contabilidad», elija
+        «Cambiar opciones» y marque «Las cajas de la oficina se conectarán a este computador».</p>
+      {%- endif %}
+    </div>
+  </div>
+</section>
+
+<div class="config-par">
+  <section class="hoja" x-data="pistolaConfig" aria-labelledby="t-pistola">
+    <div class="seccion">
+      {% call encabezado_seccion('Pistola lectora', id='t-pistola') %}
+        <span class="estado" :class="probada ? 'estado-bien' : ''" x-text="probada ? 'Probada' : 'Sin probar'"></span>
+      {% endcall %}
+      <p class="cfg-parrafo">La pistola escribe el número de la guía muy rápido y termina con Enter. Ponga el cursor en el
+        campo y pase la pistola por cualquier guía.</p>
+      <div class="campo">
+        <label for="cfg-pistola">Pase aquí la pistola por una guía</label>
+        <input class="entrada entrada-l num cfg-pistola" id="cfg-pistola" type="text" autocomplete="off" spellcheck="false"
+               maxlength="80" x-ref="prueba" data-acepta-lectura @keydown="tecla($event)" @input="escrito()"
+               aria-describedby="cfg-pistola-resultado">
+      </div>
+      <div class="cfg-resultado" id="cfg-pistola-resultado" role="status" aria-live="polite">
+        <template x-if="resultado">
+          <div class="aviso" :class="'aviso-' + resultado.tipo">
+            <svg class="ico" viewBox="0 0 20 20" focusable="false" aria-hidden="true" x-icono="resultado.icono"></svg>
+            <div class="aviso-cuerpo">
+              <p><strong x-text="resultado.titulo"></strong></p>
+              <p class="nota" x-text="resultado.texto"></p>
+            </div>
+          </div>
+        </template>
+      </div>
+      <dl class="datos cfg-lectura" x-show="lectura" x-cloak>
+        <dt>Código leído</dt><dd class="num" x-text="lectura && lectura.codigo"></dd>
+        <dt>Caracteres</dt><dd class="num" x-text="lectura && lectura.caracteres"></dd>
+        <dt>Rapidez</dt><dd class="num" x-text="lectura && (lectura.ms + ' ms por carácter')"></dd>
+        <dt>Al final manda</dt><dd x-text="lectura && lectura.final"></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="hoja" x-data="conteoConfig" aria-labelledby="t-conteo">
+    <form @submit.prevent="guardar()" novalidate>
+      <div class="seccion">
+        {% call encabezado_seccion('Conteo de la caja', id='t-conteo') %}
+          <span class="nota" x-text="plural(elegidas().length, 'denominación', 'denominaciones')"></span>
+        {% endcall %}
+        <p class="cfg-parrafo">Al cerrar la caja se cuenta el efectivo por billetes y monedas. Marque los que recibe la
+          oficina.</p>
+        <div class="cfg-denominaciones">
+          <fieldset>
+            <legend class="rotulo">Billetes</legend>
+            <template x-for="v in billetes" :key="v">
+              <label class="casilla"><input type="checkbox" :checked="marcadas.includes(v)" @change="alternar(v, $event.target.checked)"><span x-text="pesos(v)"></span></label>
+            </template>
+          </fieldset>
+          <fieldset>
+            <legend class="rotulo">Monedas</legend>
+            <template x-for="v in monedas" :key="v">
+              <label class="casilla"><input type="checkbox" :checked="marcadas.includes(v)" @change="alternar(v, $event.target.checked)"><span x-text="pesos(v)"></span></label>
+            </template>
+          </fieldset>
+          <fieldset x-show="otras.length" x-cloak>
+            <legend class="rotulo">Otras</legend>
+            <template x-for="v in otras" :key="v">
+              <label class="casilla"><input type="checkbox" :checked="marcadas.includes(v)" @change="alternar(v, $event.target.checked)"><span x-text="pesos(v)"></span></label>
+            </template>
+          </fieldset>
+        </div>
+        <div class="cfg-otra">
+          <div class="campo">
+            <label for="cfg-otra">Agregar otra denominación</label>
+            <div class="cfg-fila-campo">
+              <span class="entrada-grupo campo-dinero">
+                <input class="entrada entrada-s num" id="cfg-otra" type="text" inputmode="numeric" autocomplete="off"
+                       x-dinero="otra" @keydown.enter.prevent="agregarOtra()" aria-describedby="cfg-conteo-error">
+                <span class="prefijo" aria-hidden="true">$</span>
+              </span>
+              {{ boton('Agregar', 'secundario', tam='s', atributos={'@click': 'agregarOtra()'}) }}
+            </div>
+          </div>
+        </div>
+        <p class="campo-error" id="cfg-conteo-error" x-show="error" x-cloak>{{ icono('error') }}<span x-text="error"></span></p>
+      </div>
+      <div class="hoja-pie">
+        <p class="nota" x-show="!cambio()">Así se cuenta hoy en el cierre.</p>
+        <p x-show="cambio()" x-cloak><span class="estado estado-alerta">Hay cambios sin guardar</span></p>
+        <div class="fin">
+          {{ boton('Descartar', 'fantasma', atributos={'@click': 'descartar()', 'x-show': 'cambio()', 'x-cloak': ''}) }}
+          {{ boton('Guardar billetes y monedas', 'secundario', tipo_boton='submit', atributos={':disabled': 'enviando || !cambio()'}) }}
+        </div>
+      </div>
+    </form>
+  </section>
+</div>

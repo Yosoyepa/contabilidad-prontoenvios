@@ -1,0 +1,130 @@
+{
+ "id": "05-estado-boton",
+ "pantalla": "/cartera?cliente={cliente_credito_id}",
+ "url_final": "/cartera?cliente=1",
+ "titulo_pagina": "Cartera · Prontoenvíos",
+ "fecha": "2026-12-09T20:43:42",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 923,
+  "y": 238,
+  "w": 418,
+  "h": 87
+ },
+ "png": "05-estado-boton.png",
+ "png_px": [
+  836,
+  174
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".ca-d-acciones button >> Estado de cuenta",
+   "en_plantilla": ".ca-d-acciones button >> Estado de cuenta",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 1,
+   "lado": "izquierda",
+   "caja": {
+    "x": 44,
+    "y": 10,
+    "w": 144.94,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    133.86,
+    33
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   75,
+   18,
+   102.9,
+   16,
+   13
+  ],
+  [
+   227.9,
+   18,
+   116.1,
+   16,
+   13
+  ],
+  [
+   44,
+   65.5,
+   118.4,
+   18,
+   14
+  ],
+  [
+   166.4,
+   67.5,
+   14.4,
+   15,
+   12
+  ],
+  [
+   321.1,
+   67,
+   77.9,
+   16,
+   13
+  ]
+ ],
+ "controles": [
+  [
+   202.3,
+   -30,
+   32,
+   32
+  ],
+  [
+   44,
+   10,
+   144.9,
+   32
+  ],
+  [
+   53,
+   18,
+   16,
+   16
+  ],
+  [
+   196.9,
+   10,
+   158.1,
+   32
+  ],
+  [
+   205.9,
+   18,
+   16,
+   16
+  ],
+  [
+   310.1,
+   59,
+   99.9,
+   32
+  ]
+ ]
+}

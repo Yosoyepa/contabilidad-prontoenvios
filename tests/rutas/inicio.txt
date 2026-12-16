@@ -1,0 +1,6 @@
+# Rutas de app/web/inicio.py. Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /                                   pagina_inicio
+GET     /api/tablero                        tablero
+GET     /api/puesta-en-marcha               ver_puesta_en_marcha
+PUT     /api/puesta-en-marcha/pasos/{clave} marcar_paso
+PUT     /api/puesta-en-marcha/oculta        ocultar_puesta_en_marcha

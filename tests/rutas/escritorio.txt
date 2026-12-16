@@ -1,0 +1,5 @@
+# Rutas de app/web/escritorio.py (punto 6; la logica esta en app/services/escritorio.py). Formato: METODO RUTA
+# funcion. Si agrega una ruta al modulo, agreguela aqui.
+POST    /api/escritorio/elegir-carpeta      elegir_carpeta
+POST    /api/escritorio/elegir-archivo      elegir_archivo
+POST    /api/escritorio/abrir-carpeta       abrir_carpeta

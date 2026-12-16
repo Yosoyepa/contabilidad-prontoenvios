@@ -1,0 +1,137 @@
+{#- ======================================================================================================
+    Base de todo lo que se imprime (F12): informes, listados, recibos, cierres.
+        {% set tamano = 'media-carta' %}          (opcional, antes del extends; por defecto carta)
+        {% extends "_documento.html" %}
+        {% block contenido %} … tablas class="doc-tabla" … {% endblock %}
+        {% block firmas %} <div class="doc-firmas"> … </div> {% endblock %}
+
+    Variables que usa (además del contrato de render):
+      titulo       título del documento (por defecto, el de la pantalla)
+      subtitulo    el periodo o el alcance: «Del 1 al 31 de mayo de 2025». El pie lo repite después del título,
+                   para que la última hoja (la de las firmas) diga de qué día o mes es, si cabe en un renglón
+      pie_titulo   (opcional) el texto del pie en vez de «título · subtítulo»; por ejemplo, si el título ya trae la
+                   fecha: {% set pie_titulo = titulo %}, antes del extends
+      datos_negocio  {nombre, descripcion, nit, direccion, telefono, ciudad, correo, responsable, pie_documentos}; si
+                   no llega, los de `negocio` (Configuración › Datos del negocio). El correo va en el membrete, debajo
+                   del teléfono; el responsable y el pie de los documentos, al final, sobre el pie del programa.
+                   Los datos que falten no dejan renglones vacíos.
+      emitido      fecha y hora de emisión ya escrita («6 dic 2026, 2:04 p. m.»); si no llega, la pone el navegador
+      volver       a dónde lleva «Volver»; si no llega, ?volver=/ruta (lo agrega verDocumento de app.js) y, sin
+                   eso, la página anterior. Solo rutas de este programa: empiezan con «/» y no con «//».
+
+    Reglas de impresión (sistema.css, sección 28): el encabezado de cada tabla se repite en cada hoja, ningún
+    renglón se parte, los totales (tfoot) salen una sola vez al final, las firmas nunca se separan y cada hoja
+    lleva «Página N de M» al pie. Tinta azul noche, filetes finos, sin fondos de color.
+    En pantalla, una barra que no se imprime con «Volver» e «Imprimir» (data-imprimir: Ctrl+P lo pulsa).
+    El documento nunca se imprime solo al cargar: imprimir(url) de app.js lo carga en un marco oculto.
+    ====================================================================================================== -#}
+{%- from "_iconos.html" import icono -%}
+{%- set tamano = tamano if tamano is defined and tamano else 'carta' -%}
+{%- set _q = (request.query_params.get('volver') or '') if request is defined and request else '' -%}
+{%- if volver is defined and volver -%}
+{%- set volver_a = volver -%}
+{%- elif _q[:1] == '/' and _q[:2] != '//' and '\\' not in _q and _q|length < 500 -%}
+{%- set volver_a = _q -%}
+{%- else -%}
+{%- set volver_a = '' -%}
+{%- endif -%}
+{%- if datos_negocio is defined and datos_negocio is mapping -%}
+{%- set dn = datos_negocio -%}
+{%- elif negocio is mapping -%}
+{%- set dn = negocio -%}
+{%- else -%}
+{%- set dn = {'nombre': negocio, 'descripcion': ''} -%}
+{%- endif -%}
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ titulo }}{% endblock %} · {{ dn.nombre }}</title>
+  <link rel="icon" href="{{ estatico('favicon.ico') }}" sizes="16x16 32x32 48x48">
+  <link rel="stylesheet" href="{{ estatico('css/sistema.css') }}">
+  {% block estilos %}{% endblock %}
+</head>
+<body class="doc-mesa{{ ' doc-media-carta' if tamano == 'media-carta' }}" data-pagina="{{ pagina }}">
+
+<div class="doc-barra" role="toolbar" aria-label="Documento">
+  {%- if volver_a %}
+  <a class="btn btn-texto" href="{{ volver_a }}">{{ icono('anterior') }}Volver</a>
+  {%- else %}
+  <button class="btn btn-texto" type="button" onclick="if (history.length > 1) { history.back(); } else { location.href = '/'; }">{{ icono('anterior') }}Volver</button>
+  {%- endif %}
+  <span class="nota">{% block nota_barra %}{{ 'Media carta' if tamano == 'media-carta' else 'Carta' }}, vertical. Revise el documento antes de imprimirlo.{% endblock %}</span>
+  <div class="fin">
+    {% block acciones_barra %}{% endblock %}
+    <button class="btn btn-primario" type="button" data-imprimir onclick="window.print()" aria-keyshortcuts="Control+P">{{ icono('imprimir') }}Imprimir<span class="tecla">Ctrl+P</span></button>
+  </div>
+</div>
+
+<article class="doc-hoja" aria-label="{{ titulo }}">
+  <header class="doc-cabeza">
+    <div class="doc-emisor">
+      <img class="logo" src="{{ estatico('img/marca/eu-horizontal-color.svg') }}" alt="EU Logística del Sur" width="150" height="72">
+      <div class="doc-negocio">
+        <strong>{{ dn.nombre }}</strong>
+        {%- if dn.descripcion %}<span>{{ dn.descripcion }}</span>{% endif %}
+        {%- if dn.nit %}<span>NIT {{ dn.nit }}</span>{% endif %}
+        {%- if dn.direccion %}<span>{{ dn.direccion }}</span>{% endif %}
+        {%- set lugar = [('Tel. ' ~ dn.telefono) if dn.telefono else '', dn.ciudad or '']|select|join(' · ') %}
+        {%- if lugar %}<span>{{ lugar }}</span>{% endif %}
+        {%- if dn.correo %}<span>{{ dn.correo }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="doc-titulo">
+      <div>
+        <h1>{% block doc_titulo %}{{ titulo }}{% endblock %}</h1>
+        {%- if subtitulo is defined and subtitulo %}<p>{{ subtitulo }}</p>{% endif %}
+      </div>
+      <span class="doc-emitido">Emitido el
+        {% if emitido is defined and emitido %}{{ emitido }}
+        {%- elif ahora is defined and ahora and 'marca_tiempo' is filter %}{{ ahora|marca_tiempo }}
+        {%- else %}<time data-ahora>{{ hoy }}</time>{% endif %}
+        {%- if usuario %} por {{ usuario.nombre }}{% endif %}</span>
+    </div>
+  </header>
+
+  {% block contenido %}{% endblock %}
+
+  {% block firmas %}{% endblock %}
+
+  {%- if dn.responsable or dn.pie_documentos %}
+  <p class="doc-pie-negocio">{% if dn.responsable %}<span>Responsable: {{ dn.responsable }}</span>{% endif %}{% if dn.pie_documentos %}<span>{{ dn.pie_documentos }}</span>{% endif %}</p>
+  {%- endif %}
+  {#- El pie dice de qué es la hoja: el título y el periodo (subtitulo), si todo cabe en un renglón del pie (unos 96
+      caracteres en carta y 48 en media carta, con el nombre del negocio); si no, solo el título, como antes. Medido
+      con los datos de prueba: el listado, la relación de entregas y el estado de cuenta llevan el periodo; la hoja de
+      la caja (su subtítulo trae quién cerró y a qué hora), el informe del mes (su título ya dice el mes) y, en media
+      carta, el recibo y el comprobante no caben y quedan como estaban. pie_titulo lo reemplaza #}
+  {%- if pie_titulo is defined and pie_titulo %}
+  {%- set _pie = pie_titulo %}
+  {%- elif subtitulo is defined and subtitulo
+           and (dn.nombre ~ ' · ' ~ titulo ~ ' · ' ~ subtitulo)|length <= (48 if tamano == 'media-carta' else 96) %}
+  {%- set _pie = titulo ~ ' · ' ~ subtitulo %}
+  {%- else %}
+  {%- set _pie = titulo %}
+  {%- endif %}
+  <footer class="doc-pie">
+    <span><b>{{ dn.nombre }}</b> · {{ _pie }}</span>
+    <span>Contabilidad de la oficina · versión {{ version }}</span>
+  </footer>
+</article>
+
+<script>
+/* Fecha y hora de emisión, si el programa no la mandó: «6 dic 2026, 2:04 p. m.». Con espacios duros, para
+   que la fecha y la hora no se partan entre dos renglones */
+document.querySelectorAll('time[data-ahora]').forEach(function (t) {
+  var d = new Date();
+  var f = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
+  f = f.replace(/\./g, '').replace(/ de /g, ' ').replace(/\s?a\s?m/i, ' a. m.').replace(/\s?p\s?m/i, ' p. m.');
+  var partes = f.split(', ');
+  t.textContent = partes.map(function (p) { return p.replace(/\s/g, '\u00a0'); }).join(', ');
+  t.setAttribute('datetime', d.toISOString());
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

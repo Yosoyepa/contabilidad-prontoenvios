@@ -1,0 +1,27 @@
+{#- Ayuda · Movimientos (la pantalla; permiso «movimientos» del cajero). Texto del tema (bloque «tema»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+<p>Movimientos es el libro completo: todas las ventas, créditos, gastos, entregas y traslados, de cualquier fecha.
+  Sirve para buscar algo, revisar un mes o sacar un listado.</p>
+<ul>
+  <li>Las pestañas separan Ingresos, Gastos, Entregas, Créditos y Traslados.</li>
+  <li>Filtre por periodo, cuenta, categoría o texto: guía, cliente, detalle o valor. Los totales de abajo son de todo
+    lo filtrado, no solo de la página.</li>
+  <li>Un clic en el renglón, o {{ tecla('Enter') }}, lo abre para verlo o {{ enlace('corregir', 'corregirlo') }}; la
+    fecha lleva a la caja de ese día.</li>
+  <li>«Nuevo movimiento» registra un gasto, un ingreso o un traslado de cualquier fecha, con su recibo.</li>
+  <li>«Exportar» lo pasa a Excel o imprime el listado.{% if es_admin %} «Clasificar gastos» le pone la categoría a los
+    gastos que no la tienen.{% endif %}</li>
+</ul>
+{{ teclas([
+  ('F3', 'Buscar en la lista'),
+  ('Ctrl+G', 'Nuevo movimiento: gasto, ingreso o traslado'),
+  ('Ctrl+P', 'Imprimir el listado'),
+  ('↑ / ↓', 'Moverse por la lista; Enter abre el movimiento marcado', 'ArrowUp ArrowDown Enter'),
+  ('Re Pág / Av Pág', 'Subir o bajar una página de la lista', 'PageUp PageDown'),
+], registro='pantalla') }}
+{%- if not (panel and tema == 'movimientos') %}
+<p>{{ ir('/movimientos', 'Ir a Movimientos') }}</p>
+{%- endif %}
+{%- endblock -%}

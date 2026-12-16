@@ -1,0 +1,285 @@
+{#- ======================================================================================================
+    Ayuda (F18): se lee como un manual. Índice al lado, buscador arriba y una columna de lectura con los temas en
+    tres grupos: «Paso a paso» (tareas de la oficina, de 3 a 6 pasos), «Las pantallas» (una por opción del menú, con
+    la clave de la pantalla: el «?» de cada pantalla llega a la suya) y «Además» (buscar, teclas y «Acerca del
+    programa»).
+      /ayuda              página entera, con el índice a la izquierda
+      /ayuda/caja         lo mismo, con el tema de la caja a la vista
+      /ayuda/caja?panel=1 dentro del panel lateral (iframe de abrirAyuda): el tema pedido primero, los demás ocultos
+                          (el buscador los encuentra) y la lista «Otros temas» para pasar de uno a otro sin salir
+
+    El texto de cada tema está en app/templates/ayuda/<clave>.html (bloque «tema»):
+        {% extends "ayuda.html" %}
+        {% block tema %}{% from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context %}<p>…</p>{% endblock %}
+    app/web/ayuda.py arma ese bloque de cada tema con el contexto de la petición y lo entrega en `textos`
+    ({clave: texto}); el del tema pedido (el de la plantilla que se está mostrando) sale de self.tema(), una sola vez.
+    Un tema que no está en TEMAS (una plantilla nueva) sale primero, con su {% block tema_titulo %}.
+    Los enlaces a una pantalla llevan target="_top" (salen del panel); los de otros temas, no (ayuda/_partes.html).
+    Los temas que la persona no puede ver no salen (permiso del cajero o solo la administradora), y lo que un texto
+    ofrece tiene que estar a su alcance (permisos y es_admin dentro de cada tema).
+    Comportamiento (buscador, índice, teclas del registro de app.js, «Abrir la carpeta»): static/js/ayuda.js.
+    Estilos propios: static/css/paginas/ayuda.css (aquí solo clases de sistema.css; lo propio va por atributos).
+
+    Con ?panel=1, base.html pinta un documento completo sin barras ni menú y sin app.js ni Alpine. Si este bloque
+    llegara solo (sin base.html), arma su propio documento (suelto).
+    ====================================================================================================== -#}
+{%- set pagina_entera = true -%}
+{%- set _consulta = request.query_params if request is defined and request else {} -%}
+{%- set panel = (panel is defined and panel) or (_consulta.get('panel') or '')|lower in ('1', 'true', 'on', 'yes') -%}
+{%- extends "base.html" -%}
+
+{% block titulo %}Ayuda{% endblock %}
+{% block ayuda %}{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/ayuda.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ estatico('js/ayuda.js') }}"></script>{% endblock %}
+{#- Los llena una plantilla de tema (ayuda/<clave>.html); aquí no se pintan solos: los usa el bloque contenido -#}
+{% block tema %}{% endblock %}
+{% block tema_titulo %}{% endblock %}
+
+{% block contenido %}
+{%- from "_iconos.html" import icono -%}
+{%- set consulta = request.query_params if request is defined and request else {} -%}
+{#- Solo este bloque (sin base.html): la página la arma este mismo bloque #}
+{%- set suelto = pagina_entera is not defined -%}
+{%- set en_panel = suelto or (panel is defined and panel) or (consulta.get('panel') or '')|lower in ('1', 'true', 'on', 'yes') -%}
+{%- set GRUPOS = [
+  {'clave': 'tareas', 'titulo': 'Paso a paso'},
+  {'clave': 'pantallas', 'titulo': 'Las pantallas'},
+  {'clave': 'mas', 'titulo': 'Además'},
+] -%}
+{#- clave · grupo · titulo · corto (en el índice) · permiso (del cajero) · solo_admin · palabras (para el buscador,
+    además del texto) · texto (frase de respaldo si el tema no tiene plantilla o no se pudo armar) #}
+{%- set TEMAS = [
+  {'clave': 'abrir-caja', 'grupo': 'tareas', 'titulo': 'Abrir la caja',
+   'palabras': 'base empezar comenzar inicio del dia efectivo inicial',
+   'texto': 'Revisar con cuánto efectivo empieza el día y dejar la caja lista para registrar.'},
+  {'clave': 'pistola', 'grupo': 'tareas', 'titulo': 'Registrar ventas con la pistola',
+   'palabras': 'escaner lector leer lea disparar codigo de barras registrar guia venta forma de pago',
+   'texto': 'Pasar la pistola por cada guía, escribir el valor y elegir la forma de pago.'},
+  {'clave': 'credito', 'grupo': 'tareas', 'titulo': 'Vender a crédito y registrar el pago', 'corto': 'Crédito y pago del crédito',
+   'palabras': 'fiado deuda abono cobrar cartera cliente pago de credito',
+   'texto': 'Registrar una guía a crédito y, cuando el cliente paga, el pago del crédito.'},
+  {'clave': 'gasto', 'grupo': 'tareas', 'titulo': 'Anotar un gasto con su soporte', 'corto': 'Gasto con su soporte',
+   'palabras': 'egreso compra pago recibo factura foto soporte entrega propietaria traslado consignacion',
+   'texto': 'Registrar lo que sale para el negocio y adjuntar la foto del recibo.'},
+  {'clave': 'cerrar-caja', 'grupo': 'tareas', 'titulo': 'Cerrar la caja',
+   'palabras': 'cierre contar billetes monedas arqueo fin del dia entregar',
+   'texto': 'Contar el efectivo al final del día, entregar lo que corresponda y cerrar.'},
+  {'clave': 'no-cuadra', 'grupo': 'tareas', 'titulo': 'Si la caja no cuadra',
+   'palabras': 'falta sobra faltante sobrante diferencia descuadre arqueo error',
+   'texto': 'Qué revisar cuando lo contado no es lo que debe haber.'},
+  {'clave': 'corregir', 'grupo': 'tareas', 'titulo': 'Corregir o anular un registro', 'corto': 'Corregir o anular',
+   'palabras': 'editar cambiar borrar eliminar equivocacion error deshacer restaurar anulado',
+   'texto': 'Cambiar lo que quedó mal o anular lo que no debía estar.'},
+  {'clave': 'reporte', 'grupo': 'tareas', 'titulo': 'Comparar con el reporte de Certipostal', 'corto': 'Comparar con el reporte',
+   'palabras': 'certipostal plataforma csv archivo report guias faltan conciliar conciliacion',
+   'texto': 'Comparar la caja con el reporte de Certipostal y ver lo que falta o quedó distinto.'},
+  {'clave': 'cerrar-mes', 'grupo': 'tareas', 'titulo': 'Cerrar el mes', 'solo_admin': True,
+   'palabras': 'fin de mes contador revision reabrir carpeta del mes',
+   'texto': 'Revisar el mes, cerrarlo y guardar su carpeta para el contador.'},
+  {'clave': 'copias', 'grupo': 'tareas', 'titulo': 'Copias de seguridad y cómo recuperar', 'corto': 'Copias de seguridad',
+   'solo_admin': True, 'palabras': 'respaldo backup recuperar restaurar memoria usb perder datos computador danado',
+   'texto': 'Sacar copias, guardar una fuera del computador y recuperar una si hace falta.'},
+  {'clave': 'libros-excel', 'grupo': 'tareas', 'titulo': 'Traer los libros de Excel', 'solo_admin': True,
+   'palabras': 'importar excel libros historia anos anteriores control de caja ingresos y egresos',
+   'texto': 'Traer al programa la historia que está en los libros de Excel.'},
+  {'clave': 'inicio', 'grupo': 'pantallas', 'titulo': 'Inicio',
+   'palabras': 'tablero resumen hoy pendientes mes puesta en marcha',
+   'texto': 'Lo que pasó hoy, lo que queda pendiente y cómo va el mes frente al anterior.'},
+  {'clave': 'caja', 'grupo': 'pantallas', 'titulo': 'Caja del día',
+   'palabras': 'libro del dia ventas cuadre efectivo mes calendario',
+   'texto': 'Registrar las ventas, los gastos y las entregas del día; hacer el cuadre y cerrar la caja.'},
+  {'clave': 'guias', 'grupo': 'pantallas', 'titulo': 'Buscar guía',
+   'palabras': 'consultar guia remitente destinatario estado',
+   'texto': 'Encontrar una guía por su número y ver qué día, por cuánto y en qué forma de pago se registró.'},
+  {'clave': 'cartera', 'grupo': 'pantallas', 'titulo': 'Cartera',
+   'palabras': 'creditos por cobrar deudas clientes pago de credito',
+   'texto': 'Lo que deben los clientes por ventas a crédito y cómo registrar cada pago de crédito.'},
+  {'clave': 'movimientos', 'grupo': 'pantallas', 'titulo': 'Movimientos', 'permiso': 'movimientos',
+   'palabras': 'libro todos los registros filtros listado exportar excel imprimir clasificar',
+   'texto': 'Todas las ventas, gastos, entregas y traslados, con filtros por fecha, cuenta y categoría.'},
+  {'clave': 'cuentas', 'grupo': 'pantallas', 'titulo': 'Bancos y Nequi', 'permiso': 'bancos',
+   'palabras': 'saldo extracto banco nequi verificar consignacion cuenta',
+   'texto': 'El saldo de cada cuenta y su extracto: efectivo, Nequi y bancos.'},
+  {'clave': 'clientes', 'grupo': 'pantallas', 'titulo': 'Clientes',
+   'palabras': 'datos cedula nit telefono unificar',
+   'texto': 'Los clientes, sus datos y lo que cada uno ha comprado a crédito.'},
+  {'clave': 'informes', 'grupo': 'pantallas', 'titulo': 'Informes', 'permiso': 'informes',
+   'palabras': 'resultado utilidad ganancia mes ano comparar comprobantes pagos por persona vendido recibido cartera '
+               'consecutivo saltos repetidos pagado a beneficiario excel del mes excel del año relación de entregas '
+               'imprimir carpeta del mes',
+   'texto': 'El resultado del mes y del año: lo vendido, lo recibido, los gastos, las entregas y lo que queda en el '
+            'negocio.'},
+  {'clave': 'importar', 'grupo': 'pantallas', 'titulo': 'Importar Excel', 'solo_admin': True,
+   'palabras': 'libros excel historia',
+   'texto': 'Traer al programa los libros de Excel de meses o años anteriores.'},
+  {'clave': 'configuracion', 'grupo': 'pantallas', 'titulo': 'Configuración',
+   'palabras': 'ajustes usuarios permisos contrasena clave negocio cuentas categorias escaner',
+   'texto': 'Datos del negocio, usuarios, copias de seguridad y su contraseña.'},
+  {'clave': 'buscar', 'grupo': 'mas', 'titulo': 'Buscar en todo el programa', 'corto': 'Buscar en todo el programa',
+   'palabras': 'buscador barra de arriba encontrar',
+   'texto': 'El buscador de la barra de arriba encuentra guías, clientes y movimientos.'},
+  {'clave': 'teclas', 'grupo': 'mas', 'titulo': 'Teclas rápidas',
+   'palabras': 'atajos teclado combinaciones f1 ctrl',
+   'texto': 'Las teclas que hacen lo mismo que los botones.'},
+  {'clave': 'acerca', 'grupo': 'mas', 'titulo': 'Acerca del programa',
+   'palabras': 'version carpeta de datos ultima copia puesta en marcha',
+   'texto': 'La versión del programa y dónde están los datos.'},
+] -%}
+{#- Temas que esta persona puede leer: los de las pantallas y tareas a su alcance #}
+{%- set permisos_ = permisos if permisos is defined and permisos else {} -%}
+{%- set temas = [] -%}
+{%- for t in TEMAS -%}
+  {%- if es_admin or (not t.solo_admin and (not t.permiso or permisos_.get(t.permiso, True))) -%}
+    {%- set _ = temas.append(t) -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- set claves = temas|map(attribute='clave')|list -%}
+{#- Tema pedido: variable tema, la ruta /ayuda/<tema> o ?tema= #}
+{%- set _ruta = request.path_params.get('tema') if request is defined and request else '' -%}
+{%- set _pedido = (tema if tema is defined and tema else '') or _ruta or consulta.get('tema', '') -%}
+{#- Texto propio de la plantilla que se está mostrando (bloques tema y tema_titulo) #}
+{%- set propio = self.tema()|trim -%}
+{%- set propio_titulo = self.tema_titulo()|trim -%}
+{%- set extra = propio and _pedido and _pedido not in TEMAS|map(attribute='clave')|list -%}
+{%- set tema_vista = _pedido if (_pedido in claves or extra) else '' -%}
+{%- set textos_ = textos if textos is defined and textos else {} -%}
+{%- if suelto %}<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ayuda · {{ negocio }}</title>
+  <link rel="stylesheet" href="{{ estatico('css/sistema.css') }}">
+  <link rel="stylesheet" href="{{ estatico('css/paginas/ayuda.css') }}">
+  <script src="{{ estatico('js/ayuda.js') }}"></script>
+</head>
+<body class="en-panel" data-pagina="ayuda">
+<main class="ayuda-panel" id="contenido">
+{%- endif %}
+{%- if not en_panel %}<section class="hoja"><div class="seccion">{% endif %}
+<div class="{{ 'ayuda-en-panel' if en_panel else 'ayuda' }}" data-tema-vista="{{ tema_vista }}">
+  {%- if not en_panel %}
+  <nav class="ayuda-indice" aria-label="Temas de la ayuda">
+    {%- for g in GRUPOS %}
+    {%- set del_grupo = temas|selectattr('grupo', 'equalto', g.clave)|list %}
+    {%- if del_grupo %}
+    <p class="rotulo" id="indice-{{ g.clave }}">{{ g.titulo }}</p>
+    <ol aria-labelledby="indice-{{ g.clave }}">
+      {%- for t in del_grupo %}
+      <li data-tema="{{ t.clave }}"><a href="#{{ t.clave }}"{% if t.clave == tema_vista %} aria-current="true"{% endif %}>{{ t.corto or t.titulo }}</a></li>
+      {%- endfor %}
+    </ol>
+    {%- endif %}
+    {%- endfor %}
+  </nav>
+  {%- endif %}
+
+  <div class="ayuda-columna">
+    <div class="ayuda-buscar" role="search">
+      <label class="oculto-visual" for="buscar-ayuda">Buscar en la ayuda</label>
+      <span class="entrada-grupo">
+        {{ icono('buscar') }}
+        <input class="entrada" id="buscar-ayuda" type="search" placeholder="Buscar en la ayuda: caja, crédito, copia…" autocomplete="off"
+               spellcheck="false" maxlength="80" aria-describedby="ayuda-resultado" aria-controls="ayuda-temas"
+               {%- if not en_panel %} aria-keyshortcuts="Control+F"{% endif %} value="{{ consulta.get('q', '')[:80] }}">
+        {%- if not en_panel %}
+        <span class="sufijo" aria-hidden="true"><span class="tecla">Ctrl+F</span></span>
+        {%- endif %}
+      </span>
+      <p class="campo-ayuda" id="ayuda-resultado" aria-live="polite"></p>
+    </div>
+    {#- El manual completo: en este computador lo abre el lector de PDF de Windows (js/ayuda.js); si no, este enlace #}
+    <p data-manual>
+      <a class="btn btn-secundario btn-s" href="/ayuda/manual-de-uso.pdf" data-abrir-manual>{{ icono('documento') }}Manual de uso (PDF)</a>
+      <span class="campo-ayuda">Todo el programa paso a paso, con imágenes, para leer o imprimir.</span>
+    </p>
+
+    <div id="ayuda-temas" data-temas>
+    {%- if extra %}
+    {#- Tema propio que no está en la lista: va primero #}
+    <article class="ayuda-tema texto-ayuda" id="{{ _pedido }}" data-tema="{{ _pedido }}">
+      <h2>{{ propio_titulo or 'Ayuda' }}</h2>
+      {{ propio }}
+    </article>
+    {%- endif %}
+
+    {%- if en_panel %}
+    {#- En el panel: el tema pedido primero y a la vista; los demás ocultos hasta que el buscador los encuentre #}
+    {%- set orden = (temas|selectattr('clave', 'equalto', tema_vista)|list) + (temas|rejectattr('clave', 'equalto', tema_vista)|list) %}
+    {%- for t in orden %}
+    <article class="ayuda-tema texto-ayuda" id="{{ t.clave }}" data-tema="{{ t.clave }}" data-grupo="{{ t.grupo }}"
+             data-palabras="{{ t.palabras or '' }}"
+             {%- if t.clave != tema_vista %} hidden data-fuera{% endif %}>
+      <h2>{{ propio_titulo if (propio_titulo and t.clave == tema_vista) else t.titulo }}</h2>
+      {%- if propio and t.clave == tema_vista %}
+      {{ propio }}
+      {%- elif textos_.get(t.clave) %}
+      {{ textos_[t.clave] }}
+      {%- else %}
+      <p>{{ t.texto }}</p>
+      {%- endif %}
+    </article>
+    {%- endfor %}
+    {%- else %}
+    {#- Página entera: los temas por grupo, con el nombre del grupo encima #}
+    {%- for g in GRUPOS %}
+    {%- set del_grupo = temas|selectattr('grupo', 'equalto', g.clave)|list %}
+    {%- if del_grupo %}
+    <div role="group" data-grupo="{{ g.clave }}" aria-labelledby="grupo-{{ g.clave }}">
+      <p class="rotulo" id="grupo-{{ g.clave }}">{{ g.titulo }}</p>
+      {%- for t in del_grupo %}
+      <article class="ayuda-tema texto-ayuda" id="{{ t.clave }}" data-tema="{{ t.clave }}" data-grupo="{{ t.grupo }}"
+               data-palabras="{{ t.palabras or '' }}">
+        <h2>{{ propio_titulo if (propio_titulo and t.clave == tema_vista) else t.titulo }}</h2>
+        {%- if propio and t.clave == tema_vista %}
+        {{ propio }}
+        {%- elif textos_.get(t.clave) %}
+        {{ textos_[t.clave] }}
+        {%- else %}
+        <p>{{ t.texto }}</p>
+        {%- endif %}
+      </article>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+    {%- endfor %}
+    {%- endif %}
+    </div>
+
+    <div class="vacio" id="ayuda-nada" hidden>
+      {{ icono('buscar') }}
+      <h3>No hay temas con esas palabras</h3>
+      <p>Pruebe con otra palabra, por ejemplo «caja», «crédito» o «copia».</p>
+    </div>
+
+    {%- if en_panel %}
+    {#- En el panel: los demás temas, para pasar de uno a otro sin salir del panel #}
+    <nav class="ayuda-indice" id="ayuda-otros" aria-labelledby="otros-titulo">
+      <h2 id="otros-titulo">{{ 'Otros temas' if tema_vista else 'Temas de la ayuda' }}</h2>
+      {%- for g in GRUPOS %}
+      {%- set del_grupo = temas|selectattr('grupo', 'equalto', g.clave)|rejectattr('clave', 'equalto', tema_vista)|list %}
+      {%- if del_grupo %}
+      <p class="rotulo" id="otros-{{ g.clave }}">{{ g.titulo }}</p>
+      <ol aria-labelledby="otros-{{ g.clave }}">
+        {%- for t in del_grupo %}
+        <li data-tema="{{ t.clave }}"><a href="/ayuda/{{ t.clave }}?panel=1">{{ t.corto or t.titulo }}</a></li>
+        {%- endfor %}
+      </ol>
+      {%- endif %}
+      {%- endfor %}
+    </nav>
+    {%- endif %}
+    {#- En el panel, «Ver toda la ayuda» está en su cabeza (_dialogos.html) #}
+    <footer class="ayuda-pie">
+      <span>Contabilidad de la oficina · versión {{ version }}</span>
+    </footer>
+  </div>
+</div>
+{%- if not en_panel %}</div></section>{% endif %}
+{%- if suelto %}
+</main>
+</body>
+</html>
+{%- endif %}
+{% endblock %}

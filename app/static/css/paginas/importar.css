@@ -1,0 +1,274 @@
+/* =====================================================================================================================
+   Importar Excel (templates/importar.html, static/js/importar.js). Disposición de pasos de sistema.css (.disp-pasos,
+   .pasos), con las medidas de «Depurar la cartera»: a la izquierda los pasos e «Importaciones hechas»; a la derecha el
+   paso, con su cabeza, un cuerpo que se desplaza solo y el pie con la acción del paso, siempre a la vista.
+   ===================================================================================================================== */
+.imp { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+@media (min-width: 1600px) { .imp { grid-template-columns: 280px minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------------------------------------- los pasos */
+.imp-nav { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: var(--e-1) var(--e-4) var(--e-4);
+  scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.imp-paso { display: block; width: 100%; min-width: 0; padding: 3px 0 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
+.imp-paso:hover { color: var(--tinta); }
+.imp-paso > span:not(.oculto-visual) { display: block; }
+.imp-paso small { padding-top: 2px; font-weight: 400; color: var(--tinta-2); overflow: hidden; overflow-wrap: break-word;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.imp-paso:focus-visible { outline: 2px solid var(--activo); outline-offset: 4px; border-radius: var(--r-1); }
+.imp-paso:disabled { cursor: default; color: var(--tinta-inactiva); }
+.imp-paso:disabled small { color: var(--tinta-inactiva); }
+.imp-pasos li.es-inactivo::before { border-color: var(--filete); color: var(--tinta-inactiva); }
+.imp-hechas { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; align-items: start;
+  width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--filete-suave); background: none;
+  color: var(--tinta-2); font: inherit; text-align: left; cursor: pointer; }
+.imp-hechas > .ico { justify-self: center; width: 18px; height: 18px; margin-top: 1px; }
+.imp-hechas:hover, .imp-hechas[aria-current="step"] { color: var(--tinta); }
+.imp-hechas[aria-current="step"] { font-weight: 700; }
+.imp-hechas-texto { display: flex; flex-direction: column; min-width: 0; }
+.imp-hechas small { padding-top: 2px; font-weight: 400; color: var(--tinta-2); }
+.imp-hechas small:empty { display: none; }
+.imp-hechas:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; border-radius: var(--r-1); }
+.imp-ultima { margin-top: auto; padding-top: var(--e-6); }
+.imp-ultima-caja { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: var(--e-3); border-top: 1px solid var(--filete); }
+.imp-ultima-archivo { font-size: var(--t-13); line-height: var(--l-13); overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------------------------------------- el paso */
+.imp-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.imp-caja { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.imp-cabeza { flex: none; display: flex; align-items: flex-start; gap: var(--e-4); padding: var(--e-4) var(--hoja-sangria) var(--e-3); }
+.imp-cabeza-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.imp-cabeza h2 { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+/* El título recibe el foco al cambiar de paso (lo anuncia el lector de pantalla); no es un control: sin anillo */
+.imp-cabeza h2:focus { outline: none; }
+.imp-cabeza .fin { margin: -4px 0 0 auto; display: flex; align-items: center; gap: var(--e-2); flex: none; }
+/* El nombre del archivo, completo y en renglones si hace falta (QA1-administradora-12): lo que distingue un libro de otro
+   (mes, año, número de copia) va al final del nombre y no puede quedar debajo de un «…» */
+.imp-titulo-archivo { overflow-wrap: anywhere; }
+.imp-cuerpo { flex: 1; min-height: 0; border-top: 1px solid var(--filete); }
+.imp-pestanas-hist { flex: none; padding: 0 var(--hoja-sangria); }
+.imp-pestanas-hist + .imp-cuerpo { border-top: 0; }
+.imp-pie { flex: none; display: flex; align-items: center; gap: var(--e-3); min-height: 61px; padding: var(--e-3) var(--hoja-sangria);
+  border-top: 1px solid var(--filete); }
+.imp-pie .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.imp-pie-texto { min-width: 0; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.imp-flecha { display: inline-flex; color: var(--tinta-2); transition: transform .12s; }
+.imp-flecha .ico { width: 16px; height: 16px; }
+.imp-flecha.es-abierta { transform: rotate(180deg); }
+
+/* Paso 1: bajo la frase de la cabeza, el botón que despliega qué archivos sirven (el texto, alineado con la frase) */
+.imp-desplegar { align-self: flex-start; margin: 2px 0 -2px -10px; }
+.imp-tipos { display: flex; flex-direction: column; gap: 4px; max-width: 880px; padding: var(--e-2) 0 var(--e-1);
+  font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.imp-tipos li, .imp-detalle-lista li, .imp-lista-avisos li { position: relative; padding-left: 14px; }
+.imp-tipos li::before, .imp-detalle-lista li::before, .imp-lista-avisos li::before {
+  content: ""; position: absolute; left: 2px; top: 7px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.imp-tipos strong { color: var(--tinta); font-weight: 700; }
+
+/* ---------------------------------------------------------------------------------------------- 1. elegir los archivos */
+.imp-zona { margin: var(--e-4) var(--hoja-sangria); padding: var(--e-6); gap: var(--e-4); align-items: flex-start; }
+.imp-zona-texto { display: flex; align-items: flex-start; gap: var(--e-3); }
+.imp-zona-texto > .ico { width: 24px; height: 24px; color: var(--tinta-2); }
+.imp-zona.es-encima .imp-zona-texto > .ico { color: var(--activo); }
+.imp-zona-titulo { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.imp-zona-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.imp-zona-acciones .casilla { padding-left: var(--e-2); }
+.imp-sugeridas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1); }
+.imp-sugeridas > .nota { padding-right: var(--e-1); }
+.imp-buscando { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+/* Con archivos en la lista, la zona se vuelve un renglón */
+.imp-zona.es-compacta { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--e-3) var(--e-6); padding: var(--e-3) var(--e-4); }
+.imp-zona.es-compacta .imp-zona-texto { align-items: center; }
+.imp-zona.es-compacta .imp-zona-texto > .ico { width: 20px; height: 20px; }
+.imp-zona.es-compacta .imp-zona-titulo { font-size: var(--t-14); line-height: var(--l-14); font-weight: 400; color: var(--tinta-2); }
+.imp-zona.es-compacta .imp-zona-acciones { margin-left: auto; }
+.imp-zona.es-compacta .imp-buscando { flex-basis: 100%; }
+
+/* ---------------------------------------------------------------------------------------------- tablas */
+.imp-tabla { table-layout: fixed; }
+.imp-tabla th.imp-c-marca, .imp-tabla td.imp-c-marca { width: 44px; padding-right: 0; }
+.imp-c-marca .casilla { vertical-align: middle; }
+.imp-tabla th.imp-c-guardado { width: 196px; }
+.imp-tabla th.imp-c-estado { width: 210px; }
+.imp-tabla th.imp-c-acciones { width: 140px; }
+.imp-tabla td.imp-c-acciones, .imp-tabla td.imp-c-hacciones, .imp-tabla td.imp-c-traer, .imp-tabla td.imp-c-mas { text-align: right; white-space: nowrap; }
+.imp-tabla td.imp-c-acciones .btn + .btn { margin-left: 2px; }
+.imp-guardado { white-space: nowrap; }
+/* Por qué no se puede leer o importar un archivo: hasta dos renglones (el mensaje completo, en el título) */
+.imp-tabla small.imp-nota-larga { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; white-space: normal; }
+.imp-tabla tbody tr.imp-fila-apagada td { color: var(--tinta-2); }
+/* El nombre del archivo parte en renglones (QA1-administradora-12): no «…» */
+.imp-tabla td.imp-nombre { overflow-wrap: anywhere; }
+
+/* Las hojas de un archivo: cada día en su tbody (renglón y detalle) */
+.imp-tabla-dias th.imp-c-fecha { width: 120px; }
+.imp-tabla-dias th.imp-c-valor { width: 112px; }
+/* El estado más largo, «Cambia un mes cerrado» (R2-13), cabe entero */
+.imp-tabla-dias th.imp-c-estado { width: 180px; }
+.imp-tabla-dias th.imp-c-mas { width: 52px; }
+.imp-tabla-dias tbody.imp-dia tr:last-child td { border-bottom-color: var(--filete-suave); }
+.imp-tabla-dias tbody.imp-dia:last-of-type tr:last-child td { border-bottom-color: transparent; }
+.imp-tabla-dias tbody.imp-dia tr.es-abierta td { border-bottom-color: transparent; }
+.imp-tabla-dias tbody.imp-dia tr.es-abierta td, .imp-tabla-dias tbody.imp-dia tr.imp-detalle td { background: var(--hoja-calida); }
+.imp-tabla-dias tbody tr.imp-fila-aviso td:first-child { box-shadow: inset 3px 0 0 var(--alerta); }
+.imp-tabla-dias tbody tr.imp-fila-fuera td.cifra, .imp-tabla-dias tbody tr.imp-fila-fuera td.cifra .din i { color: var(--tinta-2); }
+.imp-tabla-dias td.imp-c-fecha { padding-left: 8px; padding-right: 8px; }
+.imp-tabla-dias th.imp-c-fecha { padding-left: 8px; }
+
+/* La fecha de la hoja: se corrige con un clic */
+.imp-fecha { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; min-height: var(--alto-t); padding: 2px 6px;
+  border: 1px solid transparent; border-radius: var(--r-2); background: none; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.imp-fecha > span { white-space: nowrap; }
+.imp-fecha small { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); white-space: nowrap; }
+.imp-fecha:hover { border-color: var(--filete-campo); background: var(--hoja); }
+.imp-fecha:focus-visible { outline: 2px solid var(--activo); outline-offset: 0; }
+.imp-fecha.es-dudosa small { color: var(--alerta); }
+.imp-fecha.es-falta > span { color: var(--alerta); font-weight: 700; }
+.imp-fecha:disabled { cursor: default; }
+.imp-fecha:disabled:hover { border-color: transparent; background: none; }
+.imp-editor { width: 104px; }
+
+/* El detalle de una hoja */
+.imp-detalle td { height: auto; padding-top: 0; padding-bottom: var(--e-3); vertical-align: top; }
+.imp-detalle-caja { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); max-width: 900px; }
+.imp-detalle-lista { display: flex; flex-direction: column; gap: 4px; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.imp-detalle-lista:not(:has(li)) { display: none; }
+.imp-comparar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--e-3); font-size: var(--t-13); line-height: var(--l-13); }
+.imp-comparar > div { display: contents; }
+.imp-comparar dt { color: var(--tinta-2); white-space: nowrap; }
+.imp-comparar dd { font-variant-numeric: tabular-nums; }
+.imp-volver-fecha { margin-left: -10px; }
+
+/* Ventas descartadas */
+.imp-tabla-descartadas th.imp-c-guia { width: 164px; }
+.imp-tabla-descartadas th.imp-c-valor { width: 112px; }
+.imp-tabla-descartadas th.imp-c-hoja { width: 168px; }
+.imp-tabla-descartadas th.imp-c-traer { width: 96px; }
+.imp-nota-tabla { max-width: 900px; padding: var(--e-3) var(--hoja-sangria) var(--e-2); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.imp-traidas { display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--hoja-sangria) var(--e-2); font-size: var(--t-13); line-height: var(--l-13); }
+
+/* Importaciones hechas y el resultado de una lista */
+/* Las acciones de cada importación, solo con texto (cabe «Ver movimientos» y «Deshacer» a 1366 sin robarle al nombre) */
+.imp-tabla-hist th.imp-c-trajo { width: 320px; }
+.imp-tabla-hist th.imp-c-hestado { width: 136px; }
+.imp-tabla-hist th.imp-c-hacciones { width: 236px; }
+.imp-tabla-hist td.imp-c-hacciones .btn + .btn { margin-left: 4px; }
+.imp-tabla-lote-resultado { table-layout: fixed; }
+.imp-tabla-lote-resultado th.imp-c-trajo { width: 320px; }
+.imp-tabla-lote-resultado th.imp-c-estado { width: 240px; }
+/* A 1366 el nombre del archivo necesita el espacio: «Qué trajo» se corta y el título de la celda lo dice entero */
+@media (max-width: 1599.98px) {
+  .imp-tabla-hist th.imp-c-trajo { width: 224px; }
+  .imp-tabla-hist th.imp-c-hestado { width: 112px; }
+  .imp-tabla-lote-resultado th.imp-c-trajo { width: 260px; }
+}
+.imp-enlace { padding: 0; border: 0; background: none; color: var(--tinta-2); font: inherit; text-decoration: underline;
+  text-decoration-color: var(--filete); text-underline-offset: 3px; cursor: pointer; }
+.imp-enlace:hover { color: var(--tinta); text-decoration-color: var(--tinta); }
+.imp-enlace:focus-visible { outline: 2px solid var(--activo); outline-offset: 2px; border-radius: var(--r-1); }
+
+/* ---------------------------------------------------------------------------------------------- 2. revisar */
+.imp-revision { display: flex; flex-direction: column; }
+.imp-avisos { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--hoja-sangria) 0; }
+.imp-avisos:not(:has(> .aviso)) { display: none; }
+.imp-lista-avisos { display: flex; flex-direction: column; gap: 4px; max-height: 232px; overflow-y: auto; padding-top: var(--e-2);
+  font-size: var(--t-13); line-height: var(--l-13); scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.imp-aviso-lista .aviso-acciones { align-self: flex-start; margin-top: -2px; }
+/* El candado: el aviso del mes cerrado y el de la cartera al cierre de uno posterior, uno debajo del otro */
+.imp-aviso-candado .aviso-cuerpo { gap: 6px; }
+.imp-franja { padding: var(--e-4) var(--hoja-sangria); }
+.imp-viejo { opacity: .5; transition: opacity .12s; }
+.imp-reporte { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4) var(--hoja-sangria) var(--e-6); }
+.imp-reporte .imp-franja { padding: 0; }
+.imp-explica { max-width: 760px; color: var(--tinta-2); }
+/* Las guías del reporte (las primeras): de borde a borde, como las demás tablas */
+.imp-muestra { border-top: 1px solid var(--filete); }
+.imp-muestra-cabeza { display: flex; align-items: baseline; gap: var(--e-3); padding: var(--e-4) var(--hoja-sangria) var(--e-2); }
+.imp-muestra-cabeza h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; }
+.imp-tabla-muestra th.imp-c-guia { width: 156px; }
+.imp-tabla-muestra th.imp-c-mfecha { width: 112px; }
+.imp-tabla-muestra th.imp-c-valor { width: 112px; }
+.imp-tabla-muestra th.imp-c-catalogo { width: 128px; }
+
+/* Opciones de importación (plegadas): una franja cálida de borde a borde */
+.imp-opciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--e-5) var(--e-10); padding: var(--e-4) var(--hoja-sangria) var(--e-5);
+  border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); background: var(--hoja-calida); }
+.imp-op-modo { max-width: 560px; }
+.imp-op-modo .segmentado { padding-top: 2px; }
+.imp-op-periodo { display: flex; gap: var(--e-3); }
+.imp-op-periodo .campo:first-child { width: 180px; }
+.imp-anio { width: 96px; }
+.imp-opciones > * { min-width: 0; }
+.imp-op-cuentas { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--e-2); }
+.imp-cuentas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--e-3) var(--e-4); width: 100%; max-width: 1120px; }
+
+/* Las hojas del archivo: pestañas y encabezado de la tabla quedan arriba al desplazar */
+.imp-hojas .imp-pestanas { position: sticky; top: 0; z-index: 3; padding: 0 var(--hoja-sangria); background: var(--hoja); }
+.imp-hojas .tabla-fija thead th { top: 40px; }
+.imp-hojas .vacio { padding-top: var(--e-5); }
+
+/* ---------------------------------------------------------------------------------------------- 3. resultado */
+.imp-resultado { display: flex; flex-direction: column; gap: var(--e-5); padding: 0 0 var(--e-6); }
+.imp-resultado > .imp-franja { padding-bottom: 0; }
+.imp-resultado > .aviso { margin: 0 var(--hoja-sangria); }
+.imp-resultado > .aviso:first-child { margin-top: var(--e-4); }
+.imp-omitidos { padding: 0 var(--hoja-sangria); color: var(--tinta-2); }
+.imp-tabla-lote-resultado { border-top: 1px solid var(--filete); }
+.imp-sigue { padding: 0 var(--hoja-sangria); }
+.imp-sigue h3 { padding-bottom: var(--e-3); font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.imp-sigue .pendientes { max-width: 820px; border-top: 1px solid var(--filete); padding-top: var(--e-3); }
+.imp-boton-siguiente { max-width: 380px; }
+
+
+/* ---------------------------------------------------------------------------------------------- al arrastrar */
+.imp-soltar { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
+  background: rgba(3, 46, 67, .24); pointer-events: none; }
+.imp-soltar-caja { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-5) var(--e-8);
+  border: 2px dashed var(--activo); border-radius: var(--r-3); background: var(--hoja); box-shadow: var(--sombra-dialogo);
+  font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.imp-soltar-caja > .ico { width: 24px; height: 24px; color: var(--activo); }
+
+/* ---------------------------------------------------------------------------------------------- diálogos */
+.imp-pie-botones { display: flex; align-items: center; justify-content: flex-end; gap: var(--e-2); width: 100%; }
+.imp-pie-botones > .nota { margin-right: auto; }
+
+/* Importar la lista: el avance arriba y la cola con su propio desplazamiento */
+.imp-corrida { max-height: min(640px, 100%); }
+.imp-corrida .dialogo-cuerpo { display: flex; flex-direction: column; gap: var(--e-4); overflow: hidden; padding-bottom: 0; }
+.imp-corrida-texto { display: flex; flex-direction: column; gap: var(--e-1); max-width: 760px; }
+.imp-avance-caja { display: flex; flex-direction: column; gap: var(--e-2); }
+.imp-avance { display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--filete-suave); overflow: hidden;
+  appearance: none; -webkit-appearance: none; }
+.imp-avance::-webkit-progress-bar { background: var(--filete-suave); border-radius: 4px; }
+.imp-avance::-webkit-progress-value { background: var(--activo); border-radius: 4px; transition: width .2s; }
+.imp-avance::-moz-progress-bar { background: var(--activo); border-radius: 4px; }
+.imp-cola { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--filete); margin: 0 calc(-1 * var(--e-5));
+  scrollbar-width: thin; scrollbar-color: var(--filete) transparent; }
+.imp-cola li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 236px; column-gap: var(--e-3); align-items: center;
+  min-height: 48px; padding: 6px var(--e-5); border-bottom: 1px solid var(--filete-suave); }
+.imp-cola li:last-child { border-bottom: 0; }
+.imp-cola li.es-actual { background: var(--activo-suave); box-shadow: inset 3px 0 0 var(--activo); }
+.imp-cola-n { text-align: right; font-size: var(--t-13); color: var(--tinta-2); }
+.imp-cola-nombre, .imp-cola-estado { min-width: 0; }
+.imp-cola-nombre > span { display: block; overflow-wrap: anywhere; }
+.imp-cola-nombre small, .imp-cola-estado small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+
+/* Deshacer y avisos de una importación */
+.imp-det-cuerpo { display: flex; flex-direction: column; gap: var(--e-4); }
+.imp-det-cifras dt small { display: block; padding: 0; }
+.imp-lista-avisos-dialogo { max-height: none; overflow: visible; padding-top: 0; }
+
+/* ---------------------------------------------------------------------------------------------- ventana angosta */
+@media (max-width: 1099.98px) {
+  .imp { grid-template-rows: auto minmax(0, 1fr); }
+  .imp-nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 var(--e-4); overflow: visible; }
+  .imp-pasos { display: flex; gap: var(--e-4); }
+  .imp-pasos li { border-bottom: 0; }
+  .imp-paso small, .imp-hechas small, .imp-ultima { display: none; }
+  .imp-hechas { width: auto; border-bottom: 0; }
+  .imp-tabla th.imp-c-guardado { width: 150px; }
+  .imp-tabla th.imp-c-estado { width: 170px; }
+  .imp-tabla-dias th.imp-c-estado { width: 180px; }
+}

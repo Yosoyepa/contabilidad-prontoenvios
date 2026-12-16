@@ -1,0 +1,191 @@
+{
+ "id": "11-ya-instalada",
+ "pantalla": "/",
+ "url_final": "/",
+ "titulo_pagina": "Instalar Contabilidad",
+ "fecha": "2026-12-09T20:47:33",
+ "huella": "iee66e39dc7e5d70",
+ "ventana": {
+  "ancho": 760,
+  "alto": 560,
+  "escala": 2
+ },
+ "programa": "instalador",
+ "recorte": {
+  "x": 216,
+  "y": 0,
+  "w": 544,
+  "h": 560
+ },
+ "png": "11-ya-instalada.png",
+ "png_px": [
+  1088,
+  1120
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "section[data-pantalla=inicio] fieldset.opciones",
+   "en_plantilla": "section[data-pantalla=inicio] fieldset.opciones",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 44,
+    "y": 102,
+    "w": 468,
+    "h": 253
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "section[data-pantalla=inicio] .btn-primario",
+   "en_plantilla": "section[data-pantalla=inicio] .btn-primario",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 416,
+    "y": 508,
+    "w": 96,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    502.4,
+    520.6
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   44,
+   32,
+   279.9,
+   24,
+   20
+  ],
+  [
+   44,
+   63,
+   288.7,
+   18,
+   14
+  ],
+  [
+   89,
+   116,
+   52.6,
+   18,
+   14
+  ],
+  [
+   89,
+   138,
+   328.0,
+   16,
+   13
+  ],
+  [
+   89,
+   156,
+   166.2,
+   16,
+   13
+  ],
+  [
+   89,
+   209,
+   121.2,
+   18,
+   14
+  ],
+  [
+   89,
+   231,
+   371.8,
+   16,
+   13
+  ],
+  [
+   89,
+   249,
+   132.5,
+   16,
+   13
+  ],
+  [
+   89,
+   302,
+   76.3,
+   18,
+   14
+  ],
+  [
+   89,
+   324,
+   375.0,
+   16,
+   13
+  ],
+  [
+   63.3,
+   517,
+   57.4,
+   18,
+   14
+  ],
+  [
+   432.2,
+   517,
+   63.6,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   61,
+   117,
+   16,
+   16
+  ],
+  [
+   61,
+   210,
+   16,
+   16
+  ],
+  [
+   61,
+   303,
+   16,
+   16
+  ],
+  [
+   44,
+   508,
+   96,
+   36
+  ],
+  [
+   416,
+   508,
+   96,
+   36
+  ]
+ ]
+}

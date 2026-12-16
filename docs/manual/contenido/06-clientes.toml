@@ -1,0 +1,370 @@
+# Capítulo 6 (PLAN.md, 5). Pantalla Clientes (/clientes) con los datos D3 (Inmobiliaria Altamira) y D7 («Cooperativa
+# Los Andes» escrita de tres formas). Las figuras de los cuadros no hacen clic en el botón que guarda: los datos
+# siguen iguales para las figuras que vienen después.
+clave = "clientes"
+parte = "dia-a-dia"
+titulo = "Clientes"
+orden = 6
+quien = "El cajero y la administradora"
+resumen = """Encontrar un cliente y leer su ficha, crearlo o corregir sus datos, unir los nombres repetidos, guardar \
+sus documentos y borrar un cliente creado por error."""
+
+# ---------------------------------------------------------------------------------------- 6.1 Encontrar un cliente
+[[tema]]
+id = "encontrar-un-cliente"
+titulo = "Encontrar un cliente"
+para_que = """En **Clientes** están los clientes de la oficina, y también los proveedores y los empleados. Cada uno \
+tiene una ficha con sus datos, lo que debe y sus movimientos."""
+donde = "((Clientes))"
+
+# La barra de la lista con el nombre escrito y el cliente encontrado. El panel de la derecha queda oculto: el número
+# del clic va sobre el fondo.
+[[tema.figura]]
+id = "06-buscar-cliente"
+pantalla = "/clientes"
+acciones = [
+  { esperar = "#cl-buscar" },
+  { escribir = "{busqueda}", en = "#cl-buscar" },
+  { esperar = ".cl-zona tbody tr" },
+  { pausa = 0.6 },
+]
+foco = true
+contexto = [".cl-barra"]
+ocultar = [".cl-detalle", ".lateral"]
+margen = [8, 40, 8, 8]
+leyenda = "La lista de clientes con parte del nombre escrito en el buscador."
+
+[[tema.figura.marca]]
+en = "#cl-buscar"
+tipo = "escribir"
+numero = 1
+
+# La punta, en el espacio libre entre el nombre y el teléfono: no tapa ni el uno ni el otro
+[[tema.figura.marca]]
+en = ".cl-zona tbody tr"
+tipo = "clic"
+numero = 2
+punta = [0.27, 0.65]
+
+[[tema.bloque]]
+pasos = [
+  "En el buscador, arriba de la lista, escriba parte del nombre, el documento, el teléfono o una guía del cliente.",
+  "Haga clic en el cliente. A la derecha se abre su ficha (sección @[ficha-del-cliente]).",
+]
+figura = "06-buscar-cliente"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Las pestañas de arriba filtran la lista: **Todos**, **Deben** (los que tienen guías sin pagar) y **Sin \
+teléfono**. El cajero ve **Deben** solo si tiene la casilla **Cartera completa**. Haga clic en el título de una \
+columna para ordenar la lista por ella.
+
+Lo que debe cada cliente se cuenta por saldo: si pagó parte de una guía con un abono, cuenta solo lo que le falta \
+(sección @[registrar-un-abono])."""
+
+[[tema.bloque]]
+consejo = """Presione la tecla [[F3]] para ir al buscador sin usar el mouse; ahí, la tecla [[Esc]] borra lo escrito. \
+También puede pasar la pistola por una guía del cliente: si es de un solo cliente, se abre su ficha."""
+
+# ------------------------------------------------------------------------------------- 6.2 Leer la ficha del cliente
+[[tema]]
+id = "ficha-del-cliente"
+titulo = "Leer la ficha de un cliente"
+para_que = """La ficha reúne lo que hay de un cliente: sus datos, lo que debe, sus últimos movimientos y sus \
+documentos."""
+donde = "((Clientes))"
+
+# La ficha de Inmobiliaria Altamira. La lista de la izquierda queda oculta: los números van sobre el fondo.
+# Los movimientos se acortan a los tres primeros (y sin la nota «Los … más recientes»): así el recuadro 3 termina
+# antes del pie de la ficha y no queda cortado por debajo de Más y Editar datos.
+[[tema.figura]]
+id = "06-ficha"
+pantalla = "/clientes?id={cliente_credito_id}"
+acciones = [
+  { esperar = "#cl-d-cartera" },
+  { js = "document.querySelectorAll('.cl-movs li:nth-of-type(n+4), section[aria-labelledby=cl-d-movs] > p.nota').forEach(e => e.style.display = 'none')" },
+  { pausa = 0.4 },
+]
+recorte = ".cl-d"
+ocultar = [".cl-lista"]
+margen = [10, 10, 10, 40]
+leyenda = "La ficha de un cliente."
+
+[[tema.figura.marca]]
+en = ".cl-d-datos"
+tipo = "zona"
+numero = 1
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = "section[aria-labelledby=cl-d-cartera]"
+tipo = "zona"
+numero = 2
+lado = "izquierda"
+
+[[tema.figura.marca]]
+en = "section[aria-labelledby=cl-d-movs]"
+tipo = "zona"
+numero = 3
+lado = "izquierda"
+
+[[tema.bloque]]
+zonas = [
+  { numero = 1, nombre = "Los datos.", texto = """**Teléfono**, **Documento**, **Correo** y **Dirección**. El \
+teléfono y el documento se cambian ahí mismo, con el lápiz.""" },
+  { numero = 2, nombre = "Cartera.", texto = """Lo que debe, descontados los abonos, y desde cuándo. **Ver en \
+Cartera** lo abre en **Cartera**, para registrar un pago (sección @[registrar-el-pago]).""" },
+  { numero = 3, nombre = "Movimientos.", texto = """Los últimos, con **Ver todos**. Haga clic en uno para abrirlo.""" },
+]
+figura = "06-ficha"
+disposicion = "al_lado"
+
+[[tema.bloque]]
+texto = """Abajo, **Editar datos** corrige la ficha (sección @[crear-o-corregir-un-cliente]). **Más**, que solo ve la \
+administradora, sirve para unir nombres repetidos y para borrar un cliente (sección @[borrar-un-cliente]).
+
+Más abajo en la ficha están los **Soportes** del cliente (sección @[documentos-del-cliente]). Si el programa \
+encuentra otro cliente con un nombre parecido, la ficha muestra arriba «Puede estar repetido» (sección \
+@[unir-clientes-repetidos])."""
+
+# ------------------------------------------------------------------------------- 6.3 Crear o corregir un cliente
+[[tema]]
+id = "crear-o-corregir-un-cliente"
+titulo = "Crear un cliente o corregir sus datos"
+para_que = """Cree el cliente antes de su primera venta a crédito. Para corregirlo, use **Editar datos** en su ficha: \
+es el mismo cuadro."""
+donde = "((Clientes))"
+
+# Los botones de arriba a la derecha de Clientes, para el paso 1. Arriba y a la derecha está el borde de la ventana:
+# solo la vista, un poco de aire a la derecha de los botones para el número (GUIA 8). Así no tapa el contador de
+# «Posibles repetidos», que se ve como en la pantalla.
+[[tema.figura]]
+id = "06-nuevo-boton"
+pantalla = "/clientes"
+acciones = [
+  { esperar = ".encabezado-acciones button >> Nuevo cliente" },
+  { js = "document.querySelector('.encabezado-acciones').style.paddingRight = '56px';" },
+  { pausa = 0.3 },
+]
+recorte = ".encabezado-acciones"
+margen = [10, 16, 26, 16]
+leyenda = "El botón **Nuevo cliente**."
+
+[[tema.figura.marca]]
+en = ".encabezado-acciones button >> Nuevo cliente"
+tipo = "clic"
+numero = 1
+lado = "derecha"
+
+# El cuadro Nuevo cliente con un nombre parecido a uno que ya existe: el programa lo avisa. No se hace clic en Crear
+# cliente.
+[[tema.figura]]
+id = "06-nuevo-cliente"
+pantalla = "/clientes"
+acciones = [
+  { clic = ".encabezado-acciones button >> Nuevo cliente" },
+  { esperar = "#cl-ed-nombre" },
+  { escribir = "Inmobiliaria Altamir", en = "#cl-ed-nombre" },
+  { esperar = ".cl-ed-parecidos li" },
+  { pausa = 0.5 },
+]
+foco = true
+recorte = ".cl-ed"
+margen = [12, 44, 16, 40]
+velo_liso = true
+leyenda = "El cuadro **Nuevo cliente**, con el aviso de un nombre parecido."
+
+[[tema.figura.marca]]
+en = "#cl-ed-nombre"
+tipo = "escribir"
+numero = 2
+
+[[tema.figura.marca]]
+en = ".cl-ed .formulario-2 > .campo:not(.todo)"
+tipo = "zona"
+todos = true
+numero = 3
+
+# El botón ya muestra la tecla Enter: no se dibuja otra
+[[tema.figura.marca]]
+en = ".cl-ed [data-principal]"
+tipo = "clic"
+numero = 4
+
+[[tema.bloque]]
+pasos = ["Arriba a la derecha de **Clientes**, haga clic en **Nuevo cliente**. Se abre el cuadro **Nuevo cliente**."]
+figura = "06-nuevo-boton"
+disposicion = "al_lado"
+
+[[tema.bloque]]
+pasos = [
+  """Escriba el **Nombre** completo. Si sale «Ya hay un cliente con un nombre parecido…», haga clic en ese nombre \
+para abrirlo.""",
+  "Si quiere, elija el **Tipo** y escriba los demás datos.",
+  "Haga clic en **Crear cliente** o presione la tecla [[Enter]].",
+]
+figura = "06-nuevo-cliente"
+disposicion = "debajo"
+
+# -------------------------------------------------------------------------- 6.4 Unir clientes repetidos (admin)
+[[tema]]
+id = "unir-clientes-repetidos"
+titulo = "Unir clientes repetidos"
+para_que = """Un cliente escrito de varias formas, casi siempre por el Excel, se une en un solo nombre con todo \
+lo suyo."""
+donde = "((Clientes))"
+solo_administradora = true
+
+# Los botones de arriba a la derecha de Clientes, para el paso 1
+[[tema.figura]]
+id = "06-repetidos-boton"
+pantalla = "/clientes"
+acciones = [
+  { esperar = ".encabezado-acciones button >> Posibles repetidos" },
+]
+recorte = ".encabezado-acciones"
+margen = [10, 16, 26, 44]
+leyenda = "El botón **Posibles repetidos**."
+
+# El número a la izquierda del botón: a la derecha tapaba el botón Nuevo cliente
+[[tema.figura.marca]]
+en = ".encabezado-acciones button >> Posibles repetidos"
+tipo = "clic"
+numero = 1
+lado = "izquierda"
+
+# El cuadro con «Cooperativa Los Andes» escrita de tres formas (D7). No se hace clic en Unificar.
+[[tema.figura]]
+id = "06-repetidos"
+pantalla = "/clientes"
+acciones = [
+  { clic = ".encabezado-acciones button >> Posibles repetidos" },
+  { esperar = ".cl-rep .cl-grupo" },
+  { pausa = 0.5 },
+]
+recorte = ".cl-rep"
+margen = 8
+velo_liso = true
+leyenda = "**Posibles repetidos**: un cliente escrito de tres formas."
+
+# La punta, en el borde derecho de la casilla: la flecha queda entre la casilla y el nombre, sin tapar la de abajo
+[[tema.figura.marca]]
+en = ".cl-grupo .cl-r-marca input"
+tipo = "clic"
+numero = 2
+punta = [0.9, 0.25]
+
+[[tema.figura.marca]]
+en = ".cl-grupo-pie button"
+tipo = "clic"
+numero = 3
+
+[[tema.bloque]]
+pasos = ["""Arriba a la derecha de **Clientes**, haga clic en **Posibles repetidos** (el número dice cuántos grupos \
+hay por revisar). Se abre el cuadro **Posibles repetidos**."""]
+figura = "06-repetidos-boton"
+disposicion = "al_lado"
+
+[[tema.bloque]]
+pasos = [
+  "En cada grupo, marque el nombre que se conserva.",
+  "Haga clic en **Unificar en «…»**, con el nombre que se conserva.",
+  "En la pregunta «¿Unificar en «…»?», que dice cómo queda el cliente, haga clic en **Unificar**.",
+]
+figura = "06-repetidos"
+disposicion = "debajo"
+
+[[tema.bloque]]
+texto = """Si son personas distintas, haga clic en **No son el mismo**: el grupo sale de la lista. Para unir dos \
+nombres que el programa no propuso, abra uno y haga clic en **Más** y en **Unificar con otro nombre…**"""
+
+[[tema.bloque]]
+atencion = """Unificar no se puede deshacer: los otros nombres se eliminan y sus movimientos, lo que deben y sus \
+soportes pasan al nombre que se conserva."""
+
+# ------------------------------------------------------------------ 6.5 Guardar los documentos de un cliente
+[[tema]]
+id = "documentos-del-cliente"
+titulo = "Guardar los documentos de un cliente"
+para_que = """El RUT, la cédula, los contratos o cualquier papel del cliente se guardan en su ficha, en **Soportes**, \
+para tenerlos a mano."""
+donde = "((Clientes))"
+
+# Soportes, al pie de la ficha de Inmobiliaria Altamira (para el paso 2). La lista de la izquierda queda oculta.
+[[tema.figura]]
+id = "06-soportes-boton"
+pantalla = "/clientes?id={cliente_credito_id}"
+acciones = [
+  { esperar = "#cl-d-cartera" },
+  { desplazar = "#cl-d-sop" },
+  { pausa = 0.3 },
+]
+recorte = "section[aria-labelledby=cl-d-sop]"
+ocultar = [".cl-lista"]
+margen = [10, 40, 24, 30]
+leyenda = "**Soportes**, más abajo en la ficha del cliente."
+
+# La punta en el borde derecho del botón: el puntero cae en el margen y no tapa el texto de debajo
+[[tema.figura.marca]]
+en = "section[aria-labelledby=cl-d-sop] button"
+tipo = "clic"
+numero = 2
+punta = [0.95, 0.6]
+
+# El cuadro Soportes de Inmobiliaria Altamira, abierto desde su ficha. No se sube ni se escanea nada. El cuadro vacío
+# dice ahora «Todavía no hay soportes» (PEDIDO-R2-05-manual): la figura se vuelve a sacar.
+[[tema.figura]]
+id = "06-soportes"
+pantalla = "/clientes?id={cliente_credito_id}"
+acciones = [
+  { esperar = "#cl-d-cartera" },
+  { desplazar = "#cl-d-sop" },       # Soportes queda más abajo en la ficha: se baja hasta verlo
+  { pausa = 0.3 },
+  { clic = "section[aria-labelledby=cl-d-sop] button" },
+  { esperar = ".dialogo.soportes .soportes-acciones" },
+  { pausa = 0.5 },
+]
+recorte = ".dialogo.soportes"
+margen = 8
+velo_liso = true
+leyenda = "El cuadro con los soportes de un cliente, todavía sin documentos."
+
+[[tema.figura.marca]]
+en = ".soportes-zona"
+tipo = "zona"
+numero = 3
+
+[[tema.bloque]]
+paso = "Abra la ficha del cliente (sección @[encontrar-un-cliente])."
+
+[[tema.bloque]]
+paso = """Más abajo, en **Soportes**, haga clic en **Agregar un soporte** (o en **Ver los soportes**, si ya tiene). Se \
+abre el cuadro con los soportes del cliente."""
+figura = "06-soportes-boton"
+
+[[tema.bloque]]
+paso = """Arrastre al cuadro la foto o el PDF, o haga clic en **Subir archivo o foto**, en **Escanear** o en **Traer de \
+la carpeta de escaneos**."""
+figura = "06-soportes"
+
+# ------------------------------------------------------------------------------ 6.6 Borrar un cliente (admin)
+[[tema]]
+id = "borrar-un-cliente"
+titulo = "Borrar un cliente"
+para_que = """Un cliente que se creó por error se puede borrar, si no tiene movimientos ni soportes."""
+donde = "((Clientes))"
+solo_administradora = true
+
+[[tema.bloque]]
+pasos = [
+  "Abra la ficha del cliente.",
+  "Abajo a la izquierda, haga clic en **Más** y luego en **Borrar cliente…**",
+  "El programa pregunta «¿Borrar a «…»?». Haga clic en **Borrar cliente**.",
+]
+
+[[tema.bloque]]
+texto = """Si el cliente tiene movimientos o soportes, **Borrar cliente…** sale apagado y dice por qué. Si está \
+repetido, únalo con el otro nombre (sección @[unir-clientes-repetidos])."""
+
+[[tema.bloque]]
+atencion = """Borrar un cliente no se puede deshacer. Si vuelve a venderle a crédito, el cliente se crea otra vez."""

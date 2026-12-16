@@ -1,0 +1,124 @@
+/* ==========================================================================
+   Instalador de Contabilidad (docs/INSTALADOR.md)
+   Ventana de 760 × 600. Usa los tokens y los componentes del programa
+   (app/static/css/sistema.css: botones, casillas, campos, avisos, datos,
+   estado con punto); aquí va solo lo propio de esta ventana.
+   ========================================================================== */
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--hoja); }
+
+.instalador {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  height: 100vh;
+}
+
+/* Columna de marca: papel, logo a color y los pasos ------------------------ */
+.marca {
+  display: flex; flex-direction: column; gap: var(--e-6);
+  min-height: 0;
+  padding: 28px 22px 18px 24px;
+  background: var(--papel);
+  border-right: 1px solid var(--lienzo-filete);
+}
+/* Logo horizontal a color, con su área de respeto */
+.marca .logo { display: block; width: 164px; height: auto; margin-left: -4px; }
+.marca-producto { display: flex; flex-direction: column; gap: 2px; }
+.marca-producto strong { font-size: var(--t-16); line-height: var(--l-16); font-weight: 700; }
+.marca-producto span { font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.marca .ingreso-pasos { padding-top: 0; }
+.marca .ingreso-pasos li { padding: 8px 0; font-size: var(--t-13); line-height: 22px; }
+.marca .ingreso-pasos li.es-hecho { color: var(--tinta); }
+.marca .ingreso-pasos li.es-hecho::before {
+  content: ""; border-color: var(--bien);
+  background: center / 12px 12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2333752F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 10.5 3.5 3.5 7.5-8'/%3E%3C/svg%3E");
+}
+.marca-pie { margin-top: auto; display: flex; flex-direction: column; gap: 2px; font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+.marca-pie strong { font-weight: 700; color: var(--tinta); }
+
+/* Panel: el paso actual, con su pie de botones ----------------------------- */
+.panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pantalla { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel-cuerpo {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--e-5);
+  padding: 30px 32px 20px;
+  scrollbar-width: thin; scrollbar-color: var(--filete) transparent;
+}
+.panel-cabeza { display: flex; flex-direction: column; gap: var(--e-1); }
+.panel-cabeza h1 { font-size: var(--t-20); line-height: var(--l-20); font-weight: 700; letter-spacing: -.01em; }
+.panel-cabeza p { color: var(--tinta-2); }
+.panel-pie {
+  flex: none;
+  display: flex; align-items: center; gap: var(--e-2);
+  padding: 14px 32px 16px;
+  border-top: 1px solid var(--filete);
+  background: var(--hoja);
+}
+.panel-pie .fin { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
+.panel-pie .btn { min-width: 96px; }
+
+/* Opciones grandes: un radio o una casilla con su explicación -------------- */
+.opciones { display: flex; flex-direction: column; gap: var(--e-2); }
+.opcion {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 12px; row-gap: 2px; align-items: start;
+  padding: 12px 16px 13px;
+  border: 1px solid var(--filete); border-radius: var(--r-2);
+  background: var(--hoja);
+  line-height: var(--l-14);
+  cursor: pointer;
+}
+.opcion > input { grid-row: 1 / span 2; margin-top: 2px; }
+.opcion > strong { display: flex; align-items: center; gap: var(--e-2); font-weight: 700; }
+.opcion > span { grid-column: 2; font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.opcion:hover { border-color: var(--tinta-2); }
+.opcion:has(input:checked) { border-color: var(--activo); background: var(--activo-suave); }
+.opcion:has(input:disabled) { cursor: not-allowed; color: var(--tinta-inactiva); border-color: var(--filete-suave); background: var(--hoja); }
+.opcion:has(input:disabled) > span { color: var(--tinta-inactiva); }
+/* «Ahora»: lo que está puesto hoy, al cambiar opciones */
+.etiqueta {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 6px;
+  border: 1px solid var(--filete); border-radius: var(--r-1);
+  font-size: var(--t-12); line-height: 1; font-weight: 400; color: var(--tinta-2);
+}
+
+/* Datos de la instalación: rótulo a la izquierda, valor a continuación ----- */
+.panel .datos { grid-template-columns: max-content minmax(0, 1fr); border-top: 1px solid var(--filete-suave); }
+.panel .datos dt { padding-right: var(--e-5); }
+.panel .datos dd { text-align: left; }
+.contents-fila { display: contents; }
+
+/* Avisos con lista ---------------------------------------------------------- */
+.aviso ul { display: flex; flex-direction: column; gap: 2px; padding-left: 18px; list-style: disc; }
+.aviso li::marker { color: var(--tinta-2); }
+
+/* Buscar el computador principal -------------------------------------------- */
+.buscando { display: flex; align-items: center; gap: var(--e-2); min-height: var(--alto-m); color: var(--tinta-2); }
+.fila { display: flex; gap: var(--e-2); }
+.fila .entrada { flex: 1; min-width: 0; }
+.bloque { display: flex; flex-direction: column; gap: var(--e-3); }
+.bloque-cabeza { display: flex; align-items: center; gap: var(--e-2); min-height: 28px; }
+.bloque-cabeza h2 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; }
+.bloque-cabeza .btn { margin-left: auto; }
+
+/* Avance: barra real, cifras y lista de etapas ------------------------------ */
+.avance { display: flex; flex-direction: column; gap: var(--e-2); }
+.barra {
+  appearance: none; -webkit-appearance: none;
+  display: block; width: 100%; height: 8px;
+  border: 0; border-radius: 4px;
+  background: var(--filete-suave);
+  overflow: hidden;
+}
+.barra::-webkit-progress-bar { background: var(--filete-suave); border-radius: 4px; }
+.barra::-webkit-progress-value { background: var(--activo); border-radius: 4px; transition: width .2s linear; }
+.barra-datos {
+  display: flex; justify-content: space-between; gap: var(--e-3);
+  font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+.etapas { display: flex; flex-direction: column; border-top: 1px solid var(--filete-suave); }
+.etapas li { display: flex; align-items: center; min-height: 36px; border-bottom: 1px solid var(--filete-suave); }
+.etapas .estado { font-size: var(--t-14); line-height: var(--l-14); color: var(--tinta-2); }
+.etapas .estado-bien, .etapas .estado-activo { color: var(--tinta); }

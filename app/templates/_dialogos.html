@@ -1,0 +1,245 @@
+{#- ======================================================================================================
+    Diálogos y avisos de todo el programa. Lo incluye base.html al final del <body>; cada pieza es un componente
+    de app.js. Guía: docs/INTERFAZ.md, parte «JavaScript común».
+
+      #datos-sesion     quién trabaja y en qué pantalla (Sesion.datos() en app.js)
+      #iconos-js        íconos que app.js dibuja desde JavaScript (avisos, x-icono)
+      #avisos           avisos flotantes ........ avisar(texto, {tipo, detalle, accion, ms})
+      confirmacion      confirmación propia ..... confirmar({titulo, mensaje, boton, peligro, motivo})
+      sesionTerminada   «Su sesión terminó» ..... lo abre api() cuando el programa responde 401
+      miClave           «Mi contraseña» ......... abrirMiClave()
+      cambiarPersona    «Cambiar de persona» .... abrirCambiarPersona()
+      visor             foto o PDF de un soporte  abrirVisor({url, nombre}) o un enlace a /adjuntos/…
+      panelAyuda        ayuda a la derecha ...... abrirAyuda(tema); no es modal ni toma el foco
+
+    Todo queda como hijo directo de <body>: con un diálogo abierto, app.js deja inerte lo de atrás salvo los avisos.
+    Los velos llevan `hidden` para que nada se vea mientras carga Alpine.
+    ====================================================================================================== -#}
+{%- from "_iconos.html" import icono -%}
+{%- set _u = usuario if usuario is defined and usuario else none -%}
+<script type="application/json" id="datos-sesion">{{ {
+  'usuario': ({'id': _u.id, 'usuario': _u.usuario, 'nombre': _u.nombre, 'rol': _u.rol} if _u else none),
+  'pagina': pagina if pagina is defined else '',
+  'hoy': hoy if hoy is defined else '',
+  'es_admin': es_admin if es_admin is defined else false
+}|tojson }}</script>
+
+<template id="iconos-js">
+  {%- for n in ['comprobado', 'bien', 'info', 'alerta', 'error', 'cerrar', 'deshacer', 'refrescar', 'anular', 'papelera',
+                'candado', 'llave', 'usuario', 'respaldo', 'descargar', 'imprimir', 'documento', 'clip', 'ojo',
+                'ojo-tachado', 'salir', 'calendario', 'guia', 'clientes', 'movimientos'] %}
+  <span data-icono="{{ n }}">{{ icono(n) }}</span>
+  {%- endfor %}
+</template>
+
+<div class="toasts" id="avisos" aria-live="polite"></div>
+
+{#- ---------------------------------------------------------------------------------------- confirmación #}
+<div class="velo" hidden x-data="confirmacion" x-dialogo="abierto" x-dialogo:opciones="opciones()">
+  <div class="dialogo dialogo-angosto confirmacion" role="alertdialog" aria-labelledby="dlg-confirmacion-titulo"
+       aria-describedby="dlg-confirmacion-mensaje">
+    <div class="dialogo-cuerpo">
+      <div class="confirmacion-icono">
+        <svg class="ico" viewBox="0 0 20 20" focusable="false" aria-hidden="true" x-show="icono" x-icono="icono"></svg>
+        <div>
+          <h2 id="dlg-confirmacion-titulo" x-text="titulo"></h2>
+          <p id="dlg-confirmacion-mensaje" x-show="mensaje" x-text="mensaje"></p>
+          <p class="nota" x-show="detalle" x-text="detalle"></p>
+          <div class="campo" x-show="pideMotivo">
+            <label for="dlg-confirmacion-motivo"><span x-text="motivoEtiqueta"></span>
+              <span class="opcional" x-show="!motivoObligatorio">opcional</span></label>
+            <input class="entrada" id="dlg-confirmacion-motivo" type="text" x-ref="motivo" x-model="motivo"
+                   :placeholder="motivoEjemplo" maxlength="300" autocomplete="off" spellcheck="true"
+                   :aria-invalid="error ? 'true' : null" aria-describedby="dlg-confirmacion-error"
+                   @input="error = ''">
+            <p class="campo-error" id="dlg-confirmacion-error" x-show="error">{{ icono('error') }}<span x-text="error"></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dialogo-pie">
+      <button class="btn btn-secundario" type="button" x-ref="cancelar" @click="cancelar()" x-text="botonCancelar">Cancelar</button>
+      <button class="btn" type="button" x-ref="aceptar" data-principal :class="peligro ? 'btn-peligro-lleno' : 'btn-primario'"
+              @click="aceptar()" x-text="boton">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+{#- ----------------------------------------------------------------------------------- su sesión terminó #}
+<div class="velo" hidden x-data="sesionTerminada" x-dialogo="abierto" x-dialogo:opciones="opciones()">
+  <div class="dialogo dialogo-angosto" aria-labelledby="dlg-sesion-titulo" aria-describedby="dlg-sesion-nota">
+    <div class="dialogo-cabeza">
+      <h2 id="dlg-sesion-titulo">Su sesión terminó<small x-show="nombre" x-text="nombre + ' · usuario «' + usuario + '»'"></small></h2>
+    </div>
+    <div class="dialogo-cuerpo">
+      <div class="formulario">
+        <p id="dlg-sesion-nota">Por seguridad, la sesión se cerró. Escriba su contraseña para seguir donde estaba: lo que
+          tenía en esta pantalla no se pierde.</p>
+        <div class="campo" x-show="pideUsuario">
+          <label for="dlg-sesion-usuario">Usuario</label>
+          <input class="entrada" id="dlg-sesion-usuario" type="text" x-ref="usuario" x-model="usuario"
+                 autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" @input="error = ''">
+        </div>
+        <div class="campo">
+          <label for="dlg-sesion-clave">Contraseña</label>
+          <span class="entrada-grupo">
+            <input class="entrada" id="dlg-sesion-clave" :type="ver ? 'text' : 'password'" x-ref="clave" x-model="clave"
+                   autocomplete="current-password" spellcheck="false" maxlength="200" @input="error = ''"
+                   :aria-invalid="error ? 'true' : null" aria-describedby="dlg-sesion-error">
+            <span class="sufijo">
+              <button class="btn btn-texto btn-icono btn-s" type="button" @click="ver = !ver" :aria-pressed="ver ? 'true' : 'false'"
+                      :aria-label="ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'"
+                      :title="ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'">
+                <svg class="ico" viewBox="0 0 20 20" focusable="false" aria-hidden="true" x-icono="ver ? 'ojo-tachado' : 'ojo'"></svg>
+              </button>
+            </span>
+          </span>
+        </div>
+        <p class="campo-error" id="dlg-sesion-error" role="alert" x-show="error">{{ icono('error') }}<span x-text="error"></span></p>
+      </div>
+    </div>
+    <div class="dialogo-pie">
+      <button class="btn btn-texto izq" type="button" @click="irAlIngreso()">Otro usuario</button>
+      <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-primario" type="button" data-principal @click="ingresar()" :disabled="enviando">
+        <span class="giro" aria-hidden="true" x-show="enviando"></span>Seguir trabajando</button>
+    </div>
+  </div>
+</div>
+
+{#- -------------------------------------------------------------------------------------- mi contraseña #}
+<div class="velo" hidden x-data="miClave" x-dialogo="abierto" x-dialogo:opciones="opciones()">
+  <div class="dialogo dialogo-angosto" aria-labelledby="dlg-miclave-titulo">
+    <div class="dialogo-cabeza">
+      <h2 id="dlg-miclave-titulo">Mi contraseña
+        {%- if _u %}<small>{{ _u.nombre }} · usuario «{{ _u.usuario }}»</small>{% endif %}</h2>
+      <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+    </div>
+    <div class="dialogo-cuerpo">
+      <div class="formulario">
+        <div class="campo">
+          <label for="dlg-miclave-actual">Contraseña actual</label>
+          <input class="entrada" id="dlg-miclave-actual" :type="ver ? 'text' : 'password'" x-ref="actual" x-model="actual"
+                 autocomplete="current-password" spellcheck="false" maxlength="200" @input="error = ''"
+                 :aria-invalid="campo === 'actual' && error ? 'true' : null" aria-describedby="dlg-miclave-error">
+        </div>
+        <div class="campo">
+          <label for="dlg-miclave-nueva">Contraseña nueva</label>
+          <input class="entrada" id="dlg-miclave-nueva" :type="ver ? 'text' : 'password'" x-ref="nueva" x-model="nueva"
+                 autocomplete="new-password" spellcheck="false" maxlength="200" @input="error = ''"
+                 :aria-invalid="campo === 'nueva' && error ? 'true' : null" aria-describedby="dlg-miclave-ayuda dlg-miclave-error">
+          <p class="campo-ayuda" id="dlg-miclave-ayuda">Al menos <span x-text="minimo">8</span> caracteres. Mejor una frase fácil
+            de recordar que una palabra corta.</p>
+        </div>
+        <div class="campo">
+          <label for="dlg-miclave-repetir">Repita la contraseña nueva</label>
+          <input class="entrada" id="dlg-miclave-repetir" :type="ver ? 'text' : 'password'" x-ref="repetir" x-model="repetir"
+                 autocomplete="new-password" spellcheck="false" maxlength="200" @input="error = ''"
+                 :aria-invalid="campo === 'repetir' && error ? 'true' : null" aria-describedby="dlg-miclave-error">
+        </div>
+        <label class="casilla"><input type="checkbox" x-model="ver"><span>Mostrar la contraseña</span></label>
+        <p class="campo-error" id="dlg-miclave-error" role="alert" x-show="error">{{ icono('error') }}<span x-text="error"></span></p>
+        <p class="nota">Si tiene el programa abierto en otro computador, allá tendrá que volver a entrar.</p>
+      </div>
+    </div>
+    <div class="dialogo-pie">
+      <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-primario" type="button" data-principal @click="guardar()" :disabled="enviando">
+        <span class="giro" aria-hidden="true" x-show="enviando"></span>Cambiar la contraseña</button>
+    </div>
+  </div>
+</div>
+
+{#- --------------------------------------------------------------------------------- cambiar de persona #}
+<div class="velo" hidden x-data="cambiarPersona" x-dialogo="abierto" x-dialogo:opciones="opciones()">
+  <div class="dialogo dialogo-angosto" aria-labelledby="dlg-persona-titulo" aria-describedby="dlg-persona-nota">
+    <div class="dialogo-cabeza">
+      <h2 id="dlg-persona-titulo">Cambiar de persona<small>Quien va a trabajar escribe su usuario y su contraseña</small></h2>
+      <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+    </div>
+    <div class="dialogo-cuerpo">
+      <div class="formulario">
+        <div class="campo">
+          <label for="dlg-persona-usuario">Usuario</label>
+          <input class="entrada" id="dlg-persona-usuario" type="text" x-ref="usuario" x-model="usuario"
+                 autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" @input="error = ''">
+        </div>
+        <div class="campo">
+          <label for="dlg-persona-clave">Contraseña</label>
+          <span class="entrada-grupo">
+            <input class="entrada" id="dlg-persona-clave" :type="ver ? 'text' : 'password'" x-ref="clave" x-model="clave"
+                   autocomplete="current-password" spellcheck="false" maxlength="200" @input="error = ''"
+                   :aria-invalid="error ? 'true' : null" aria-describedby="dlg-persona-error">
+            <span class="sufijo">
+              <button class="btn btn-texto btn-icono btn-s" type="button" @click="ver = !ver" :aria-pressed="ver ? 'true' : 'false'"
+                      :aria-label="ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'"
+                      :title="ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'">
+                <svg class="ico" viewBox="0 0 20 20" focusable="false" aria-hidden="true" x-icono="ver ? 'ojo-tachado' : 'ojo'"></svg>
+              </button>
+            </span>
+          </span>
+        </div>
+        <p class="campo-error" id="dlg-persona-error" role="alert" x-show="error">{{ icono('error') }}<span x-text="error"></span></p>
+        <p class="nota" id="dlg-persona-nota">
+          {%- if _u %}La sesión de {{ _u.nombre }} se cierra en este computador. {% endif -%}
+          Lo registrado queda guardado a nombre de quien lo hizo.</p>
+      </div>
+    </div>
+    <div class="dialogo-pie">
+      <button class="btn btn-secundario" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-primario" type="button" data-principal @click="ingresar()" :disabled="enviando">
+        <span class="giro" aria-hidden="true" x-show="enviando"></span>Entrar</button>
+    </div>
+  </div>
+</div>
+
+{#- ------------------------------------------------------------------------------------- visor de soportes #}
+<div class="velo" hidden x-data="visor" x-dialogo="abierto" x-dialogo:opciones="opciones()"
+     @keydown.arrow-left="mover(-1)" @keydown.arrow-right="mover(1)">
+  <div class="dialogo dialogo-ancho visor" aria-labelledby="dlg-visor-titulo">
+    <div class="dialogo-cabeza">
+      <h2 id="dlg-visor-titulo"><span x-text="actual.nombre"></span>
+        <small x-show="lista.length > 1" x-text="'Soporte ' + (indice + 1) + ' de ' + lista.length"></small></h2>
+      <template x-if="lista.length > 1">
+        <span class="fila-acciones">
+          <button class="btn btn-texto btn-icono" type="button" @click="mover(-1)" aria-label="Soporte anterior" title="Soporte anterior (←)">{{ icono('anterior') }}</button>
+          <button class="btn btn-texto btn-icono" type="button" @click="mover(1)" aria-label="Soporte siguiente" title="Soporte siguiente (→)">{{ icono('siguiente') }}</button>
+        </span>
+      </template>
+      <button class="btn btn-texto" type="button" @click="descargar()">{{ icono('descargar') }}Descargar</button>
+      <button class="btn btn-texto btn-icono" type="button" data-cerrar aria-label="Cerrar" title="Cerrar (Esc)">{{ icono('cerrar') }}</button>
+    </div>
+    <div class="dialogo-cuerpo">
+      <template x-if="abierto && actual.imagen && !fallo">
+        <img class="visor-imagen" :src="actual.url" :alt="actual.nombre" @error="fallo = true">
+      </template>
+      <template x-if="abierto && !actual.imagen && !fallo">
+        <iframe class="visor-marco" :src="actual.url" :title="actual.nombre"></iframe>
+      </template>
+      <template x-if="fallo">
+        <div class="fallo" role="alert">
+          {{- icono('error') }}
+          <div>
+            <h3>No se pudo mostrar este soporte</h3>
+            <p>Puede que el archivo ya no esté en la carpeta del programa. Descárguelo para abrirlo con otro programa.</p>
+            <div class="vacio-acciones"><button class="btn btn-secundario" type="button" @click="descargar()">{{ icono('descargar') }}Descargar</button></div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+
+{#- ------------------------------------------------------------------------------------ panel de ayuda #}
+<aside class="panel-lateral" hidden x-data="panelAyuda" :hidden="!abierto" aria-labelledby="dlg-ayuda-titulo">
+  <div class="panel-lateral-cabeza">
+    <h2 id="dlg-ayuda-titulo">Ayuda</h2>
+    <a class="btn btn-texto btn-s" :href="'/ayuda' + (tema ? '#' + tema : '')" href="/ayuda">Ver toda la ayuda</a>
+    <button class="btn btn-texto btn-icono" type="button" @click="cerrar()" aria-label="Cerrar la ayuda" title="Cerrar la ayuda (Esc)">{{ icono('cerrar') }}</button>
+  </div>
+  <div class="panel-lateral-cuerpo">
+    <template x-if="abierto">
+      <iframe :src="url" title="Ayuda de esta pantalla" @load="alCargar($el)"></iframe>
+    </template>
+  </div>
+</aside>

@@ -1,0 +1,50 @@
+{#- Ayuda · Cartera (la pantalla). Texto del tema (bloque «tema»). Sigue a cartera.html. Con la casilla «Cartera
+    completa» (la administradora siempre) se ve el total y la lista por antigüedad; sin ella, el cajero busca al cliente
+    (revisión RCO-12). Con «Movimientos de otros días», las fechas llevan a la caja de ese día y el lápiz abre el
+    crédito. -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+{%- set lista_completa = es_admin or (permisos and permisos.cartera) -%}
+{%- set con_movimientos = es_admin or (permisos and permisos.movimientos) -%}
+<p>Cartera es lo que deben los clientes por ventas a crédito. Cada crédito queda aquí, a nombre del cliente, hasta que
+  se registra su pago.</p>
+<ul>
+  {%- if lista_completa %}
+  <li>Arriba está el total por cobrar. La lista dice lo que debe cada cliente según los días que lleva: de 0 a 30, de
+    31 a 60, de 61 a 90 y más de 90. «Solo vencidos» deja los que pasaron el plazo. Haga clic en el título de una
+    columna para ordenar.</li>
+  {%- else %}
+  <li>Busque al cliente por su nombre, su documento o su teléfono para ver lo que debe y registrar el pago.</li>
+  {%- endif %}
+  <li>Pase la pistola por la guía que le pagan: se abre el cliente que la debe y la guía queda marcada.</li>
+  <li>En el cliente, «Estado de cuenta» se imprime, se ve o sale en Excel, y «Copiar recordatorio» deja el mensaje listo
+    para pegarlo.</li>
+  <li>Marque las guías que paga, o escriba el «Valor que entrega»: el programa marca las más antiguas que alcanza.
+    Elija en «Recibido en» dónde entró el dinero y revise la fecha.</li>
+  <li>Si el cliente paga solo una parte, escriba lo que entrega en «Valor que entrega»: es un abono. Se aplica a la guía
+    más antigua primero y la pantalla dice «Abono · queda debiendo» con lo que falta. La guía sigue en la lista, con su
+    saldo, hasta que la paguen toda. No se puede recibir más de lo que deben las guías marcadas.</li>
+  <li>«Registrar pago» ({{ tecla('Ctrl+Enter') }}) muestra las guías, el valor, el cliente, dónde se recibió y la fecha,
+    con una nota que queda en el pago. Presione {{ tecla('Enter') }} para registrarlo o {{ tecla('Esc') }} para
+    volver.</li>
+  <li>Cada pago queda en «Pagos recibidos» con su recibo, para imprimirlo o verlo.
+    {%- if con_movimientos %} Las fechas de las guías y de los pagos llevan a la caja de ese día, y el lápiz de cada
+    guía abre su crédito para corregirlo.{% endif %}</li>
+</ul>
+<p class="nota">La fecha del pago no puede ser anterior a la guía más reciente que se paga.
+  {%- if es_admin %} Para poner en orden la cartera que llegó del Excel está «Depurar la cartera»: une los pagos que ya
+  aparecen con su crédito, da por pagados los créditos antiguos, pone cliente a los créditos sin cliente y reúne los
+  clientes escritos de varias formas. Todo se deshace en «Lo hecho», menos unificar clientes.{% endif %}</p>
+<p class="nota">Cómo se vende a crédito y cómo se registra el pago en el mostrador:
+  {{ enlace('credito', 'Vender a crédito y registrar el pago') }}.</p>
+{{ teclas([
+  ('F3', 'Buscar un cliente'),
+  ('↑ / ↓', 'Moverse por la lista; Enter abre el cliente', 'ArrowUp ArrowDown'),
+  ('Ctrl+Enter', 'Registrar el pago de las guías marcadas'),
+  ('Esc', 'Cerrar el cliente'),
+], registro='pantalla') }}
+{%- if not (panel and tema == 'cartera') %}
+<p>{{ ir('/cartera', 'Ir a Cartera') }}</p>
+{%- endif %}
+{%- endblock -%}

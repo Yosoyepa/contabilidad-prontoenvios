@@ -1,0 +1,210 @@
+/* =====================================================================================================================
+   Bancos y Nequi (app/templates/cuentas.html, js/cuentas.js).
+   Pantalla fija con la disposición «formulario y lista» de sistema.css: a la izquierda las cuentas con su saldo (la
+   elegida, marcada como en la barra lateral); a la derecha el extracto de la elegida, como un estado de cuenta: saldo al
+   empezar arriba y saldo al final abajo, fijos, y los movimientos entre los dos. Solo variables de sistema.css.
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------------------------------------------------- disposición
+   La lista es más angosta que el formulario de otras pantallas: en 1366 el extracto necesita el ancho. */
+.cuentas { display: flex; flex-direction: column; min-height: 0; --formulario-ancho: 300px; }
+@media (min-width: 1600px) { .cuentas { --formulario-ancho: 340px; } }
+.cu-disposicion { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.cu-lista, .cu-extracto { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.cu-extracto { container-type: inline-size; container-name: extracto; }
+
+/* -------------------------------------------------------------------------------------------------------------- cuentas */
+.cu-lista-cabeza { flex: none; padding-bottom: 0; }
+.cu-lista-cuerpo { flex: 1; min-height: 0; }
+/* Pie de la lista: las dos acciones de la administradora, una debajo de la otra (la lista es angosta) */
+.cu-lista-pie { flex: none; flex-direction: column; align-items: flex-start; gap: 0; padding: var(--e-2) var(--e-3); }
+.cu-lista-pie .fin { margin-left: 0; }
+
+/* Cada cuenta va de borde a borde de la hoja: la elegida lleva el fondo y el filete turquesa a la izquierda */
+.cu-cuentas li.cu-cuenta {
+  display: block; position: relative;
+  min-height: 0; padding: 0;
+  border-bottom: 1px solid var(--filete-suave);
+  cursor: pointer;
+}
+.cu-cuentas li.cu-cuenta:first-of-type { border-top: 1px solid var(--filete-suave); }
+.cu-cuentas li.cu-cuenta:hover { background: var(--hoja-calida); }
+.cu-cuentas li.cu-cuenta.es-elegida { background: var(--activo-suave); }
+.cu-cuentas li.cu-cuenta.es-elegida::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--activo);
+}
+.cu-cuenta-boton {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--e-3);
+  width: 100%; padding: 10px var(--hoja-sangria) 2px;
+  border: 0; background: none; color: var(--tinta);
+  font: 400 var(--t-14)/var(--l-14) var(--fuente); text-align: left;
+}
+.cu-cuenta-boton:focus-visible { outline: 2px solid var(--activo); outline-offset: -2px; border-radius: var(--r-1); }
+.cu-cuenta-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-elegida .cu-cuenta-nombre { font-weight: 700; }
+.cu-cuenta-saldo { font-weight: 700; }
+.cu-cuenta-estado {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 0 var(--hoja-sangria) 10px;
+  font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2);
+  text-wrap: pretty;
+}
+.cu-cuenta-estado .estado { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); white-space: normal; align-items: baseline; }
+.cu-cuenta-estado .estado::before { width: 6px; height: 6px; position: relative; top: -1px; }
+.cu-linea { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 2px; }
+.cu-linea-doble { flex-direction: column; align-items: flex-start; }
+.cu-sep { color: var(--tinta-2); }
+.cu-cuenta-estado a { text-decoration: underline; text-underline-offset: 3px; }
+.cu-cuenta.es-inactiva .cu-cuenta-nombre, .cu-cuenta.es-inactiva .cu-cuenta-saldo { color: var(--tinta-2); }
+
+/* Total al pie de la lista */
+.cu-cuentas li.cu-total { padding: 10px var(--hoja-sangria) 0; border-top: 1px solid var(--filete-fuerte); margin-top: -1px; }
+.cu-cuentas li.cu-total small { white-space: normal; text-wrap: pretty; }   /* sin una palabra sola al final */
+
+/* Cargando: renglones de espera con la misma medida de las cuentas */
+.cu-huesos li { display: flex; flex-direction: column; gap: 8px; padding: 14px var(--hoja-sangria); border-bottom: 1px solid var(--filete-suave); }
+.cu-huesos li .hueso + .hueso { width: 60%; }
+
+/* ------------------------------------------------------------------------------------------------------------ extracto */
+.cu-extracto-cabeza { flex: none; padding-bottom: 0; }
+.cu-extracto-cabeza .seccion-cabeza { min-width: 0; }
+/* El nombre de la cuenta no se corta (salvo uno larguísimo); la nota cede el espacio */
+.cu-extracto-cabeza h2 { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+.cu-extracto-cabeza .nota { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cu-extracto-cabeza .fin { flex: none; }
+
+/* Fechas: rangos rápidos, «Del … al …» y, a la derecha, cuántos movimientos o «Actualizando…» */
+.cu-filtros { flex: none; align-items: center; row-gap: var(--e-2); }
+.cu-fechas { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); }
+.cu-fechas .entrada { width: 136px; color: var(--tinta); }
+.cu-filtros .fin { min-height: var(--alto-s); }
+.cu-actualizando { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); line-height: var(--l-13); color: var(--tinta-2); white-space: nowrap; }
+.cu-cuenta-filas { white-space: nowrap; }
+.cu-fechas-error { flex: 1 0 100%; }
+
+/* Avisos de la cuenta: sin saldo inicial, cuadre que no coincide, movimientos anteriores, extracto recortado */
+.cu-avisos { flex: none; display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3) var(--hoja-sangria); border-bottom: 1px solid var(--filete); }
+.cu-avisos .aviso-cuerpo .nota { font-size: var(--t-13); }
+
+/* Zona de la tabla: ocupa lo que queda y se desplaza sola */
+.cu-zona { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cu-tabla { flex: 1; min-height: 0; }
+.cu-tabla.es-cargando table { opacity: .55; transition: opacity .12s .25s; }
+.cu-vacio p { max-width: 520px; }
+
+/* Columnas: la fecha, las cifras y las acciones con su ancho; el detalle toma lo que queda */
+.cu-tabla .tabla { table-layout: fixed; }
+.cu-c-fecha { width: 108px; }
+.cu-c-categoria { width: 22%; }
+.cu-c-valor { width: 120px; }
+.cu-c-saldo { width: 136px; }
+.cu-c-acciones { width: 76px; }
+.cu-tabla .tabla th.cu-c-acciones, .cu-tabla .tabla td.cu-c-acciones { padding: 0 var(--e-3) 0 var(--e-1); }
+.cu-c-detalle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cu-tipo { color: var(--tinta-2); font-size: var(--t-13); }
+.cu-cat { display: none; }
+/* La fecha lleva a la caja de ese día: enlace discreto, subrayado solo bajo el cursor */
+.cu-tabla td.cu-c-fecha a { text-decoration: none; font-variant-numeric: tabular-nums; }
+.cu-tabla td.cu-c-fecha a:hover { text-decoration: underline; text-decoration-color: var(--tinta); }
+/* Como en un libro: filete entre un día y el siguiente; la fecha repetida del mismo día, en gris */
+.cu-tabla tbody tr:has(+ tr.cu-otro-dia) td { border-bottom-color: var(--filete); }
+.cu-tabla tbody tr.cu-mismo-dia td.cu-c-fecha a { color: var(--tinta-2); }
+/* En cada renglón solo hay entrada o salida: la otra columna queda en blanco, sin raya */
+.cu-tabla tbody .cu-c-valor > .din-nada { visibility: hidden; }
+/* Cuenta sin saldo inicial: el saldo no se conoce, la columna no va (el pie suma lo que entró y salió) */
+.cu-sin-saldo .cu-c-saldo { display: none; }
+
+/* Saldo al empezar: primer renglón, fijo bajo los rótulos (el saldo al final es el pie, también fijo) */
+.cu-tabla tbody tr.cu-fila-inicio td {
+  position: sticky; top: 28px; z-index: 1;
+  background: var(--hoja); font-weight: 700;
+  border-bottom: 1px solid var(--filete);
+}
+.cu-tabla tbody tr.cu-fila-inicio:hover td { background: var(--hoja); }
+/* Lo que no se ve de un extracto muy largo, en un solo renglón con sus sumas */
+.cu-tabla tbody tr.cu-fila-omitidas td { color: var(--tinta-2); background: var(--hoja-calida); border-bottom: 1px solid var(--filete); }
+.cu-tabla tbody tr.cu-fila-omitidas td .din { color: var(--tinta-2); }
+
+/* Soportes: si el movimiento tiene, el clip y su número se ven siempre; si no, solo con el cursor o el foco */
+.cu-tabla .fila-acciones .cu-con-soportes { visibility: visible; }
+.cu-soportes .contador { margin-left: -4px; }
+.cu-soportes.cu-con-soportes { width: auto; padding: 0 6px; gap: 4px; }
+.cu-tabla tfoot td { white-space: nowrap; }
+.cu-tabla tfoot .cu-c-detalle .nota { font-weight: 400; padding-left: var(--e-2); }
+
+/* Extracto angosto (la pantalla de 1366): la categoría pasa al detalle, después de la descripción */
+@container extracto (max-width: 899.98px) {
+  .cu-tabla .cu-c-categoria { display: none; }
+  .cu-cat { display: inline; color: var(--tinta-2); }
+}
+
+/* ----------------------------------------------------------------------------------------- Registrar movimiento */
+.cu-registrar .dialogo-cuerpo { padding-top: var(--e-5); }
+.cu-clases { display: flex; width: 100%; }
+.cu-clases .segmento { flex: 1 1 0; min-width: 0; }
+.cu-clases .segmento > span { width: 100%; justify-items: center; padding: 0 var(--e-2); }
+.cu-registrar .segmentado-s { display: flex; width: 100%; }
+.cu-registrar .segmentado-s .segmento { flex: 1 1 0; min-width: 0; }
+.cu-registrar .segmentado-s .segmento > span { width: 100%; justify-items: center; }
+.cu-registrar .formulario .formulario { gap: var(--e-4); }
+
+/* ----------------------------------------------------------------------------------------- Saldos iniciales (F06) */
+.cu-partida { max-width: 640px; }
+.cu-partida-dia { width: 200px; }
+.cu-partidas { display: flex; flex-direction: column; border-top: 1px solid var(--filete-fuerte); }
+.cu-partidas.es-cargando { opacity: .55; }
+.cu-partida-fila {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 168px; align-items: center; column-gap: var(--e-3);
+  min-height: 56px; padding: var(--e-2) 0;
+  border-bottom: 1px solid var(--filete-suave);
+}
+.cu-partida-cuenta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cu-partida-cuenta label { font-weight: 700; }
+.cu-partida-cuenta small { font-size: var(--t-12); line-height: var(--l-12); color: var(--tinta-2); }
+/* Cada cosa en su columna aunque la cuenta no tenga «Usar» (la casilla del valor no se corre) */
+.cu-partida-cuenta { grid-column: 1; }
+.cu-usar { grid-column: 2; color: var(--activo); }
+.cu-partida-valor { grid-column: 3; width: 168px; }
+.cu-partida .dialogo-pie .nota { font-size: var(--t-13); }
+
+/* ------------------------------------------------------------------------------------------- Verificar saldo (F11) */
+.cu-verificar .dialogo-cuerpo { padding: 0; }
+.cu-verificar-columnas { min-height: 100%; }
+.cu-verificar-izq { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-4) var(--e-5) var(--e-5); min-width: 0; }
+.cu-verificar-der { display: flex; flex-direction: column; min-width: 0; }
+.cu-verificar-bloque { padding: var(--e-4) var(--e-5); min-width: 0; }
+.cu-verificar-bloque + .cu-verificar-bloque { border-top: 1px solid var(--filete); }
+/* Título arriba y cuántos movimientos debajo: el título lleva las fechas y no cabe con la nota al lado */
+.cu-verificar-bloque .seccion-cabeza { flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: var(--e-2); min-height: 0; }
+.cu-verificar-bloque h3 { font-size: var(--t-14); line-height: var(--l-14); font-weight: 700; min-width: 0; }
+.cu-comparacion > div { min-height: 32px; }
+.cu-comparacion dd { display: inline-flex; align-items: center; gap: var(--e-2); }
+.cu-comparacion .total dd .din { font-weight: 700; }
+.cu-veredicto .estado { white-space: normal; font-size: var(--t-14); line-height: var(--l-14); }
+
+.cu-movs { max-height: 216px; border-top: 1px solid var(--filete-fuerte); }
+.cu-movs li {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; column-gap: var(--e-3); align-items: baseline;
+  padding: 6px 0; border-bottom: 1px solid var(--filete-suave);
+  font-size: var(--t-13); line-height: var(--l-13);
+}
+.cu-movs-fecha { color: var(--tinta-2); white-space: nowrap; }
+.cu-movs-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cu-movs-valor { text-align: right; }
+.cu-movs-vacio { padding: var(--e-2) 0; }
+.cu-atajos { display: flex; flex-direction: column; gap: var(--e-2); }
+.cu-atajos-botones { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.cu-historial { max-height: 168px; border: 1px solid var(--filete); border-radius: var(--r-2); }
+/* Anchos fijos: la fecha y las dos cifras completas; quién verificó toma lo que queda y se corta con «…» */
+.cu-historial .tabla { table-layout: fixed; width: 100%; }
+.cu-historial .tabla th, .cu-historial .tabla td { padding-left: var(--e-2); padding-right: var(--e-2); }
+.cu-historial .tabla th:first-child, .cu-historial .tabla td:first-child { width: 100px; padding-left: var(--e-3); }
+.cu-historial .tabla th:nth-child(2), .cu-historial .tabla th:nth-child(3) { width: 112px; }
+.cu-historial .tabla th:last-child, .cu-historial .tabla td:last-child { padding-right: var(--e-3); }
+.cu-historial .tabla .corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Pantalla baja (1366 × 697): las dos listas más cortas, para que el cuadro quepa sin desplazarse */
+@media (max-height: 800px) {
+  .cu-movs { max-height: 168px; }
+  .cu-historial { max-height: 104px; }
+}

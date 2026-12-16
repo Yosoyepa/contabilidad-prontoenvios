@@ -1,0 +1,20 @@
+{#- Portadilla de una parte. Variables: p (la parte: clave, titulo, numero), resumen (HTML), filas (los capítulos:
+    numero, titulo, destino, resumen, solo). Solo los capítulos y qué se aprende en cada uno: las secciones y sus
+    páginas están en el contenido. El encabezado h1 que no se ve da el marcador del PDF («Parte 1. El día a día»). -#}
+<section class="pagina portadilla" data-flujo="parte-{{ p.clave }}">
+  <div class="pagina-cuerpo">
+    <h1 class="oculto" id="p-{{ p.clave }}">Parte {{ p.numero }}. {{ p.titulo }}</h1>
+    <p class="kicker">Parte {{ p.numero }}</p>
+    <p class="portadilla-titulo">{{ p.titulo }}</p>
+    {% if resumen %}<p class="portadilla-resumen">{{ resumen }}</p>{% endif %}
+    <div class="portadilla-lista">
+      <ol>
+        {% for f in filas %}
+        <li><span class="n">{{ f.numero }}</span><div><a class="cap-titulo" href="#{{ f.destino }}">{{ f.titulo }}</a>
+          {%- if f.resumen %}<p class="cap-resumen">{{ f.resumen }}</p>{% endif %}</div>{{ f.solo }}</li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  <footer class="pie"><span class="pie-izq">Manual de uso <span aria-hidden="true">·</span> Parte {{ p.numero }} <span aria-hidden="true">·</span> {{ p.titulo }}</span><span class="pie-der"></span></footer>
+</section>

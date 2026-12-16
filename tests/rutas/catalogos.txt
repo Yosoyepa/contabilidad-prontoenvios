@@ -1,0 +1,4 @@
+# Rutas de app/web/catalogos.py (listas que usan varias pantallas). Formato: METODO RUTA funcion.
+GET     /api/catalogos                      catalogos
+GET     /api/categorizar                    categorizar
+GET     /api/terceros/buscar                buscar_terceros

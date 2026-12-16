@@ -1,0 +1,377 @@
+{
+ "id": "03-gasto",
+ "pantalla": "/caja",
+ "url_final": "/caja",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:41:53",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 359,
+  "y": 64,
+  "w": 626,
+  "h": 575
+ },
+ "png": "03-gasto.png",
+ "png_px": [
+  1252,
+  1150
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#g-concepto",
+   "en_plantilla": "#g-concepto",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 64,
+    "y": 113.5,
+    "w": 520,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    215.17,
+    131.5
+   ]
+  },
+  {
+   "en": "#g-valor",
+   "en_plantilla": "#g-valor",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 64,
+    "y": 185.5,
+    "w": 252,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    308,
+    203.5
+   ]
+  },
+  {
+   "en": "#g-categoria",
+   "en_plantilla": "#g-categoria",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 64,
+    "y": 277.5,
+    "w": 252,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 13,
+   "verificado": null
+  },
+  {
+   "en": "#g-comprobante",
+   "en_plantilla": "#g-comprobante",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 332,
+    "y": 277.5,
+    "w": 252,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 12,
+   "verificado": null
+  },
+  {
+   "en": ".dialogo-caja-gasto [data-principal]",
+   "en_plantilla": ".dialogo-caja-gasto [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 7,
+   "lado": null,
+   "caja": {
+    "x": 452.22,
+    "y": 506.5,
+    "w": 131.78,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    533.92,
+    532.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   64,
+   26.5,
+   136.5,
+   20,
+   16
+  ],
+  [
+   64,
+   49.5,
+   279.2,
+   16,
+   13
+  ],
+  [
+   64,
+   93.5,
+   59.4,
+   16,
+   13
+  ],
+  [
+   64,
+   165.5,
+   31.0,
+   16,
+   13
+  ],
+  [
+   332,
+   165.5,
+   70.3,
+   16,
+   13
+  ],
+  [
+   332,
+   225.5,
+   175.9,
+   15,
+   12
+  ],
+  [
+   64,
+   257.5,
+   58.5,
+   16,
+   13
+  ],
+  [
+   64,
+   317.5,
+   242.5,
+   15,
+   12
+  ],
+  [
+   332,
+   257.5,
+   84.0,
+   16,
+   13
+  ],
+  [
+   537.1,
+   258.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   332,
+   317.5,
+   125.8,
+   15,
+   12
+  ],
+  [
+   64,
+   349.5,
+   54.9,
+   16,
+   13
+  ],
+  [
+   269.1,
+   350.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   332,
+   349.5,
+   99.2,
+   16,
+   13
+  ],
+  [
+   537.1,
+   350.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   64,
+   421.5,
+   100.3,
+   16,
+   13
+  ],
+  [
+   537.1,
+   422.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   95,
+   449.5,
+   92.1,
+   16,
+   13
+  ],
+  [
+   210.1,
+   449.5,
+   238.5,
+   15,
+   12
+  ],
+  [
+   88,
+   515.5,
+   159.4,
+   18,
+   14
+  ],
+  [
+   371.8,
+   515.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   467.2,
+   515.5,
+   101.8,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   558,
+   27.5,
+   36,
+   36
+  ],
+  [
+   566,
+   35.5,
+   20,
+   20
+  ],
+  [
+   64,
+   113.5,
+   520,
+   36
+  ],
+  [
+   64,
+   185.5,
+   252,
+   36
+  ],
+  [
+   332,
+   185.5,
+   252,
+   36
+  ],
+  [
+   64,
+   277.5,
+   252,
+   36
+  ],
+  [
+   332,
+   277.5,
+   252,
+   36
+  ],
+  [
+   64,
+   369.5,
+   252,
+   36
+  ],
+  [
+   332,
+   369.5,
+   252,
+   36
+  ],
+  [
+   64,
+   441.5,
+   134.1,
+   32
+  ],
+  [
+   73,
+   449.5,
+   16,
+   16
+  ],
+  [
+   64,
+   516.5,
+   16,
+   16
+  ],
+  [
+   356.8,
+   506.5,
+   87.4,
+   36
+  ],
+  [
+   452.2,
+   506.5,
+   131.8,
+   36
+  ]
+ ]
+}

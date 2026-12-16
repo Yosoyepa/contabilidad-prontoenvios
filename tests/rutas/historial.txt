@@ -1,0 +1,5 @@
+# Rutas de app/web/historial.py (historial de cambios). Formato: METODO RUTA funcion. Si agrega una ruta al modulo,
+# agreguela aqui.
+GET     /api/historial                      ver_historial
+GET     /api/historial/excel                excel_historial
+GET     /api/movimientos/{movimiento_id}/historia  historia_de_movimiento

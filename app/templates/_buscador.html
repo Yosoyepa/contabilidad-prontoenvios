@@ -1,0 +1,69 @@
+{#- ======================================================================================================
+    Buscador global de la barra superior (F08). Lo incluye base.html; el comportamiento es el componente `buscador`
+    de app.js. Ctrl+B lo enfoca desde cualquier pantalla y, fuera de la caja, una lectura de la pistola con el
+    cursor fuera de un campo lo abre con esa guía (Buscador.enfocar(codigo)).
+    Pide GET /api/buscar?q=&limite=8 doscientos milisegundos después de la última tecla y descarta respuestas
+    viejas. Flechas para moverse, Enter abre el marcado, Escape cierra (otra vez: borra; otra vez: sale).
+    «Ver todos» lleva a Movimientos con el texto y todas las fechas (ver_todos de la respuesta).
+    Si el panel no cabe en la ventana se muestran menos movimientos (al menos 3, «5 de 8») y el pie lleva a todos;
+    .buscador-resultados es la parte que se desplaza si aun así no cabe.
+    ====================================================================================================== -#}
+{%- from "_iconos.html" import icono -%}
+<div class="buscador" role="search" x-data="buscador" @keydown="tecla($event)" @focusout="alSalirFoco($event)">
+  <span class="entrada-grupo">
+    {{- icono('buscar') }}
+    <input class="entrada" type="text" x-ref="entrada" x-model="q" @input="escribir()" @focus="alEnfocar()"
+           placeholder="Buscar guía, cliente o movimiento" aria-label="Buscar en todo el programa"
+           role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="buscador-lista"
+           aria-expanded="false" :aria-expanded="abierto ? 'true' : 'false'"
+           :aria-activedescendant="abierto && activo ? activo : null" aria-keyshortcuts="Control+B"
+           autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100">
+    <span class="sufijo" aria-hidden="true"><span class="tecla">Ctrl+B</span></span>
+  </span>
+
+  <div class="buscador-lista" id="buscador-lista" role="listbox" aria-label="Resultados de la búsqueda"
+       x-ref="lista" x-show="abierto" x-cloak @mousedown.prevent>
+    <p class="cargando" role="status" x-show="estado === 'buscando' && !hayResultados"><span class="giro" aria-hidden="true"></span>Buscando…</p>
+
+    <div class="vacio" role="status" x-show="estado === 'vacio'">
+      {{- icono('buscar') }}
+      <h3>Sin resultados para «<span x-text="buscado"></span>»</h3>
+      <p>Pruebe con el número de guía completo, una parte del nombre del cliente o un valor, como 15.000.</p>
+    </div>
+
+    <div class="fallo" role="alert" x-show="estado === 'error'">
+      {{- icono('error') }}
+      <div>
+        <h3>No se pudo buscar</h3>
+        <p x-text="error"></p>
+        <div class="vacio-acciones"><button class="btn btn-secundario btn-s" type="button" @click="buscarAhora()">{{ icono('refrescar') }}Reintentar</button></div>
+      </div>
+    </div>
+
+    {#- Los grupos con resultados, siempre en este orden: Movimientos, Clientes, Guías del reporte, Días (gruposVisibles
+        de app.js). Solo los que tienen algo quedan en la página: el filete entre grupos nunca sale encima del primero. #}
+    <div class="buscador-resultados" x-ref="resultados">
+      <template x-for="g in gruposVisibles" :key="g.clave">
+        <div class="buscador-grupo" role="group" :aria-labelledby="'buscador-g-' + g.clave">
+          <div class="buscador-grupo-cabeza"><h3 :id="'buscador-g-' + g.clave" x-text="g.titulo"></h3><span class="fin" x-show="g.cuenta" x-text="g.cuenta"></span></div>
+          <template x-for="r in g.filas" :key="r.id">
+            <a class="resultado" role="option" :id="r.id" :href="r.url" tabindex="-1" :aria-selected="activo === r.id ? 'true' : 'false'"
+               @mousemove="marcar(r.id)" @click.prevent="ir(r)">
+              <svg class="ico" viewBox="0 0 20 20" focusable="false" aria-hidden="true" x-icono="g.icono"></svg>
+              <span><span class="resultado-titulo" x-resaltado="[r.titulo, g.resaltar ? buscado : '']"></span>
+                <span class="resultado-nota" x-show="r.nota" x-resaltado="[r.nota, g.resaltarNota ? buscado : '']"></span></span>
+              <span class="resultado-fin"><span x-show="r.valor !== null" x-pesos="r.valor"></span><small x-show="r.pie" x-text="r.pie"></small></span>
+            </a>
+          </template>
+        </div>
+      </template>
+    </div>
+
+    <div class="buscador-pie" x-show="hayResultados">
+      <span><span class="tecla">↑</span><span class="tecla">↓</span>para moverse</span>
+      <span><span class="tecla">Enter</span>para abrir</span>
+      <span><span class="tecla">Esc</span>para cerrar</span>
+      <a class="fin" :href="urlTodos" href="/movimientos" @click.prevent="verTodos()" x-show="hayTodos" x-text="textoTodos"></a>
+    </div>
+  </div>
+</div>

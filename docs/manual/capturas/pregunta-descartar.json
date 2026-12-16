@@ -1,0 +1,137 @@
+{
+ "id": "pregunta-descartar",
+ "pantalla": "/ayuda",
+ "url_final": "/ayuda",
+ "titulo_pagina": "Ayuda · Prontoenvíos",
+ "fecha": "2026-12-09T20:41:00",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 441,
+  "y": 252,
+  "w": 484,
+  "h": 193
+ },
+ "png": "pregunta-descartar.png",
+ "png_px": [
+  968,
+  386
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 14,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".dialogo.confirmacion .confirmacion-icono",
+   "en_plantilla": ".dialogo.confirmacion .confirmacion-icono",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 42,
+    "y": 42.5,
+    "w": 400,
+    "h": 52
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".dialogo.confirmacion [data-principal]",
+   "en_plantilla": ".dialogo.confirmacion [data-principal]",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 345.23,
+    "y": 114.5,
+    "w": 96.77,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": ".dialogo.confirmacion button >> Seguir escribiendo",
+   "en_plantilla": ".dialogo.confirmacion button >> Seguir escribiendo",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": null,
+   "lado": null,
+   "caja": {
+    "x": 187.3,
+    "y": 114.5,
+    "w": 149.94,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   74,
+   44.5,
+   206.9,
+   20,
+   16
+  ],
+  [
+   74,
+   75.5,
+   315.1,
+   18,
+   14
+  ],
+  [
+   202.3,
+   123.5,
+   119.9,
+   18,
+   14
+  ],
+  [
+   360.2,
+   123.5,
+   66.8,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   42,
+   44.5,
+   20,
+   20
+  ],
+  [
+   187.3,
+   114.5,
+   149.9,
+   36
+  ],
+  [
+   345.2,
+   114.5,
+   96.8,
+   36
+  ]
+ ]
+}

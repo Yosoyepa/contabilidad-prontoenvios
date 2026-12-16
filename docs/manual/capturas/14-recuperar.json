@@ -1,0 +1,247 @@
+{
+ "id": "14-recuperar",
+ "pantalla": "/configuracion/copias",
+ "url_final": "/configuracion/copias",
+ "titulo_pagina": "Copias de seguridad · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:31",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 403,
+  "y": 96,
+  "w": 560,
+  "h": 523
+ },
+ "png": "14-recuperar.png",
+ "png_px": [
+  1120,
+  1046
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 13,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".velo:not([hidden]) .dialogo .formulario > p.fuerte",
+   "en_plantilla": ".velo:not([hidden]) .dialogo .formulario > p.fuerte",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 16,
+    "y": 79.5,
+    "w": 524,
+    "h": 40
+   },
+   "radio": 0,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "#dlg-recuperar-clave",
+   "en_plantilla": "#dlg-recuperar-clave",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 20,
+    "y": 387.5,
+    "w": 520,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    33,
+    405.5
+   ]
+  },
+  {
+   "en": ".velo:not([hidden]) .dialogo .dialogo-pie .btn-peligro-lleno",
+   "en_plantilla": ".velo:not([hidden]) .dialogo .dialogo-pie .btn-peligro-lleno",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 4,
+   "lado": "arriba",
+   "caja": {
+    "x": 370,
+    "y": 456.5,
+    "w": 170,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    475.4,
+    482.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   20,
+   12.5,
+   329.2,
+   20,
+   16
+  ],
+  [
+   20,
+   35.5,
+   84.9,
+   16,
+   13
+  ],
+  [
+   20,
+   80.5,
+   493.3,
+   18,
+   14
+  ],
+  [
+   20,
+   100.5,
+   155.8,
+   18,
+   14
+  ],
+  [
+   63,
+   146.5,
+   443.2,
+   18,
+   14
+  ],
+  [
+   63,
+   166.5,
+   30.1,
+   18,
+   14
+  ],
+  [
+   20,
+   219.5,
+   80.1,
+   18,
+   14
+  ],
+  [
+   406.3,
+   219.5,
+   133.7,
+   18,
+   14
+  ],
+  [
+   20,
+   254.5,
+   153.9,
+   18,
+   14
+  ],
+  [
+   502.8,
+   254.5,
+   37.2,
+   18,
+   14
+  ],
+  [
+   20,
+   298.5,
+   507.7,
+   16,
+   13
+  ],
+  [
+   20,
+   316.5,
+   474.1,
+   16,
+   13
+  ],
+  [
+   20,
+   334.5,
+   161.8,
+   16,
+   13
+  ],
+  [
+   20,
+   367.5,
+   178.0,
+   16,
+   13
+  ],
+  [
+   289.6,
+   465.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   385,
+   465.5,
+   140,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   514,
+   13.5,
+   36,
+   36
+  ],
+  [
+   522,
+   21.5,
+   20,
+   20
+  ],
+  [
+   33,
+   145.5,
+   20,
+   20
+  ],
+  [
+   20,
+   387.5,
+   520,
+   36
+  ],
+  [
+   274.6,
+   456.5,
+   87.4,
+   36
+  ],
+  [
+   370,
+   456.5,
+   170,
+   36
+  ]
+ ]
+}

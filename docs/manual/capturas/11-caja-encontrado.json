@@ -1,0 +1,203 @@
+{
+ "id": "11-caja-encontrado",
+ "pantalla": "/",
+ "url_final": "/",
+ "titulo_pagina": "Instalar Contabilidad",
+ "fecha": "2026-12-09T20:46:57",
+ "huella": "iee66e39dc7e5d70",
+ "ventana": {
+  "ancho": 760,
+  "alto": 560,
+  "escala": 2
+ },
+ "programa": "instalador",
+ "recorte": {
+  "x": 214,
+  "y": 18,
+  "w": 546,
+  "h": 410
+ },
+ "png": "11-caja-encontrado.png",
+ "png_px": [
+  1092,
+  820
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "section[data-pantalla=caja] fieldset.opciones label.opcion",
+   "en_plantilla": "section[data-pantalla=caja] fieldset.opciones label.opcion",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 46,
+    "y": 148,
+    "w": 468,
+    "h": 67
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "section[data-pantalla=caja] .btn-primario",
+   "en_plantilla": "section[data-pantalla=caja] .btn-primario",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 418,
+    "y": 346,
+    "w": 96,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    504.4,
+    358.6
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   46,
+   14,
+   206.3,
+   24,
+   20
+  ],
+  [
+   46,
+   45,
+   465.5,
+   18,
+   14
+  ],
+  [
+   46,
+   65,
+   90.0,
+   18,
+   14
+  ],
+  [
+   46,
+   111,
+   138.5,
+   18,
+   14
+  ],
+  [
+   412.7,
+   112,
+   90.3,
+   16,
+   13
+  ],
+  [
+   91,
+   162,
+   115.3,
+   18,
+   14
+  ],
+  [
+   91,
+   184,
+   175.0,
+   16,
+   13
+  ],
+  [
+   46,
+   235,
+   268.8,
+   16,
+   13
+  ],
+  [
+   455.2,
+   264,
+   43.8,
+   18,
+   14
+  ],
+  [
+   46,
+   295,
+   275.0,
+   15,
+   12
+  ],
+  [
+   77.0,
+   355,
+   33.9,
+   18,
+   14
+  ],
+  [
+   434.2,
+   355,
+   63.6,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   381.7,
+   104,
+   132.3,
+   32
+  ],
+  [
+   390.7,
+   112,
+   16,
+   16
+  ],
+  [
+   63,
+   163,
+   16,
+   16
+  ],
+  [
+   46,
+   255,
+   386.2,
+   36
+  ],
+  [
+   440.2,
+   255,
+   73.8,
+   36
+  ],
+  [
+   46,
+   346,
+   96,
+   36
+  ],
+  [
+   418,
+   346,
+   96,
+   36
+  ]
+ ]
+}

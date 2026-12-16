@@ -1,0 +1,62 @@
+{#- Ayuda · Teclas rápidas. Texto del tema (bloque «tema»). La tabla «En todo el programa» (registro='programa') la
+    completa js/ayuda.js con el registro de atajos de app.js (Atajos.lista()); las descripciones de aquí son las
+    mismas del registro. Las de cada pantalla son las que esa pantalla registra o lleva escritas en sus botones. -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+<p>Las teclas hacen lo mismo que los botones, sin soltar el teclado. Cuando un botón tiene tecla, la lleva escrita al
+  lado, como {{ tecla('Ctrl+P') }} en «Imprimir».</p>
+{{ teclas([
+  ('Ctrl+B', 'Buscar una guía, un cliente o un movimiento'),
+  ('Ctrl+P', 'Imprimir el documento de esta pantalla'),
+  ('Esc', 'Cerrar el cuadro, el buscador o la ayuda'),
+  ('F1', 'Ayuda de esta pantalla (en la caja, el botón «?»)'),
+], titulo='En todo el programa', registro='programa') }}
+{{ teclas([
+  ('F1 a F9', 'Forma de pago de la venta (F4 es crédito)', 'F1 F2 F3 F4 F5 F6 F7 F8 F9'),
+  ('Enter', 'Registrar la venta'),
+  ('Ctrl+Z', 'Deshacer la venta recién registrada'),
+  ('Ctrl+G', 'Agregar un gasto del negocio'),
+  ('Ctrl+E', 'Agregar una entrega a la propietaria o un traslado'),
+  ('Ctrl+F', 'Buscar en la caja del día'),
+  ('Alt+← / Alt+→', 'Día anterior o siguiente', 'Alt+ArrowLeft Alt+ArrowRight'),
+], titulo='En la Caja del día') }}
+{{ teclas([
+  ('F2', 'Escribir otra guía'),
+], titulo='En Buscar guía') }}
+{#- Cartera y Clientes: las que registran cartera.js y clientes.js, y las de su lista y su panel (teclaTabla, escDetalle) #}
+{{ teclas([
+  ('F3', 'Buscar un cliente'),
+  ('↑ / ↓', 'Moverse por la lista; Enter abre el cliente', 'ArrowUp ArrowDown'),
+  ('Ctrl+Enter', 'Registrar el pago de las guías marcadas'),
+  ('Esc', 'Cerrar el cliente'),
+], titulo='En Cartera') }}
+{%- if permisos and permisos.movimientos %}
+{{ teclas([
+  ('F3', 'Buscar en la lista'),
+  ('Ctrl+G', 'Nuevo movimiento'),
+  ('Ctrl+P', 'Imprimir el listado'),
+], titulo='En Movimientos') }}
+{%- endif %}
+{%- if permisos and permisos.bancos %}
+{{ teclas([
+  ('Ctrl+G', 'Registrar movimiento'),
+], titulo='En Bancos y Nequi') }}
+{%- endif %}
+{{ teclas([
+  ('F3', 'Buscar un cliente'),
+  ('↑ / ↓', 'Moverse por la lista; Enter abre el cliente', 'ArrowUp ArrowDown'),
+  ('Esc', 'Cerrar el cliente'),
+], titulo='En Clientes') }}
+{%- if es_admin %}
+{{ teclas([
+  ('Ctrl+S', 'Guardar los cambios, en las secciones que tienen «Guardar»'),
+], titulo='En Configuración') }}
+{%- endif %}
+{{ teclas([
+  ('Enter', 'El botón principal del cuadro'),
+  ('Esc', 'Cerrar el cuadro; si tiene datos escritos, pregunta antes de descartarlos'),
+], titulo='En los cuadros') }}
+<p class="nota">{{ tecla('Ctrl+S') }} no hace falta en las demás pantallas: cada registro queda guardado al momento. La
+  pistola, en la caja, registra la guía; en las demás pantallas, la busca.</p>
+{%- endblock -%}

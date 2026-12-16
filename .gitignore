@@ -1,0 +1,27 @@
+# Python portátil y librerías: se rehace con instalar.ps1 (ver README.md)
+runtime/
+
+# Datos del negocio: nunca van al repositorio
+datos/
+datos anteriores*/
+# Con «/» al principio: solo en la raíz, para no dejar fuera app/migraciones/
+/migración*/
+/migracion*/
+*.db
+*.db-wal
+*.db-shm
+*.db.tmp
+.clave_sesion
+tests/muestras_reales/
+
+# Python y pruebas
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Salidas que se generan
+docs/manual/salida/
+*.log
+
+# Lanzador compilado (no se usa: lo bloquea el Control inteligente de aplicaciones)
+Contabilidad.exe

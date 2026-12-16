@@ -1,0 +1,157 @@
+{#- Configuración · Historial de cambios (F13, CF8): quién hizo qué y cuándo, en frases («Mariela cambió el valor de la
+    guía 700012345678 de $ 12.000 a $ 21.000»), lo más reciente primero, con el día una sola vez como en un libro.
+    Filtros por persona, fechas, tema y «Solo cambios delicados»; «Ver más»; «Exportar a Excel». Cada renglón lleva al
+    movimiento, al día o a la parte de la configuración. Componente historialConfig (js/config_historial.js); los
+    datos, de GET /api/historial. -#}
+{%- from "_iconos.html" import icono -%}
+
+<div class="config-pila" x-data="historialConfig">
+  <section class="hoja" aria-labelledby="t-historial">
+    <div class="seccion seccion-plana">
+      <div class="seccion-cabeza">
+        <h2 id="t-historial">Historial de cambios</h2>
+        <div class="fin">
+          <button class="btn btn-texto btn-s" type="button" @click="exportar()" :disabled="!carga.listo || !!errorFechas()">{{ icono('descargar') }}Exportar a Excel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filtros" role="group" aria-label="Filtros del historial">
+      <div class="campo">
+        <label for="h-persona">Persona</label>
+        <select class="entrada" id="h-persona" x-model="persona">
+          <option value="">Todas las personas</option>
+          <template x-for="p in personas" :key="p.id">
+            <option :value="String(p.id)" :selected="String(p.id) === persona" x-text="nombrePersona(p)"></option>
+          </template>
+          <option value="0" :selected="persona === '0'">El programa o alguien sin entrar</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="h-desde">Desde</label>
+        <input class="entrada num" id="h-desde" type="date" x-fecha.vacia="desde"
+               :aria-invalid="errorFechas() ? 'true' : null" aria-describedby="h-fechas-error">
+      </div>
+      <div class="campo">
+        <label for="h-hasta">Hasta</label>
+        <input class="entrada num" id="h-hasta" type="date" x-fecha.vacia="hasta"
+               :aria-invalid="errorFechas() ? 'true' : null" aria-describedby="h-fechas-error">
+      </div>
+      <div class="campo">
+        <label for="h-tema">Tema</label>
+        <select class="entrada" id="h-tema" x-model="tema">
+          <option value="">Todos los temas</option>
+          <template x-for="t in temas" :key="t.clave">
+            <option :value="t.clave" :selected="t.clave === tema" x-text="t.nombre"></option>
+          </template>
+        </select>
+      </div>
+      <div class="campo">
+        <span class="campo-rotulo" id="h-mostrar">Mostrar</span>
+        <div class="segmentado" role="radiogroup" aria-labelledby="h-mostrar" aria-describedby="h-delicados-nota">
+          <label class="segmento"><input type="radio" name="h-delicados" value="todos" :checked="!delicados" @change="delicados = false"><span data-t="Todos los cambios"><span>Todos los cambios</span></span></label>
+          <label class="segmento"><input type="radio" name="h-delicados" value="delicados" :checked="delicados" @change="delicados = true"><span data-t="Solo cambios delicados"><span>Solo cambios delicados</span></span></label>
+        </div>
+      </div>
+      <div class="fin" aria-live="polite">
+        <span class="nota" x-show="carga.lento && carga.listo" x-cloak><span class="giro" aria-hidden="true"></span> Actualizando…</span>
+        <button class="btn btn-texto btn-s" type="button" x-show="hayFiltros()" x-cloak @click="quitarFiltros()">{{ icono('cerrar') }}Quitar filtros</button>
+      </div>
+      <p class="nota" id="h-delicados-nota" x-show="delicados" x-cloak>Cambios delicados: anulaciones; cambios de valor, fecha o
+        cuenta de un movimiento; reaperturas de caja o de mes; saldos iniciales; cartera depurada; personas, permisos y
+        contraseñas; copias recuperadas; importaciones deshechas y soportes borrados.</p>
+    </div>
+
+    {#- fechas al revés: no se pide nada hasta que se corrijan #}
+    <template x-if="errorFechas()">
+      <div class="vacio" role="alert">
+        {{ icono('calendario') }}
+        <h3>Revise las fechas</h3>
+        <p id="h-fechas-error" x-text="textoErrorFechas()"></p>
+        <div class="vacio-acciones">
+          <button class="btn btn-secundario" type="button" @click="desde = ''; hasta = ''">{{ icono('cerrar') }}Quitar las fechas</button>
+        </div>
+      </div>
+    </template>
+
+    {#- primera carga: huesos con la forma de la lista #}
+    <template x-if="!errorFechas() && !carga.listo && !carga.error">
+      <table class="tabla tabla-cargando" aria-hidden="true">
+        <thead>
+          <tr><th class="angosta">Día</th><th class="angosta">Hora</th><th class="angosta">Persona</th><th>Qué pasó</th><th class="angosta"></th></tr>
+        </thead>
+        <tbody>
+          {%- for i in range(6) %}
+          <tr><td class="angosta"><span class="hueso"></span></td><td class="angosta"><span class="hueso"></span></td><td class="angosta"><span class="hueso"></span></td><td><span class="hueso"></span></td><td class="angosta"></td></tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </template>
+
+    <template x-if="!errorFechas() && carga.error">
+      <div class="fallo" role="alert">
+        {{ icono('error') }}
+        <div>
+          <h3>No se pudo traer el historial</h3>
+          <p x-text="carga.error"></p>
+          <div class="vacio-acciones">
+            <button class="btn btn-secundario" type="button" @click="cargar()">{{ icono('refrescar') }}Reintentar</button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template x-if="!errorFechas() && carga.listo && !carga.error && !items.length">
+      <div class="vacio">
+        {{ icono('reloj') }}
+        <h3 x-text="vacioTitulo()"></h3>
+        <p x-text="vacioTexto()"></p>
+        <div class="vacio-acciones" x-show="hayFiltros()">
+          <button class="btn btn-secundario" type="button" @click="quitarFiltros()">{{ icono('cerrar') }}Quitar filtros</button>
+        </div>
+      </div>
+    </template>
+
+    <template x-if="!errorFechas() && carga.listo && !carga.error && items.length">
+      <div>
+        <table class="tabla">
+          <caption class="oculto-visual">Cambios, del más reciente al más antiguo</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="angosta">Día</th>
+              <th scope="col" class="angosta">Hora</th>
+              <th scope="col" class="angosta">Persona</th>
+              <th scope="col">Qué pasó</th>
+              <th scope="col" class="angosta"><span class="oculto-visual">Ir a</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="(it, n) in items" :key="it.id">
+              <tr :class="n > 0 && nuevoDia(n) && 'aparte'">
+                <td class="angosta" :title="nuevoDia(n) ? fechaTitulo(it.fecha) : null"><strong x-show="nuevoDia(n)" x-text="textoDia(it.fecha)"></strong></td>
+                <td class="angosta num gris" x-text="it.hora"></td>
+                <td class="angosta" :class="!it.usuario_id && 'gris'" x-text="it.usuario"></td>
+                <td class="celda-2">
+                  <span class="ruta" x-text="it.frase"></span>
+                  <small><template x-if="it.delicado"><span><span class="punto punto-alerta"></span>Cambio delicado · </span></template><span x-text="it.tema_texto"></span></small>
+                </td>
+                <td class="angosta der">
+                  <template x-if="it.enlace"><a :href="it.enlace.url" x-text="it.enlace.texto"></a></template>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+        <div class="paginacion">
+          <span x-text="textoCuantos()"></span>
+          <div class="paginas">
+            <p class="campo-error" role="alert" x-show="errorMas" x-cloak>{{ icono('error') }}<span x-text="errorMas"></span></p>
+            <button class="btn btn-secundario btn-s" type="button" x-show="hayMas" @click="verMas()" :disabled="masCargando"
+                    :aria-busy="masCargando ? 'true' : 'false'">
+              <span class="giro" aria-hidden="true" x-show="masCargando" x-cloak></span>Ver más</button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </section>
+</div>

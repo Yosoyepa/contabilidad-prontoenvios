@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+{#- Documento del manual. #galera trae todas las piezas en orden (páginas ya hechas y flujos); estilo/paginar.js
+    las reparte en páginas dentro de #libro antes de imprimir. -#}
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>{{ titulo }}</title>
+<meta name="author" content="EU Logística del Sur">
+<style>
+{{ css }}
+</style>
+</head>
+<body>
+<main id="libro"></main>
+<div id="galera">
+{{ galera }}
+</div>
+<script>
+{{ js }}
+</script>
+</body>
+</html>

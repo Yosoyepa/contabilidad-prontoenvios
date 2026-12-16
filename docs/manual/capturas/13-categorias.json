@@ -1,0 +1,317 @@
+{
+ "id": "13-categorias",
+ "pantalla": "/configuracion/categorias",
+ "url_final": "/configuracion/categorias",
+ "titulo_pagina": "Categorías · Configuración · Prontoenvíos",
+ "fecha": "2026-12-09T20:48:07",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 477,
+  "y": 201,
+  "w": 889,
+  "h": 282
+ },
+ "png": "13-categorias.png",
+ "png_px": [
+  1778,
+  564
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 13,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": ".cfg-cat.es-abierta .cfg-cat-fila",
+   "en_plantilla": ".cfg-cat.es-abierta .cfg-cat-fila",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 1,
+   "lado": null,
+   "caja": {
+    "x": 0,
+    "y": 0,
+    "w": 868,
+    "h": 44
+   },
+   "radio": 0,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    538.16,
+    30
+   ]
+  },
+  {
+   "en": ".cfg-cat.es-abierta .cfg-agregar-palabra input",
+   "en_plantilla": ".cfg-cat.es-abierta .cfg-agregar-palabra input",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 380,
+    "y": 193,
+    "w": 341.2,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    427.89,
+    209
+   ]
+  },
+  {
+   "en": ".cfg-cat.es-abierta .cfg-agregar-palabra button",
+   "en_plantilla": ".cfg-cat.es-abierta .cfg-agregar-palabra button",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 729.2,
+    "y": 193,
+    "w": 90.8,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 13,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    785.5,
+    216
+   ]
+  },
+  {
+   "en": ".cfg-cat.es-abierta .cfg-palabras-lista li:nth-of-type(1) a",
+   "en_plantilla": ".cfg-cat.es-abierta .cfg-palabras-lista li:nth-of-type(1) a",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 580.03,
+    "y": 74.5,
+    "w": 233.97,
+    "h": 32
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  }
+ ],
+ "renglones": [
+  [
+   48,
+   13,
+   59.0,
+   18,
+   14
+  ],
+  [
+   275.7,
+   14,
+   153.9,
+   16,
+   13
+  ],
+  [
+   643.9,
+   14,
+   88.1,
+   16,
+   13
+  ],
+  [
+   48,
+   48,
+   49,
+   16,
+   13
+  ],
+  [
+   84,
+   117,
+   40.4,
+   18,
+   14
+  ],
+  [
+   48,
+   140,
+   147.6,
+   15,
+   12
+  ],
+  [
+   380,
+   48,
+   114.6,
+   15,
+   12
+  ],
+  [
+   380,
+   81.5,
+   53.0,
+   18,
+   14
+  ],
+  [
+   591.0,
+   82.5,
+   212.0,
+   16,
+   13
+  ],
+  [
+   380,
+   117.5,
+   58.9,
+   18,
+   14
+  ],
+  [
+   591.0,
+   118.5,
+   212.0,
+   16,
+   13
+  ],
+  [
+   380,
+   153.5,
+   44.7,
+   18,
+   14
+  ],
+  [
+   591.0,
+   154.5,
+   212.0,
+   16,
+   13
+  ],
+  [
+   760.2,
+   201,
+   48.8,
+   16,
+   13
+  ],
+  [
+   380,
+   229,
+   385.6,
+   15,
+   12
+  ],
+  [
+   380,
+   245,
+   66.6,
+   15,
+   12
+  ]
+ ],
+ "controles": [
+  [
+   20,
+   14,
+   16,
+   16
+  ],
+  [
+   48,
+   68,
+   300,
+   32
+  ],
+  [
+   580.0,
+   74.5,
+   234.0,
+   32
+  ],
+  [
+   816,
+   74.5,
+   32,
+   32
+  ],
+  [
+   824,
+   82.5,
+   16,
+   16
+  ],
+  [
+   580.0,
+   110.5,
+   234.0,
+   32
+  ],
+  [
+   816,
+   110.5,
+   32,
+   32
+  ],
+  [
+   824,
+   118.5,
+   16,
+   16
+  ],
+  [
+   580.0,
+   146.5,
+   234.0,
+   32
+  ],
+  [
+   816,
+   146.5,
+   32,
+   32
+  ],
+  [
+   824,
+   154.5,
+   16,
+   16
+  ],
+  [
+   380,
+   193,
+   341.2,
+   32
+  ],
+  [
+   729.2,
+   193,
+   90.8,
+   32
+  ],
+  [
+   738.2,
+   201,
+   16,
+   16
+  ]
+ ]
+}

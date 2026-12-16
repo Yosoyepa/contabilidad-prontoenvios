@@ -1,0 +1,291 @@
+/* =====================================================================================================================
+   Manual de uso · hoja de estilo de impresión (carta, vertical). Marca EU Logística del Sur.
+
+   Páginas fijas de 215,9 x 279,4 mm: el compositor (motor/componer.py) reparte el contenido en ellas, mide cada página
+   y falla si algo no cabe. Medidas en mm y pt. Solo Instrument Sans 400 y 700. Sin degradados ni sombras.
+   Las fuentes se incrustan al armar el HTML (las url() de abajo se cambian por los datos del archivo).
+
+   Tamaños de letra (no hay otros): 8 pt pie, rótulos y teclas · 9,5 pt leyendas, tablas y datos · 10,5 pt cuerpo y
+   pasos · 12,5 pt subtítulos y entradillas · 20 pt títulos · 30 y 44 pt portadillas y portada.
+   Texto corrido a 125 mm de ancho (unos 70 caracteres por renglón); figuras y tablas, a todo el ancho de la caja.
+   Colores: solo los de la marca y sus derivados de abajo (sin grises sueltos).
+   ===================================================================================================================== */
+@font-face { font-family: "Instrument Sans"; font-weight: 400; font-style: normal;
+             src: url("recursos/fuentes/InstrumentSans-400.ttf") format("truetype"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 700; font-style: normal;
+             src: url("recursos/fuentes/InstrumentSans-700.ttf") format("truetype"); }
+
+@page { size: 215.9mm 279.4mm; margin: 0; }
+
+:root {
+  --azul: #032E43;          /* azul noche: texto y títulos */
+  --turquesa: #0C7B83;      /* acentos, rótulos, recuadros (sobre blanco) */
+  --tinta-2: #4A6978;       /* texto secundario y bordes de las teclas */
+  --filete: #E4E0D8;        /* reglas */
+  --filete-ui: #C3CDD2;     /* bordes de figuras y puntos guía */
+  --papel: #F4EFE6;
+  --alerta: #8F5E00;
+  --medida: 125mm;          /* ancho del texto corrido */
+  --m-izq: 19mm; --m-der: 19mm; --m-sup: 18mm; --m-inf: 24mm;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body {
+  font-family: "Instrument Sans", sans-serif; font-size: 10.5pt; line-height: 1.45; color: var(--azul);
+  font-kerning: normal; font-variant-numeric: tabular-nums; text-rendering: geometricPrecision;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+p { margin: 0; }
+b, strong { font-weight: 700; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3 { margin: 0; font-weight: 700; font-size: inherit; }
+/* Encabezados que no se ven: solo dan los marcadores del PDF («Parte 1. El día a día», «1. Abrir el programa…»).
+   El PDF arma cada marcador con el texto que se pinta en su encabezado: un texto recortado o de 1 px no se pinta y el
+   marcador no sale. Por eso se pintan, en blanco casi transparente, donde quedarían (sin ocupar lugar). */
+.oculto { position: absolute; margin: 0; padding: 0; font-size: 8pt; line-height: 1; white-space: nowrap;
+          color: rgba(255, 255, 255, 0.01); pointer-events: none; }
+/* El número de un capítulo de un solo tema («16. »), dentro del título que se ve: sin ancho, para que no lo corra */
+.oculto-en-linea { display: inline-block; width: 0; white-space: nowrap; color: rgba(255, 255, 255, 0.01); }
+
+#galera { display: none; }
+@media screen { #libro { background: var(--tinta-2); } .pagina { margin: 0 auto 8mm; } }   /* solo al mirar el HTML */
+
+/* ------------------------------------------------------------------------------------------------ página */
+.pagina {
+  width: 215.9mm; height: 279.4mm; position: relative; overflow: hidden; background: #fff;
+  break-after: page; page-break-after: always;
+}
+.pagina:last-child { break-after: auto; page-break-after: auto; }
+.pagina-cuerpo {
+  position: absolute; left: var(--m-izq); right: var(--m-der); top: var(--m-sup);
+  height: calc(279.4mm - var(--m-sup) - var(--m-inf));
+}
+.pagina-cuerpo > .pieza:first-child, .pagina-cuerpo > .continua + .pieza { margin-top: 0; }
+.pie {
+  position: absolute; left: var(--m-izq); right: var(--m-der); bottom: 11mm;
+  display: flex; justify-content: space-between; align-items: baseline;
+  border-top: 0.25mm solid var(--filete); padding-top: 2.4mm;
+  font-size: 8pt; line-height: 1.2; color: var(--tinta-2);
+}
+.pie b { color: var(--azul); }
+.continua { font-size: 8pt; color: var(--tinta-2); margin: 0 0 5mm; padding-bottom: 1.6mm; border-bottom: 0.25mm solid var(--filete); }
+
+/* ------------------------------------------------------------------------------------------------ texto */
+.kicker {
+  font-size: 8pt; line-height: 1.2; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--turquesa);
+}
+.pieza { margin-top: 4.2mm; }
+.texto p, p.texto { max-width: var(--medida); }
+.texto p + p { margin-top: 2mm; }
+.subtitulo { font-size: 12.5pt; line-height: 1.3; margin-top: 7mm; font-weight: 700; max-width: var(--medida); }
+.subtitulo + .pieza { margin-top: 2.6mm; }
+.lista { margin-top: 3mm; padding: 0; list-style: none; max-width: var(--medida); }
+.lista li { position: relative; padding-left: 5mm; }
+.lista li + li { margin-top: 1.2mm; }
+.lista li::before { content: ""; position: absolute; left: 0.8mm; top: 2.15mm; width: 1.5mm; height: 1.5mm;
+                    border-radius: 50%; background: var(--turquesa); }
+
+b.ui { font-weight: 700; }
+.teclas, .sin-corte { white-space: nowrap; }
+.teclas .mas { margin: 0 0.8mm; font-weight: 700; color: var(--tinta-2); }
+/* La tapa no agranda el renglón (margen negativo arriba y abajo): en el texto corrido, las zonas y las leyendas el
+   interlineado queda parejo aunque un renglón lleve una tecla. */
+kbd.tecla {
+  display: inline-block; min-width: 4.4mm; padding: 0.35mm 1.3mm 0.2mm; margin: -0.5mm 0; text-align: center;
+  font: 700 8pt/1.15 "Instrument Sans", sans-serif; color: var(--azul); background: #fff;
+  border: 0.2mm solid var(--tinta-2); border-bottom-width: 0.5mm; border-radius: 0.9mm; vertical-align: 0.1mm;
+}
+/* «···» del texto: el botón de más opciones del programa, dibujado como en la pantalla (marcado.MAS_OPCIONES). Con
+   letra, los tres puntos medios de Instrument Sans se juntan y parecen una raya. */
+.mas-opciones { display: inline-block; width: 4.6mm; height: 3.4mm; vertical-align: -0.45mm; color: var(--azul); }
+.mas-opciones svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor;
+                    stroke-width: 2.6; stroke-linecap: round; }
+.ruta { white-space: nowrap; }
+.ruta b { font-weight: 700; }
+.ruta .sep { color: var(--turquesa); font-weight: 700; margin: 0 1.3mm; }
+/* Números en círculo (pasos, zonas, {n} del texto): círculo y cifra van en un SVG (marcado.circulo_html), así la cifra
+   queda en el centro exacto. En el texto, el centro del círculo cae a la altura del centro de las mayúsculas. */
+.num-paso { display: inline-block; width: 4.6mm; height: 4.6mm; font-size: 8pt; vertical-align: -1mm; }
+.num-paso svg, .paso-num svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.num-paso circle, .paso-num circle { fill: var(--azul); }
+.num-paso text, .paso-num text { fill: #fff; font-family: "Instrument Sans", sans-serif; font-weight: 700; }
+
+/* La marca «Solo la administradora»: un sello, el mismo en la cabeza del tema, el índice, la portadilla y la tabla
+   de «Cómo usar este manual». */
+.solo { display: inline-block; flex: none; font-size: 8pt; line-height: 1.2; font-weight: 700; letter-spacing: .08em;
+        text-transform: uppercase; white-space: nowrap; color: var(--azul); border: 0.3mm solid var(--azul);
+        border-radius: 1mm; padding: 0.8mm 1.6mm 0.7mm; }
+
+/* ------------------------------------------------------------------------------------------------ cabeza de tema */
+.cabeza-tema { margin-top: 0; padding-bottom: 4.6mm; border-bottom: 0.25mm solid var(--filete); }
+.titulo-fila { display: flex; align-items: flex-start; justify-content: space-between; gap: 6mm; margin-top: 2.2mm; }
+.cabeza-tema .titulo-tema { font-size: 20pt; line-height: 1.15; letter-spacing: -0.005em; margin: 0; }
+.titulo-num { color: var(--turquesa); margin-right: 1.2mm; }
+.cabeza-tema .para-que { font-size: 12.5pt; line-height: 1.4; margin-top: 2.6mm; max-width: var(--medida); }
+.donde { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1.5mm 8mm; margin: 3.4mm 0 0; font-size: 9.5pt; }
+.donde div { display: flex; align-items: baseline; gap: 2.4mm; }
+.donde dt { font-size: 8pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-2); }
+.donde dd { margin: 0; }
+.donde .solo-fila { align-self: center; }
+
+/* ------------------------------------------------------------------------------------------------ pasos */
+.paso { display: grid; grid-template-columns: 7mm 1fr; align-items: start; }
+.paso + .paso { margin-top: 2.6mm; }
+.paso-num { display: block; width: 5.2mm; height: 5.2mm; font-size: 8pt; margin-top: 0.1mm; }
+.paso-texto > p { max-width: calc(var(--medida) - 7mm); }   /* la misma medida que el texto corrido, con el número */
+.paso-texto p + p { margin-top: 1.4mm; }
+.paso-texto .fig { margin-top: 3mm; }
+.fila-figura { display: flex; gap: 6mm; align-items: flex-start; }
+.fila-figura .fila-pasos { flex: 1; min-width: 0; padding-top: 0.6mm; }
+.fila-figura .fila-pasos .paso:first-child { margin-top: 0; }
+.fila-figura .paso-texto > p { max-width: none; }
+.fila-figuras { display: flex; gap: 6mm; align-items: flex-start; }
+.fila-zonas .zonas, .fila-muestras .zonas { grid-template-columns: 1fr; gap: 2.2mm; }
+.fila-zonas .fila-pasos { padding-top: 1mm; }
+.fila-muestras .fila-pasos { padding-top: 0; }
+.fila-muestras .tabla td { padding-top: 1.5mm; padding-bottom: 1.5mm; }
+
+/* ------------------------------------------------------------------------------------------------ figuras */
+.fig { margin: 0; break-inside: avoid; }
+.fig-lienzo { position: relative; overflow: hidden; }
+.fig-lienzo.con-borde { border-radius: 1.2mm; box-shadow: 0 0 0 0.25mm var(--filete-ui); }
+.fig-img { position: absolute; left: 0; display: block; }
+.fig-capa { position: absolute; left: 0; top: 0; overflow: visible; }
+.fig figcaption { font-size: 9.5pt; line-height: 1.35; color: var(--tinta-2); margin-top: 2mm; max-width: var(--medida); }
+.fig figcaption kbd.tecla { padding: 0.1mm 1.1mm 0; vertical-align: 0; }
+.pieza.fig-sola { margin-top: 5mm; }
+.pieza.fig-sola + .pieza { margin-top: 4.6mm; }
+
+/* ------------------------------------------------------------------------------------------------ zonas */
+.zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm 8mm; font-size: 10.5pt; line-height: 1.4; }
+.zona { display: grid; grid-template-columns: 6.4mm 1fr; align-items: start; }
+.zona .num-paso { width: 4.8mm; height: 4.8mm; margin-top: 0.1mm; }
+
+/* ------------------------------------------------------------------------------------------------ notas */
+.nota { display: grid; grid-template-columns: 5.4mm 1fr; gap: 0 2.4mm; padding: 2.4mm 4mm 2.4mm 3.6mm;
+        border-left: 0.9mm solid var(--turquesa); font-size: 10.5pt; line-height: 1.42;
+        max-width: calc(var(--medida) + 15mm); }
+.nota svg { width: 4.6mm; height: 4.6mm; margin-top: 0.2mm; fill: none; stroke: currentColor; stroke-width: 1.5;
+            stroke-linecap: round; stroke-linejoin: round; }
+.nota strong.nota-rotulo { margin-right: 1.4mm; }
+.nota-consejo { border-color: var(--turquesa); }
+.nota-consejo svg, .nota-consejo .nota-rotulo { color: var(--turquesa); }
+.nota-atencion { border-color: var(--alerta); }
+.nota-atencion svg, .nota-atencion .nota-rotulo { color: var(--alerta); }
+.nota-importante { border-color: var(--azul); }
+.nota-importante svg, .nota-importante .nota-rotulo { color: var(--azul); }
+.nota p + p { margin-top: 1.2mm; }
+
+/* ------------------------------------------------------------------------------------------------ tablas */
+.tabla { width: 100%; border-collapse: collapse; font-size: 9.5pt; line-height: 1.38; }
+.tabla th { text-align: left; font-size: 8pt; line-height: 1.2; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+            color: var(--turquesa); padding: 0 3mm 2mm 0; border-bottom: 0.35mm solid var(--azul); vertical-align: bottom; }
+.tabla td { padding: 2.1mm 3mm 2.1mm 0; border-bottom: 0.25mm solid var(--filete); vertical-align: top; }
+.tabla tr:last-child td { border-bottom: 0.25mm solid var(--filete); }
+.tabla td:last-child, .tabla th:last-child { padding-right: 0; }
+.tabla td.muestra-celda { vertical-align: middle; }
+.tabla svg.muestra { display: block; }
+.tabla th.hueco, .tabla td.hueco { border: 0; padding: 0; }
+.muestras-2 .tabla td { padding-top: 1.8mm; padding-bottom: 1.8mm; }
+.muestras-2 .tabla td.muestra-celda { width: 1%; white-space: nowrap; padding-right: 5mm; }
+.nota.nota-muestra { display: inline-flex; align-items: center; gap: 1.4mm; padding: 0.8mm 2mm 0.8mm 1.6mm;
+                     border-left-width: 0.7mm; font-size: 9.5pt; max-width: none; }
+.nota.nota-muestra svg { width: 4mm; height: 4mm; margin: 0; }
+
+.problemas-cabeza { display: grid; grid-template-columns: 74mm 1fr; gap: 6mm; font-size: 8pt; font-weight: 700;
+                    letter-spacing: .12em; text-transform: uppercase; color: var(--turquesa);
+                    padding-bottom: 2mm; border-bottom: 0.35mm solid var(--azul); }
+.problema { display: grid; grid-template-columns: 74mm 1fr; gap: 6mm; margin-top: 0; padding: 2mm 0;
+            border-bottom: 0.25mm solid var(--filete); font-size: 9.5pt; line-height: 1.4; }
+.problema .problema-que { font-weight: 400; }   /* los mensajes del programa van sin negrita (guía de redacción, 5) */
+.problema p + p { margin-top: 1.2mm; }
+.problemas-cabeza + .problema { margin-top: 0; }
+.problemas-cabeza + .subtitulo { margin-top: 4mm; }
+.problema + .subtitulo { margin-top: 6mm; }
+.subtitulo + .problema { margin-top: 0.6mm; }
+.termino { display: grid; grid-template-columns: 38mm 1fr; gap: 6mm; margin-top: 0; padding: 2.2mm 0;
+           border-bottom: 0.25mm solid var(--filete); font-size: 9.5pt; line-height: 1.4; }
+.termino dt { font-weight: 700; }
+.termino dd { margin: 0; }
+/* ver = "id" en un término: dónde se explica, con su página (marcado en componer.py) */
+.termino dd .termino-ver { margin-top: 0.5mm; color: var(--tinta-2); }
+
+/* ------------------------------------------------------------------------------------------------ portada */
+.portada, .contraportada { background: #fff; }
+/* El papel lleva el logo (arriba) y el título (abajo); el negocio va fuera, en el pie, como texto aparte. */
+.portada-panel { position: absolute; left: 19mm; right: 19mm; top: 19mm; height: 208mm; background: var(--papel);
+                 border-radius: 4mm; padding: 17mm 16mm 22mm; display: flex; flex-direction: column;
+                 justify-content: space-between; }
+.portada .logo { display: block; width: 66mm; height: auto; }
+.portada-panel .portada-h1 { font-size: 44pt; line-height: 1.02; font-weight: 700; letter-spacing: -0.015em; }
+.portada-panel .portada-producto { font-size: 20pt; line-height: 1.25; margin-top: 4mm; }
+.portada-panel .filete-corto { margin-top: 9mm; }
+.portada-panel .portada-lead { font-size: 12.5pt; line-height: 1.45; margin-top: 6mm; color: var(--tinta-2); max-width: 136mm; }
+.filete-corto { width: 12mm; height: 0.8mm; background: var(--turquesa); }
+.portada-pie { position: absolute; left: 19mm; right: 19mm; bottom: 22mm; display: flex; justify-content: space-between;
+               align-items: flex-end; border-top: 0.25mm solid var(--filete); padding-top: 5mm; }
+.portada-negocio strong { display: block; font-size: 12.5pt; line-height: 1.3; }
+.portada-negocio span, .portada-version span { display: block; font-size: 9.5pt; line-height: 1.5; color: var(--tinta-2); }
+.portada-version { text-align: right; }
+
+/* ------------------------------------------------------------------------------------------------ contraportada */
+/* Solo el monograma (logo oficial, a color), el nombre del manual y un lugar para anotar a quién llamar. */
+.contraportada .monograma { position: absolute; left: 19mm; top: 19mm; width: 22mm; height: auto; display: block; }
+.contraportada-bloque { position: absolute; left: 19mm; right: 19mm; bottom: 24mm; }
+.contraportada-bloque .contraportada-producto { font-size: 12.5pt; line-height: 1.3; font-weight: 700; }
+.contraportada-bloque .contraportada-version { font-size: 9.5pt; line-height: 1.5; color: var(--tinta-2); margin-top: 1mm; }
+.soporte { margin-top: 10mm; border-top: 0.35mm solid var(--azul); padding-top: 4mm; }
+.soporte .kicker { color: var(--azul); }
+.soporte-nota { font-size: 9.5pt; line-height: 1.45; color: var(--tinta-2); margin-top: 2mm; max-width: var(--medida); }
+.soporte-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; margin-top: 4mm; }
+.soporte-campo { display: flex; align-items: flex-end; gap: 3mm; height: 11mm; border-bottom: 0.25mm solid var(--filete-ui);
+                 font-size: 9.5pt; color: var(--tinta-2); padding-bottom: 1.2mm; }
+
+/* ------------------------------------------------------------------------------------------------ portadilla */
+.portadilla .pagina-cuerpo { padding-top: 46mm; }
+.portadilla .portadilla-titulo { font-size: 30pt; line-height: 1.1; font-weight: 700; margin-top: 3mm; letter-spacing: -0.01em; }
+.portadilla-resumen { font-size: 12.5pt; line-height: 1.45; margin-top: 5mm; max-width: var(--medida); }
+.portadilla-lista { margin-top: 14mm; border-top: 0.35mm solid var(--azul); }
+.portadilla-lista ol { list-style: none; margin: 0; padding: 0; }
+.portadilla-lista li { display: grid; grid-template-columns: 12mm 1fr auto; padding: 3.4mm 0 3.6mm;
+                       border-bottom: 0.25mm solid var(--filete); }
+.portadilla-lista .n { font-size: 12.5pt; line-height: 1.3; color: var(--turquesa); font-weight: 700; }
+.portadilla-lista .cap-titulo { display: block; font-size: 12.5pt; line-height: 1.3; font-weight: 700; }
+.portadilla-lista .cap-resumen { font-size: 10.5pt; line-height: 1.42; margin-top: 1mm; color: var(--tinta-2); max-width: 135mm; }
+/* El sello, en su propia columna a la derecha y a la altura del primer renglón del título: en todos los capítulos en
+   el mismo lugar, sea el título corto o de dos renglones */
+.portadilla-lista .solo { align-self: start; margin: 0.1mm 0 0 5mm; }
+/* Una parte con muchos capítulos (en el PLAN, hasta 8): si la lista no cabe, paginar.js aprieta la portadilla por
+   pasos, y se queda en el primero con que cabe. 1: menos aire arriba y renglones más juntos; 2: el resumen de cada
+   capítulo, más chico; 3: sin ese resumen (solo número y título). */
+.portadilla.apretada-1 .pagina-cuerpo { padding-top: 12mm; }
+.portadilla.apretada-1 .portadilla-lista { margin-top: 8mm; }
+.portadilla.apretada-1 .portadilla-lista li { padding: 2.2mm 0 2.4mm; }
+.portadilla.apretada-1 .portadilla-lista .cap-resumen { max-width: none; margin-top: 0.6mm; }
+.portadilla.apretada-2 .portadilla-lista li { padding: 1.6mm 0 1.8mm; }
+.portadilla.apretada-2 .portadilla-lista .cap-resumen { font-size: 9.5pt; line-height: 1.35; }
+.portadilla.apretada-3 .portadilla-lista .cap-resumen { display: none; }
+
+/* ------------------------------------------------------------------------------------------------ índice */
+.puntos { flex: 1; border-bottom: 0.3mm dotted var(--filete-ui); transform: translateY(-1mm); min-width: 6mm; }
+.num { font-variant-numeric: tabular-nums; min-width: 6mm; text-align: right; }
+.n { display: inline-block; min-width: 8mm; color: var(--turquesa); font-weight: 700; font-variant-numeric: tabular-nums; }
+.nivel-2 .n { min-width: 9mm; font-weight: 400; }
+.indice-cabeza h1 { font-size: 20pt; line-height: 1.15; margin-top: 2.2mm; }
+.indice-cabeza { padding-bottom: 4mm; border-bottom: 0.25mm solid var(--filete); margin-bottom: 2mm; }
+/* 1,2 mm arriba y abajo (era 1,4): con las 91 secciones de la ronda 2 el contenido pasaba a una quinta página con un
+   solo renglón («18 Glosario»); así cabe en cuatro */
+.indice-entrada { display: flex; align-items: baseline; gap: 2mm; margin-top: 0; padding: 1.2mm 0; font-size: 10.5pt; }
+.indice-entrada .n { margin-right: -2mm; }
+.indice-entrada.nivel-2 { padding-left: 8mm; font-size: 9.5pt; }
+.indice-entrada .solo { align-self: center; font-size: 8pt; padding: 0.5mm 1.3mm 0.4mm; font-weight: 700; }
+.indice-parte { margin-top: 6mm; padding: 1.8mm 0 1.6mm; border-bottom: 0.25mm solid var(--filete); display: flex;
+                align-items: baseline; gap: 2mm; }
+.indice-parte .txt { font-size: 8pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--turquesa); }
+.indice-parte .num { font-size: 9.5pt; color: var(--tinta-2); }
+.indice-capitulo { font-weight: 700; margin-top: 1.6mm; }
+.indice-entrada .num { color: var(--azul); }
+a.ref { color: var(--azul); text-decoration: underline; text-decoration-thickness: 0.2mm; text-underline-offset: 0.6mm;
+        text-decoration-color: var(--turquesa); white-space: nowrap; }   /* «1.3, página 7» no se parte */

@@ -1,0 +1,243 @@
+{
+ "id": "03-entrega",
+ "pantalla": "/caja",
+ "url_final": "/caja",
+ "titulo_pagina": "Caja del día · Prontoenvíos",
+ "fecha": "2026-12-09T20:42:05",
+ "huella": "5d57142a42df55e4",
+ "ventana": {
+  "ancho": 1366,
+  "alto": 697,
+  "escala": 2
+ },
+ "programa": "contabilidad",
+ "recorte": {
+  "x": 419,
+  "y": 104,
+  "w": 508,
+  "h": 495
+ },
+ "png": "03-entrega.png",
+ "png_px": [
+  1016,
+  990
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 12,
+ "letra_min_px": 12,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "#t-valor",
+   "en_plantilla": "#t-valor",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 2,
+   "lado": null,
+   "caja": {
+    "x": 64,
+    "y": 113.5,
+    "w": 400,
+    "h": 44
+   },
+   "radio": 4,
+   "letra": 20,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    454,
+    135.5
+   ]
+  },
+  {
+   "en": "#t-de",
+   "en_plantilla": "#t-de",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 3,
+   "lado": null,
+   "caja": {
+    "x": 64,
+    "y": 193.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 13,
+   "verificado": true,
+   "punta": [
+    312,
+    214.38
+   ]
+  },
+  {
+   "en": "#t-nota",
+   "en_plantilla": "#t-nota",
+   "tipo": "escribir",
+   "tecla": null,
+   "numero": 4,
+   "lado": null,
+   "caja": {
+    "x": 64,
+    "y": 357.5,
+    "w": 400,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 12,
+   "verificado": true,
+   "punta": [
+    77,
+    375.5
+   ]
+  },
+  {
+   "en": ".dialogo[aria-labelledby=caja-entrega-titulo] [data-principal]",
+   "en_plantilla": ".dialogo[aria-labelledby=caja-entrega-titulo] [data-principal]",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 5,
+   "lado": null,
+   "caja": {
+    "x": 302.84,
+    "y": 426.5,
+    "w": 161.16,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    402.76,
+    452.5
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   64,
+   26.5,
+   177.1,
+   20,
+   16
+  ],
+  [
+   64,
+   49.5,
+   273.4,
+   16,
+   13
+  ],
+  [
+   64,
+   93.5,
+   31.0,
+   16,
+   13
+  ],
+  [
+   64,
+   173.5,
+   43.1,
+   16,
+   13
+  ],
+  [
+   64,
+   233.5,
+   175.9,
+   15,
+   12
+  ],
+  [
+   64,
+   265.5,
+   25,
+   16,
+   13
+  ],
+  [
+   64,
+   337.5,
+   28.9,
+   16,
+   13
+  ],
+  [
+   417.1,
+   338.5,
+   46.9,
+   15,
+   12
+  ],
+  [
+   222.4,
+   435.5,
+   57.4,
+   18,
+   14
+  ],
+  [
+   317.8,
+   435.5,
+   131.2,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   438,
+   27.5,
+   36,
+   36
+  ],
+  [
+   446,
+   35.5,
+   20,
+   20
+  ],
+  [
+   64,
+   113.5,
+   400,
+   44
+  ],
+  [
+   64,
+   193.5,
+   400,
+   36
+  ],
+  [
+   64,
+   285.5,
+   400,
+   36
+  ],
+  [
+   64,
+   357.5,
+   400,
+   36
+  ],
+  [
+   207.4,
+   426.5,
+   87.4,
+   36
+  ],
+  [
+   302.8,
+   426.5,
+   161.2,
+   36
+  ]
+ ]
+}

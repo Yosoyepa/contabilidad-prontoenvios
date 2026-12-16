@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clave" content="{{CLAVE}}">
+<title>Instalar Contabilidad</title>
+<script>
+  /* Si algún archivo de la página no llegó (H1: el servidor estaba ocupado), la página se vuelve a cargar sola, hasta
+     tres veces; si aun así falta, se ve el aviso «sin-cargar», que no depende de Alpine ni de instalador.css. */
+  (function () {
+    var falto = false;
+    window.addEventListener('error', function (e) {
+      var t = e.target;
+      if (t && t !== window && (t.src || t.href)) falto = true;
+    }, true);
+    window.addEventListener('load', function () {
+      var n = Number(sessionStorage.getItem('instalador-recargas') || 0);
+      if (!falto && window.Alpine) { sessionStorage.removeItem('instalador-recargas'); return; }
+      if (n < 3) {
+        sessionStorage.setItem('instalador-recargas', String(n + 1));
+        setTimeout(function () { location.reload(); }, 400 * (n + 1));
+        return;
+      }
+      sessionStorage.removeItem('instalador-recargas');
+      var aviso = document.getElementById('sin-cargar');
+      if (aviso) aviso.style.display = 'flex';
+    });
+  })();
+</script>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/css/sistema.css">
+<link rel="stylesheet" href="/interfaz/instalador.css">
+<script defer src="/interfaz/instalador.js"></script>
+<script defer src="/static/vendor/alpine.min.js"></script>
+</head>
+<body>
+<div id="sin-cargar" role="alert" style="display: none; position: fixed; inset: 0; z-index: 10; flex-direction: column; justify-content: center; gap: 8px; padding: 48px; background: #FFFFFF; color: #032E43; font: 15px/22px 'Instrument Sans', 'Segoe UI', sans-serif;">
+  <strong style="font-size: 20px; line-height: 28px;">No se pudo abrir el instalador</strong>
+  <span>Cierre esta ventana y vuelva a abrir «Instalar Contabilidad».</span>
+</div>
+<div class="instalador" x-data="instalador" x-cloak @keydown.window="tecla($event)" @focus.window="alActivar()">
+
+  <!-- ================================================================== marca y pasos -->
+  <aside class="marca">
+    <img class="logo" src="/static/img/marca/eu-horizontal-color.svg" alt="EU Logística del Sur" width="164" height="45">
+    <div class="marca-producto">
+      <strong>Contabilidad</strong>
+      <span x-text="info ? 'Versión ' + info.version : ''"></span>
+    </div>
+    <ol class="ingreso-pasos" aria-label="Pasos">
+      <template x-for="(p, i) in pasos()" :key="p">
+        <li :class="{ 'es-actual': i === pasoActual(), 'es-hecho': i < pasoActual() }"
+            :aria-current="i === pasoActual() ? 'step' : null" x-text="p"></li>
+      </template>
+    </ol>
+    <p class="marca-pie"><strong>EU Logística del Sur</strong><span x-text="info && info.desinstalar ? 'Desinstalador' : 'Instalador'"></span></p>
+  </aside>
+
+  <main class="panel">
+
+    <!-- ================================================================ cargando -->
+    <section class="pantalla" data-pantalla="cargando" x-show="pantalla === 'cargando'">
+      <div class="panel-cuerpo"><div class="buscando"><span class="giro"></span>Un momento…</div></div>
+    </section>
+
+    <!-- ================================================================ ya instalada: qué hacer -->
+    <section class="pantalla" data-pantalla="inicio" x-show="pantalla === 'inicio'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1>Contabilidad ya está instalada</h1>
+          <p x-text="describirInstalada()"></p>
+        </header>
+        <div class="aviso aviso-alerta" x-show="instalada() && instalada().error_config">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5 17.5 16.5h-15L10 3.5z"/><path d="M10 8.5V12M10 14.25h.01"/></svg>
+          <div class="aviso-cuerpo"><p class="ruta" x-html="conCortes(instalada() ? instalada().error_config : '')"></p></div>
+        </div>
+        <fieldset class="opciones">
+          <legend class="oculto-visual">Qué desea hacer</legend>
+          <label class="opcion casilla">
+            <input type="radio" name="accion" value="actualizar" x-model="accion" :disabled="!puedeActualizar()">
+            <strong x-text="textoActualizar()"></strong>
+            <span x-text="explicarActualizar()"></span>
+          </label>
+          <label class="opcion casilla">
+            <input type="radio" name="accion" value="cambiar" x-model="accion">
+            <strong>Cambiar opciones</strong>
+            <span>Pasar de computador principal a caja o al revés, o dar o quitar el permiso para las cajas.</span>
+          </label>
+          <label class="opcion casilla">
+            <input type="radio" name="accion" value="desinstalar" x-model="accion">
+            <strong>Desinstalar</strong>
+            <span>Quita el programa de este computador. Los datos se conservan.</span>
+          </label>
+        </fieldset>
+      </div>
+      <footer class="panel-pie">
+        <button type="button" class="btn btn-texto" @click="salir()">Cancelar</button>
+        <div class="fin"><button type="button" class="btn btn-primario" @click="principal()">Siguiente</button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ uso del computador -->
+    <section class="pantalla" data-pantalla="uso" x-show="pantalla === 'uso'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1 x-text="operacion === 'cambiar' ? 'Cambiar opciones' : 'Instalar Contabilidad'"></h1>
+          <p>Elija cómo se usará este computador.</p>
+        </header>
+        <fieldset class="opciones">
+          <legend class="oculto-visual">Uso de este computador</legend>
+          <label class="opcion casilla">
+            <input type="radio" name="modo" value="principal" x-model="modo">
+            <strong>Computador principal <span class="etiqueta" x-show="esModoActual('principal')">Ahora</span></strong>
+            <span>Guarda la contabilidad de la oficina. Si hay cajas, debe estar encendido y con Contabilidad abierta mientras ellas trabajan.</span>
+          </label>
+          <label class="opcion casilla">
+            <input type="radio" name="modo" value="caja" x-model="modo">
+            <strong>Caja <span class="etiqueta" x-show="esModoActual('caja')">Ahora</span></strong>
+            <span>Trabaja con la contabilidad del computador principal, por la red de la oficina. No guarda datos propios.</span>
+          </label>
+        </fieldset>
+      </div>
+      <footer class="panel-pie">
+        <button type="button" class="btn btn-texto" @click="escape()" x-text="operacion === 'cambiar' ? 'Atrás' : 'Cancelar'"></button>
+        <div class="fin"><button type="button" class="btn btn-primario" @click="principal()">Siguiente</button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ computador principal: cajas -->
+    <section class="pantalla" data-pantalla="principal" x-show="pantalla === 'principal'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1>Cajas de la oficina</h1>
+          <p>Las cajas trabajan con los datos de este computador por la red de la oficina.</p>
+        </header>
+        <label class="opcion casilla">
+          <input type="checkbox" x-model="cajas">
+          <strong>Las cajas de la oficina se conectarán a este computador</strong>
+          <span>Déjela sin marcar si Contabilidad se usa solo en este computador.</span>
+        </label>
+        <template x-if="cajas">
+          <div class="bloque">
+            <dl class="datos">
+              <dt>Este computador</dt>
+              <dd x-text="describirEquipo()"></dd>
+              <dt>Red de la oficina</dt>
+              <dd x-text="describirRedes()"></dd>
+            </dl>
+            <div class="aviso aviso-bien" x-show="permisoListo()">
+              <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m6.75 10.25 2.25 2.25 4.25-4.5"/></svg>
+              <div class="aviso-cuerpo"><p>Las cajas ya tienen permiso para entrar a este computador.</p></div>
+            </div>
+            <div class="aviso aviso-info" x-show="!permisoListo()">
+              <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+              <div class="aviso-cuerpo">
+                <p><strong>Windows le pedirá permiso para dejar entrar a las cajas de la oficina. Haga clic en Sí.</strong></p>
+                <p x-show="publicas().length" x-text="textoPublicas()"></p>
+              </div>
+            </div>
+          </div>
+        </template>
+        <template x-if="!cajas && operacion === 'cambiar' && permiso && permiso.regla">
+          <div class="aviso aviso-info">
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+            <div class="aviso-cuerpo"><p>Windows le pedirá permiso para quitar la entrada de las cajas. Haga clic en Sí.</p></div>
+          </div>
+        </template>
+      </div>
+      <footer class="panel-pie">
+        <button type="button" class="btn btn-texto" @click="escape()">Atrás</button>
+        <div class="fin"><button type="button" class="btn btn-primario" @click="principal()">Siguiente</button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ caja: el computador principal -->
+    <section class="pantalla" data-pantalla="caja" x-show="pantalla === 'caja'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1>Computador principal</h1>
+          <p>Elija el computador que guarda la contabilidad de la oficina: la caja trabaja con sus datos.</p>
+        </header>
+
+        <div class="bloque">
+          <div class="bloque-cabeza">
+            <h2>En la red de la oficina</h2>
+            <button type="button" class="btn btn-texto btn-s" @click="buscar()" :disabled="busqueda.estado === 'buscando'">
+              <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.76-4.24L16 7.5"/><path d="M16 3.75V7.5h-3.75"/></svg>Buscar otra vez
+            </button>
+          </div>
+          <div class="buscando" x-show="busqueda.estado === 'buscando'" role="status">
+            <span class="giro"></span>Buscando el computador principal…
+          </div>
+          <fieldset class="opciones" x-show="busqueda.estado !== 'buscando' && hallados().length">
+            <legend class="oculto-visual">Computadores con Contabilidad</legend>
+            <template x-for="h in hallados()" :key="h.url">
+              <label class="opcion casilla">
+                <input type="radio" name="principal" :value="h.url" x-model="elegido">
+                <strong><span x-text="nombreDe(h)"></span> <span class="etiqueta" x-show="h.actual">Ahora</span></strong>
+                <span x-show="describirHallado(h)" x-text="describirHallado(h)"></span>
+              </label>
+            </template>
+          </fieldset>
+          <div class="aviso aviso-alerta" x-show="busqueda.estado === 'listo' && !hallados().length && !soloPropia()">
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5 17.5 16.5h-15L10 3.5z"/><path d="M10 8.5V12M10 14.25h.01"/></svg>
+            <div class="aviso-cuerpo">
+              <p><strong>No se encontró el computador principal.</strong> Revise que:</p>
+              <ul>
+                <li>esté encendido y con Contabilidad abierta;</li>
+                <li>este computador esté conectado a la misma red de la oficina;</li>
+                <li>tenga el permiso para las cajas (se da en ese computador: abra allí este instalador y elija «Cambiar opciones»).</li>
+              </ul>
+            </div>
+          </div>
+          <div class="aviso aviso-alerta" x-show="soloPropia()">
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5 17.5 16.5h-15L10 3.5z"/><path d="M10 8.5V12M10 14.25h.01"/></svg>
+            <div class="aviso-cuerpo">
+              <p><strong>Solo se encontró este mismo computador, que hoy es el computador principal.</strong></p>
+              <p>Una caja trabaja con la contabilidad de otro computador. Primero instale Contabilidad en el que será el computador principal; después vuelva aquí y elija «Caja».</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="texto-principal">Nombre o dirección del computador principal</label>
+          <div class="fila">
+            <input id="texto-principal" class="entrada" type="text" autocomplete="off" spellcheck="false"
+                   placeholder="Por ejemplo, CONTABILIDAD-1 o 192.168.1.20" x-model="texto"
+                   @keydown.enter.prevent="probar()" @input="prueba.estado = 'nada'">
+            <button type="button" class="btn btn-secundario" @click="probar()" :disabled="prueba.estado === 'probando'">Probar</button>
+          </div>
+          <p class="campo-ayuda" x-show="prueba.estado === 'nada'">Úselo si el computador principal no aparece arriba.</p>
+          <p class="campo-ayuda buscando" x-show="prueba.estado === 'probando'"><span class="giro"></span>Probando…</p>
+          <p class="campo-error" x-show="prueba.estado === 'error'" x-text="prueba.mensaje"></p>
+          <p class="campo-ayuda" x-show="prueba.estado === 'hallado'" x-text="prueba.mensaje"></p>
+          <p class="campo-ayuda" x-show="prueba.estado === 'sin-respuesta'" x-text="prueba.mensaje"></p>
+        </div>
+      </div>
+      <footer class="panel-pie">
+        <button type="button" class="btn btn-texto" @click="escape()">Atrás</button>
+        <div class="fin"><button type="button" class="btn btn-primario" @click="principal()" :disabled="!elegido">Siguiente</button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ confirmar -->
+    <section class="pantalla" data-pantalla="confirmar" x-show="pantalla === 'confirmar'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1 x-text="tituloConfirmar()"></h1>
+          <p x-text="notaConfirmar()"></p>
+        </header>
+        <dl class="datos">
+          <template x-for="fila in filasConfirmar()" :key="fila[0]">
+            <div class="contents-fila"><dt x-text="fila[0]"></dt><dd class="ruta" x-html="conCortes(fila[1])"></dd></div>
+          </template>
+        </dl>
+        <template x-for="a in avisosConfirmar()" :key="a.texto">
+          <div class="aviso" :class="'aviso-' + a.tipo">
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" x-show="a.tipo === 'info'"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" x-show="a.tipo === 'alerta'"><path d="M10 3.5 17.5 16.5h-15L10 3.5z"/><path d="M10 8.5V12M10 14.25h.01"/></svg>
+            <div class="aviso-cuerpo">
+              <p x-show="a.titulo"><strong x-text="a.titulo"></strong></p>
+              <p class="ruta" :class="a.fuerte ? 'fuerte' : ''" x-html="conCortes(a.texto)"></p>
+            </div>
+          </div>
+        </template>
+      </div>
+      <footer class="panel-pie">
+        <button type="button" class="btn btn-texto" @click="escape()">Atrás</button>
+        <div class="fin"><button type="button" class="btn btn-primario" @click="principal()" x-text="botonConfirmar()"></button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ desinstalar: confirmar -->
+    <section class="pantalla" data-pantalla="desinstalar" x-show="pantalla === 'desinstalar'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1>Desinstalar Contabilidad</h1>
+          <p>Se quitan el programa, sus accesos directos y su entrada en Windows.</p>
+        </header>
+        <dl class="datos">
+          <dt>Programa</dt><dd x-text="describirInstalada()"></dd>
+          <dt>Carpeta</dt><dd class="ruta" x-html="conCortes(instalada() ? instalada().carpeta : '')"></dd>
+        </dl>
+        <div class="aviso aviso-info" x-show="instalada() && instalada().tiene_datos">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+          <div class="aviso-cuerpo">
+            <p><strong>Los datos se conservan.</strong></p>
+            <p class="ruta" x-html="conCortes('Quedan en la carpeta «' + (instalada() ? instalada().datos : '') + '». Bórrela usted si ya no los necesita.')"></p>
+          </div>
+        </div>
+        <div class="aviso aviso-info" x-show="instalada() && !instalada().tiene_datos && instalada().modo === 'caja'">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+          <div class="aviso-cuerpo"><p>La contabilidad sigue en el computador principal: esta caja no guarda datos propios.</p></div>
+        </div>
+        <div class="aviso aviso-info" x-show="permiso && permiso.regla">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+          <div class="aviso-cuerpo"><p>Windows le pedirá permiso para quitar la entrada de las cajas. Haga clic en Sí.</p></div>
+        </div>
+      </div>
+      <footer class="panel-pie">
+        <button type="button" class="btn btn-texto" @click="escape()" x-text="info && info.desinstalar ? 'Cancelar' : 'Atrás'"></button>
+        <div class="fin"><button type="button" class="btn btn-peligro-lleno" @click="principal()">Desinstalar</button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ nada que desinstalar -->
+    <section class="pantalla" data-pantalla="nada" x-show="pantalla === 'nada'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1>Contabilidad no está instalada</h1>
+          <p>No hay nada que desinstalar en este computador.</p>
+        </header>
+      </div>
+      <footer class="panel-pie">
+        <div class="fin"><button type="button" class="btn btn-primario" @click="salir()">Cerrar</button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ cerrar el programa -->
+    <section class="pantalla" data-pantalla="cerrar" x-show="pantalla === 'cerrar'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1>Cierre Contabilidad</h1>
+          <p x-show="!cerrando.otra">Contabilidad está abierta en este computador. Para seguir, hay que cerrarla.</p>
+          <p x-show="cerrando.otra">La otra copia de Contabilidad, la que tiene los datos de hoy, está abierta. Para seguir, hay que cerrarla.</p>
+        </header>
+        <div class="aviso aviso-info">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+          <div class="aviso-cuerpo">
+            <p>Termine lo que esté haciendo y cierre la ventana del programa, o use el botón de abajo. El instalador sigue solo cuando se cierre.</p>
+            <p class="ruta" x-show="cerrando.otra" x-html="conCortes('Esa copia está en «' + cerrando.otra + '».')"></p>
+          </div>
+        </div>
+        <div class="aviso aviso-alerta" x-show="cerrando.sinVentana">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5 17.5 16.5h-15L10 3.5z"/><path d="M10 8.5V12M10 14.25h.01"/></svg>
+          <div class="aviso-cuerpo"><p>No se encontró la ventana de Contabilidad. Si hay un cuadro de Contabilidad abierto, haga clic en «Cancelar» en él; si no, reinicie el computador.</p></div>
+        </div>
+        <div class="buscando" role="status"><span class="giro"></span>Esperando a que se cierre…</div>
+      </div>
+      <footer class="panel-pie">
+        <button type="button" class="btn btn-texto" @click="escape()">Atrás</button>
+        <div class="fin"><button type="button" class="btn btn-primario" @click="cerrarPrograma()">Cerrar Contabilidad</button></div>
+      </footer>
+    </section>
+
+    <!-- ================================================================ avance -->
+    <section class="pantalla" data-pantalla="progreso" x-show="pantalla === 'progreso'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1 x-text="tituloAvance()"></h1>
+          <p x-text="textoAvance()" aria-live="polite"></p>
+        </header>
+        <div class="avance">
+          <progress class="barra" max="100" :value="avance ? avance.porcentaje : 0" aria-label="Avance"></progress>
+          <div class="barra-datos">
+            <span x-text="(avance ? avance.porcentaje : 0) + ' %'"></span>
+            <span x-show="avance && avance.etapa === 'copiar' && avance.total" x-text="describirCopia()"></span>
+          </div>
+        </div>
+        <div class="aviso aviso-info" x-show="avance && avance.etapa === 'permiso'">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+          <div class="aviso-cuerpo"><p class="fuerte" x-text="avance ? avance.texto : ''"></p></div>
+        </div>
+        <ul class="etapas">
+          <template x-for="e in etapasAvance()" :key="e.clave">
+            <li><span class="estado" :class="e.clase" x-text="e.texto"></span></li>
+          </template>
+        </ul>
+      </div>
+      <footer class="panel-pie">
+        <span class="nota">No cierre esta ventana.</span>
+      </footer>
+    </section>
+
+    <!-- ================================================================ final -->
+    <section class="pantalla" data-pantalla="final" x-show="pantalla === 'final'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1 x-text="tituloFinal()"></h1>
+          <p x-text="notaFinal()"></p>
+        </header>
+        <template x-for="a in avisosFinal()" :key="a.texto">
+          <div class="aviso" :class="'aviso-' + a.tipo">
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" x-show="a.tipo === 'bien'"><circle cx="10" cy="10" r="7"/><path d="m6.75 10.25 2.25 2.25 4.25-4.5"/></svg>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" x-show="a.tipo === 'info'"><circle cx="10" cy="10" r="7"/><path d="M10 9.25v4.25M10 6.75h.01"/></svg>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" x-show="a.tipo === 'alerta'"><path d="M10 3.5 17.5 16.5h-15L10 3.5z"/><path d="M10 8.5V12M10 14.25h.01"/></svg>
+            <div class="aviso-cuerpo">
+              <p x-show="a.titulo"><strong x-text="a.titulo"></strong></p>
+              <p class="ruta" x-html="conCortes(a.texto)"></p>
+            </div>
+          </div>
+        </template>
+      </div>
+      <footer class="panel-pie">
+        <template x-if="puedeAbrir()">
+          <div class="fin">
+            <button type="button" class="btn btn-secundario" @click="salir()">Cerrar</button>
+            <button type="button" class="btn btn-primario" @click="abrir()">Abrir Contabilidad</button>
+          </div>
+        </template>
+        <template x-if="!puedeAbrir()">
+          <div class="fin"><button type="button" class="btn btn-primario" @click="salir()">Cerrar</button></div>
+        </template>
+      </footer>
+    </section>
+
+    <!-- ================================================================ error -->
+    <section class="pantalla" data-pantalla="error" x-show="pantalla === 'error'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1 x-text="tituloError()"></h1>
+          <p x-text="subtituloError()"></p>
+        </header>
+        <div class="aviso aviso-error" role="alert">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.5v4.25M10 13.5h.01"/></svg>
+          <div class="aviso-cuerpo"><p class="ruta" x-html="conCortes(error)"></p></div>
+        </div>
+      </div>
+      <footer class="panel-pie">
+        <template x-if="puedeReintentar()">
+          <div class="fin">
+            <button type="button" class="btn btn-secundario" @click="salir()">Cerrar</button>
+            <button type="button" class="btn btn-primario" @click="principal()">Volver a intentar</button>
+          </div>
+        </template>
+        <template x-if="!puedeReintentar()">
+          <div class="fin"><button type="button" class="btn btn-primario" @click="salir()">Cerrar</button></div>
+        </template>
+      </footer>
+    </section>
+
+    <!-- ================================================================ el instalador ya se cerró (pestaña del navegador) -->
+    <section class="pantalla" data-pantalla="cerrada" x-show="pantalla === 'cerrada'">
+      <div class="panel-cuerpo">
+        <header class="panel-cabeza">
+          <h1 x-text="cerrada"></h1>
+          <p>Ya puede cerrar esta pestaña del navegador.</p>
+        </header>
+      </div>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>

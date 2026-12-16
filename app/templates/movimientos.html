@@ -1,0 +1,442 @@
+{#- ======================================================================================================
+    Movimientos (MV1-MV9, G15, G19): todo lo registrado, con filtros, totales y páginas de 50. Pantalla fija.
+    - Pestañas con su cuenta: Todos, Ingresos, Gastos, Entregas (aparte: no son gastos), Créditos y Traslados.
+    - Una fila de filtros: periodo (rangos rápidos y «Del … al …»), cuenta, categoría (gastos e ingresos por aparte),
+      anulados, texto (guía, descripción, cliente, destino, recibo, valor) y «Más filtros» (soportes, valor desde).
+    - Fichas de lo que viene por enlace: «Cliente: nombre» (MV5), «Sin soporte», «Desde $ …», «Gastos y entregas»;
+      «Buscar en todas las fechas» cuando se busca un texto en un periodo (F08).
+    - Tabla de 36 px: la fecha lleva a la caja de ese día; clic o Enter abre el movimiento (editor de _modales.html);
+      el clip abre sus soportes. Fecha y valor se ordenan desde el encabezado.
+    - Pie fijo: totales de todo lo filtrado (no solo de la página) y las páginas.
+    - Arriba: «Clasificar gastos» (administración), «Exportar» (Excel e impresión del listado, F12) y
+      «Nuevo movimiento» (Ctrl+G: gasto, ingreso o traslado, con el recibo; MV4).
+    Dirección: /movimientos?desde&hasta&todas=1&tipo&cuenta_id&categoria_id&tercero_id&q&estado&soporte&valor_min
+               &orden&pagina (la leen y la escriben Inicio, Pendientes, Informes, Clientes, Importar y el buscador).
+    Datos de la ruta: cuentas y categorias (también las desactivadas, para buscar lo viejo). Comportamiento:
+    static/js/movimientos.js (componente «movimientos»). Estilos: static/css/paginas/movimientos.css.
+    El cajero sin «Movimientos de otros días» no tiene esta pantalla (F15, R2-11): no está en su menú y la dirección lo
+    lleva a la caja con el aviso de por qué (comun.pagina). Por eso aquí no hay aviso de una lista recortada; si la
+    casilla se apaga con la pantalla abierta, movimientos.js lo lleva a la caja igual que al recargar.
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, boton_icono, casilla, cargando, menu_mas -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/movimientos.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ estatico('js/movimientos.js') }}"></script>{% endblock %}
+{% block pagina_clase %}pagina-fija{% endblock %}
+
+{% block acciones %}
+{#- Fuera del componente: los botones avisan con un evento y la pantalla lo escucha #}
+{%- if es_admin %}
+{{ boton('Clasificar gastos', 'fantasma', ico='carpeta', href='/movimientos/clasificar') }}
+{%- endif %}
+{{ menu_mas([{'texto': 'Exportar a Excel', 'ico': 'descargar', 'accion': "$dispatch('exportar-movimientos')"},
+             {'texto': 'Imprimir el listado', 'ico': 'imprimir', 'atajo': 'Ctrl+P', 'accion': "$dispatch('imprimir-movimientos')"}],
+            etiqueta='Exportar', id='mv-exportar') }}
+{{ boton('Nuevo movimiento', 'principal', ico='mas', atajo='Ctrl+G',
+         atributos={'x-data': '', '@click': "$dispatch('nuevo-movimiento')"}) }}
+{% endblock %}
+
+{% block contenido %}
+{%- set cuentas_activas = cuentas|selectattr('activa')|list %}
+{%- set cuentas_inactivas = cuentas|rejectattr('activa')|list %}
+<script type="application/json" id="mv-catalogos">{{ {'cuentas': cuentas, 'categorias': categorias}|tojson }}</script>
+<div class="movimientos hoja hoja-trabajo" x-data="movimientos" data-dia="{{ hoy }}"
+     @nuevo-movimiento.window="abrirNuevo()" @exportar-movimientos.window="exportar()" @imprimir-movimientos.window="imprimir()"
+     @movimiento-guardado.window="alGuardar($event.detail)" @soportes-cambiados.window="alCambiarSoportes($event.detail)">
+
+  {#- ------------------------------------------------------------------------------------------- pestañas
+      A la derecha de las pestañas, «Actualizando…» y «Quitar filtros»: así la fila de filtros no cambia de alto. #}
+  <div class="mv-barra">
+    <div class="pestanas mv-pestanas" role="tablist" aria-label="Clase de movimiento" @keydown="teclaPestanas($event)">
+      {%- for clave, texto in [('', 'Todos'), ('ingreso', 'Ingresos'), ('gasto', 'Gastos'), ('entrega', 'Entregas'),
+                               ('credito', 'Créditos'), ('transferencia', 'Traslados')] %}
+      <button class="pestana" type="button" role="tab" id="mv-pestana-{{ clave or 'todos' }}" aria-controls="mv-panel"
+              :aria-selected="pestanaElegida('{{ clave }}')" :tabindex="focoPestana('{{ clave }}')" @click="elegirTipo('{{ clave }}')">
+        <span class="pestana-nombre" data-t="{{ texto }}"><span>{{ texto }}</span></span><span class="cuenta" x-text="conteo('{{ clave }}')"></span>
+      </button>
+      {%- endfor %}
+    </div>
+    <div class="mv-barra-fin" aria-live="polite">
+      <span class="mv-actualizando" x-show="carga.lento && datos" x-cloak><span class="giro" aria-hidden="true"></span>Actualizando…</span>
+      <button class="btn btn-texto btn-s" type="button" x-show="hayFiltros()" x-cloak @click="quitarFiltros()">{{ icono('cerrar') }}Quitar filtros</button>
+    </div>
+  </div>
+
+  <div class="mv-panel" id="mv-panel" role="tabpanel" :aria-labelledby="pestanaActual()">
+
+    {#- ------------------------------------------------------------------------------------------ filtros #}
+    <div class="filtros mv-filtros">
+      {#- Periodo: el botón dice cuál es; adentro, los rangos rápidos y las dos fechas #}
+      <div class="ancla-menu mv-periodo" @keydown.escape.stop="cerrarPeriodo(true)" @click.outside="cerrarPeriodo(false)">
+        <button class="btn btn-secundario btn-s mv-periodo-boton" type="button" x-ref="periodo" aria-haspopup="true"
+                aria-controls="mv-periodo-panel" :aria-expanded="verPeriodo ? 'true' : 'false'" @click="alternarPeriodo()"
+                :aria-label="'Periodo: ' + textoPeriodo()">
+          {{- icono('calendario') }}<span class="mv-periodo-texto" x-text="textoPeriodo()">Este mes</span>{{ icono('abajo', 'mv-flecha') }}</button>
+        <div class="menu mv-periodo-panel" id="mv-periodo-panel" role="group" aria-label="Periodo" x-show="verPeriodo" x-cloak>
+          <div role="group" aria-label="Rangos rápidos" @keydown="teclaRangos($event)">
+            <template x-for="r in rangos()" :key="r[0]">
+              <button class="menu-opcion mv-rango" type="button" :aria-pressed="rangoElegido(r[0])" @click="ponerRango(r[0])">
+                <span x-text="r[1]"></span>{{ icono('bien', 'mv-rango-marca') }}</button>
+            </template>
+          </div>
+          <div class="menu-separador" role="separator"></div>
+          <div class="mv-fechas">
+            <div class="campo">
+              <label for="mv-desde">Del</label>
+              <input class="entrada entrada-s num" id="mv-desde" type="date" x-fecha.vacia="desde"
+                     :aria-invalid="errorFechas ? 'true' : null" aria-describedby="mv-fechas-error">
+            </div>
+            <div class="campo">
+              <label for="mv-hasta">Al</label>
+              <input class="entrada entrada-s num" id="mv-hasta" type="date" x-fecha.vacia="hasta"
+                     :aria-invalid="errorFechas ? 'true' : null" aria-describedby="mv-fechas-error">
+            </div>
+          </div>
+          <p class="campo-ayuda mv-fechas-nota">Una fecha en blanco no pone límite de ese lado.</p>
+        </div>
+      </div>
+
+      <select class="entrada entrada-s mv-cuenta" id="mv-cuenta" aria-label="Cuenta" x-model="cuenta_id"
+              :class="{ 'mv-activo': cuenta_id }">
+        <option value="">Todas las cuentas</option>
+        {%- for c in cuentas_activas %}
+        <option value="{{ c.id }}">{{ c.nombre }}</option>
+        {%- endfor %}
+        {%- if cuentas_inactivas %}
+        <optgroup label="Desactivadas">
+          {%- for c in cuentas_inactivas %}
+          <option value="{{ c.id }}">{{ c.nombre }}</option>
+          {%- endfor %}
+        </optgroup>
+        {%- endif %}
+      </select>
+
+      {#- Categorías de gastos y de ingresos por aparte; cada pestaña muestra solo las suyas #}
+      <select class="entrada entrada-s mv-categoria" id="mv-categoria" aria-label="Categoría" :disabled="tipo === 'transferencia'"
+              :class="{ 'mv-activo': categoria_id }" @change="elegirCategoria($event.target.value)">
+        <option value="" :selected="!categoria_id">Todas las categorías</option>
+        {%- for grupo, rotulo in [('egreso', 'Gastos y entregas'), ('ingreso', 'Ingresos')] %}
+        <template x-if="verGrupoCategorias('{{ grupo }}')">
+          <optgroup label="{{ rotulo }}">
+            {%- for c in categorias if c.tipo == grupo %}
+            <option value="{{ c.id }}" :selected="categoriaElegida({{ c.id }})">{{ c.nombre }}{{ ' (desactivada)' if not c.activa }}</option>
+            {%- endfor %}
+          </optgroup>
+        </template>
+        {%- endfor %}
+      </select>
+
+      <select class="entrada entrada-s mv-estado" id="mv-estado" aria-label="Movimientos anulados" x-model="estado"
+              :class="{ 'mv-activo': estado }">
+        <option value="">Sin anulados</option>
+        <option value="todos">Con los anulados</option>
+        <option value="anulados">Solo anulados</option>
+      </select>
+
+      <div class="entrada-grupo mv-buscar">
+        {{- icono('buscar') }}
+        <input class="entrada entrada-s" id="mv-buscar" type="text" x-ref="buscar" x-model="texto" maxlength="100"
+               placeholder="Guía, cliente, detalle o valor" aria-label="Buscar en los movimientos" autocomplete="off"
+               spellcheck="false" enterkeyhint="search" @keydown.enter.prevent="alEnterTexto()" @keydown.escape="alEscapeTexto($event)">
+        <span class="sufijo">
+          <button class="btn btn-texto btn-icono btn-s" type="button" aria-label="Borrar la búsqueda" title="Borrar la búsqueda (Esc)"
+                  x-show="texto" x-cloak @click="borrarTexto()">{{ icono('cerrar') }}</button>
+          <span class="tecla" x-show="!texto">F3</span>
+        </span>
+      </div>
+
+      {#- Más filtros: soportes y valor desde (los que llegan desde Pendientes) #}
+      <div class="ancla-menu mv-mas" @keydown.escape.stop="cerrarMas(true)" @click.outside="cerrarMas(false)">
+        <button class="btn btn-texto btn-s mv-mas-boton" type="button" x-ref="mas" aria-haspopup="true" aria-controls="mv-mas-panel"
+                :aria-expanded="verMas ? 'true' : 'false'" @click="alternarMas()">
+          {{- icono('filtro') }}Más filtros<span class="contador" x-show="cuantosMas()" x-text="cuantosMas()"></span></button>
+        <div class="menu mv-mas-panel" id="mv-mas-panel" role="group" aria-label="Más filtros" x-show="verMas" x-cloak>
+          <fieldset class="mv-grupo">
+            <legend class="menu-rotulo">Soportes</legend>
+            {{ casilla('mv-soporte', 'Con o sin soporte', valor='', radio=True, atributos={'x-model': 'soporte'}) }}
+            {{ casilla('mv-soporte', 'Sin soporte', valor='sin', radio=True, atributos={'x-model': 'soporte'}) }}
+            {{ casilla('mv-soporte', 'Con soporte', valor='con', radio=True, atributos={'x-model': 'soporte'}) }}
+          </fieldset>
+          <div class="menu-separador" role="separator"></div>
+          <div class="campo mv-valor-min">
+            <label for="mv-valor-min">Valor desde</label>
+            <span class="entrada-grupo campo-dinero">
+              <input class="entrada entrada-s num" id="mv-valor-min" type="text" x-dinero="valorMinimo" aria-describedby="mv-valor-min-ayuda">
+              <span class="prefijo" aria-hidden="true">$</span>
+            </span>
+            <p class="campo-ayuda" id="mv-valor-min-ayuda">Solo los de este valor o más.</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="campo-error mv-fechas-error" id="mv-fechas-error" role="alert" x-show="errorFechas" x-cloak>{{ icono('error') }}<span x-text="errorFechas"></span></p>
+    </div>
+
+    {#- -------------------------------------------------------------------------- fichas de los filtros #}
+    <div class="mv-fichas" x-show="hayChips()" x-cloak>
+      <template x-if="tercero_id">
+        <span class="mv-ficha">
+          <span class="mv-ficha-texto"><span x-text="rotuloTercero() + ':'"></span> <strong x-text="nombreTercero()"></strong></span>
+          <button class="mv-ficha-quitar" type="button" :aria-label="'Quitar el filtro ' + rotuloTercero() + ' ' + nombreTercero()"
+                  title="Quitar este filtro" @click="quitarChip('tercero')">{{ icono('cerrar') }}</button>
+        </span>
+      </template>
+      {%- if permisos.cartera %}
+      <a class="btn btn-texto btn-s" x-show="esCliente()" :href="'/cartera?cliente=' + tercero_id">{{ icono('cartera') }}Ver en Cartera</a>
+      {%- endif %}
+      <template x-for="c in chips()" :key="c.clave">
+        <span class="mv-ficha">
+          <span class="mv-ficha-texto" x-text="c.texto"></span>
+          <button class="mv-ficha-quitar" type="button" :aria-label="'Quitar el filtro ' + c.texto" title="Quitar este filtro"
+                  @click="quitarChip(c.clave)">{{ icono('cerrar') }}</button>
+        </span>
+      </template>
+      <button class="btn btn-texto btn-s" type="button" x-show="verBuscarEnTodo()" @click="buscarEnTodo()">
+        {{- icono('buscar') }}Buscar en todas las fechas</button>
+    </div>
+
+    {#- ------------------------------------------------------------------------------------- la lista #}
+    <div class="mv-zona">
+      <template x-if="carga.lento && primeraCarga()">
+        <div>
+          {{ cargando('Cargando los movimientos…') }}
+          <table class="tabla tabla-cargando mv-huesos" aria-hidden="true">
+            <tbody>
+              {%- for i in range(8) %}
+              <tr><td><span class="hueso"></span></td><td><span class="hueso"></span></td><td><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td></tr>
+              {%- endfor %}
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <template x-if="carga.error">
+        <div class="fallo" role="alert">
+          {{- icono('error') }}
+          <div>
+            <h3>No se pudieron cargar los movimientos</h3>
+            <p x-text="carga.error"></p>
+            <div class="vacio-acciones">
+              <button class="btn btn-secundario" type="button" @click="reintentar()">{{ icono('refrescar') }}Reintentar</button>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template x-if="datos && !carga.error && !filas().length">
+        <div class="vacio mv-vacio">
+          {{- icono('movimientos') }}
+          <h3 x-text="tituloVacio()"></h3>
+          <p x-text="textoVacio()"></p>
+          <div class="vacio-acciones">
+            <button class="btn btn-secundario" type="button" x-show="puedeBuscarEnTodo()" @click="buscarEnTodo()">{{ icono('buscar') }}Buscar en todas las fechas</button>
+            <button class="btn btn-secundario" type="button" x-show="hayFiltros() && !puedeBuscarEnTodo() && !soloPeriodo()" @click="quitarFiltros()">Quitar filtros</button>
+            <button class="btn btn-secundario" type="button" x-show="soloPeriodo()" @click="quitarFiltros()">{{ icono('calendario') }}Ver este mes</button>
+            <button class="btn btn-secundario" type="button" x-show="!hayFiltros() || soloPeriodo()" @click="abrirNuevo()">{{ icono('mas') }}Nuevo movimiento</button>
+          </div>
+        </div>
+      </template>
+
+      <div class="desplaza mv-tabla" x-ref="tabla" tabindex="0" role="region" aria-label="Movimientos"
+           x-show="datos && !carga.error && filas().length" x-cloak :class="{ 'es-cargando': carga.cargando }"
+           @keydown="teclaTabla($event)">
+        <table class="tabla tabla-fija tabla-acciones-ocultas">
+          <thead>
+            <tr>
+              <th scope="col" class="mv-c-fecha" :aria-sort="ordenDe('fecha')">
+                <button class="mv-orden" type="button" @click="ordenarPor('fecha')" title="Ordenar por fecha">Fecha
+                  {{- icono('abajo', 'mv-baja') }}{{ icono('arriba', 'mv-sube') }}</button></th>
+              <th scope="col" class="mv-c-tipo">Tipo</th>
+              <th scope="col" class="mv-c-detalle">Guía y detalle</th>
+              <th scope="col" class="mv-c-tercero">Cliente o tercero</th>
+              <th scope="col" class="mv-c-categoria">Categoría</th>
+              <th scope="col" class="mv-c-cuenta">Cuenta</th>
+              <th scope="col" class="cifra mv-c-valor" :aria-sort="ordenDe('valor')">
+                <button class="mv-orden" type="button" @click="ordenarPor('valor')" title="Ordenar por valor">
+                  {{- icono('abajo', 'mv-baja') }}{{ icono('arriba', 'mv-sube') }}Valor</button></th>
+              <th scope="col" class="mv-c-acciones"><span class="oculto-visual">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody x-ref="cuerpo">
+            <template x-for="m in filas()" :key="m.id">
+              <tr tabindex="-1" :data-id="m.id" :title="tituloFila(m)" @click="abrirFila($event, m)"
+                  :class="{ 'fila-anulada': m.anulado, 'fila-nueva': m.id === nuevoId }">
+                <td class="mv-c-fecha"><a class="num" :href="'/caja/' + m.fecha" tabindex="-1" x-text="fechaCorta(m.fecha)"
+                       @click="segundoClic($event) && $event.preventDefault()"></a></td>
+                <td class="mv-c-tipo"><span :class="claseEtiqueta(m)" x-text="etiqueta(m)"></span></td>
+                <td class="mv-c-detalle corta">
+                  <span class="mv-marca-anulado" x-show="m.anulado">Anulado</span>
+                  <span class="mv-guia tachar" x-show="m.guia" x-text="numeroGuia(m)"></span>
+                  <span class="tachar" :class="{ 'gris': m.guia }" x-text="detalle(m)"></span>
+                  <span class="gris mv-detalle-tercero" x-show="m.tercero && !tercero_id" x-text="'· ' + (m.tercero || '')"></span></td>
+                <td class="mv-c-tercero corta" x-text="m.tercero || ''"></td>
+                <td class="mv-c-categoria corta gris" x-text="m.categoria || ''"></td>
+                <td class="mv-c-cuenta corta" :title="tituloCuenta(m)"><span :class="{ 'mv-por-cobrar': m.es_credito && !m.cobrado_en }" x-text="cuentaDe(m)"></span></td>
+                <td class="cifra mv-c-valor" :class="{ 'mv-neutro': m.tipo === 'transferencia' }"><span x-pesos="valorDe(m)"></span></td>
+                <td class="der mv-c-acciones"><span class="fila-acciones">
+                  <button class="btn btn-texto btn-icono btn-s mv-soportes" type="button" tabindex="-1"
+                          :class="{ 'mv-con-soportes': m.n_adjuntos > 0 }" @click="segundoClic($event) || soportes(m)"
+                          :aria-label="textoSoportes(m)" :title="textoSoportes(m)">{{ icono('clip') }}<span class="contador" x-show="m.n_adjuntos" x-text="m.n_adjuntos"></span></button>
+                  <button class="btn btn-texto btn-icono btn-s" type="button" tabindex="-1" aria-label="Abrir el movimiento"
+                          title="Abrir el movimiento (Enter)" @click="segundoClic($event) || editar(m)">{{ icono('lapiz') }}</button>
+                </span></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {#- ------------------------------------------------------------------- pie: totales y páginas #}
+    <div class="hoja-pie mv-pie" x-show="datos && !carga.error && filas().length" x-cloak>
+      <dl class="franja franja-compacta mv-totales" aria-label="Totales de todo lo filtrado">
+        <template x-for="x in cifrasPie()" :key="x.clave">
+          <div :title="notaCifra(x)"><dt x-text="x.rotulo"></dt><dd x-pesos="x.valor"></dd></div>
+        </template>
+      </dl>
+      <p class="nota mv-nota-anulados" x-show="notaAnulados()" x-text="notaAnulados()"></p>
+      <nav class="paginacion mv-paginacion" aria-label="Páginas de movimientos">
+        <span class="mv-rango-filas" x-text="textoRango()"></span>
+        <div class="paginas" x-show="hayPaginas()">
+          <button class="pag" type="button" aria-label="Página anterior" :disabled="pagina <= 1" @click="irA(pagina - 1)">{{ icono('anterior') }}</button>
+          <template x-for="p in paginas()" :key="p.clave">
+            <span class="mv-pag">
+              <span class="hueco" aria-hidden="true" x-show="p.hueco">…</span>
+              <button class="pag" type="button" x-show="!p.hueco" x-text="p.n" :aria-label="'Página ' + p.n"
+                      :aria-current="p.n === pagina ? 'page' : null" @click="irA(p.n)"></button>
+            </span>
+          </template>
+          <button class="pag" type="button" aria-label="Página siguiente" :disabled="!datos || pagina >= datos.paginas" @click="irA(pagina + 1)">{{ icono('siguiente') }}</button>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  {#- --------------------------------------------------------------------------- Nuevo movimiento (MV4) #}
+  <div class="velo" hidden x-dialogo="nAbierto" x-dialogo:cambios="nuevoCambios()" x-dialogo:foco="focoNuevo()"
+       @dialogo-cerrado="alCerrarNuevo()">
+    <div class="dialogo mv-nuevo" aria-labelledby="mv-n-titulo" @paste="pegarRecibo($event)"
+         @dragover.prevent="" @drop.prevent="alSoltarRecibo($event)">
+      <div class="dialogo-cabeza">
+        <h2 id="mv-n-titulo"><span x-text="tituloNuevo()">Registrar un gasto</span><small x-text="notaNuevo()"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario formulario-2">
+          <fieldset class="segmentado todo mv-n-tipos">
+            <legend class="oculto-visual">Qué va a registrar</legend>
+            {%- for v, t in [('egreso', 'Gasto'), ('ingreso', 'Ingreso'), ('transferencia', 'Traslado')] %}
+            <label class="segmento"><input type="radio" name="mv-n-tipo" value="{{ v }}" :checked="n.tipo === '{{ v }}'" @change="cambiarTipoNuevo('{{ v }}')"><span data-t="{{ t }}"><span>{{ t }}</span></span></label>
+            {%- endfor %}
+          </fieldset>
+
+          <div class="campo">
+            <label for="mv-n-fecha">Fecha</label>
+            <input class="entrada num" id="mv-n-fecha" type="date" x-fecha="n.fecha" :aria-invalid="errorNuevo('fecha')">
+          </div>
+          <div class="campo">
+            <label for="mv-n-valor">Valor</label>
+            <span class="entrada-grupo campo-dinero">
+              <input class="entrada num" id="mv-n-valor" type="text" x-dinero="n.valor" :aria-invalid="errorNuevo('valor')">
+              <span class="prefijo" aria-hidden="true">$</span>
+            </span>
+          </div>
+
+          <div class="campo todo" x-show="n.tipo === 'ingreso'">
+            <label class="casilla"><input type="checkbox" x-model="n.es_credito"><span>Venta a crédito (queda por cobrar)</span></label>
+          </div>
+
+          {#- La venta a crédito no entra a ninguna cuenta: en su lugar se dice dónde queda #}
+          <div class="campo" x-show="n.tipo === 'ingreso' && n.es_credito" x-cloak>
+            <span class="campo-rotulo">Recibido en</span>
+            <span class="entrada es-inactivo mv-n-por-cobrar">Queda por cobrar en Cartera</span>
+          </div>
+          <div class="campo" x-show="!(n.tipo === 'ingreso' && n.es_credito)">
+            <label for="mv-n-cuenta" x-text="etiquetaCuentaNuevo()">Pagado con</label>
+            <select class="entrada" id="mv-n-cuenta" x-model="n.cuenta_id" :aria-invalid="errorNuevo('cuenta_id')">
+              <option value="">Elija la cuenta</option>
+              <template x-for="c in cuentasActivas()" :key="c.id">
+                <option :value="String(c.id)" x-text="c.nombre" :selected="String(c.id) === n.cuenta_id"></option>
+              </template>
+            </select>
+          </div>
+          <div class="campo" x-show="n.tipo === 'transferencia'">
+            <label for="mv-n-destino">Entra a</label>
+            <select class="entrada" id="mv-n-destino" x-model="n.cuenta_destino_id" :aria-invalid="errorNuevo('cuenta_destino_id')">
+              <option value="">Elija la cuenta</option>
+              <template x-for="c in cuentasActivas()" :key="c.id">
+                <option :value="String(c.id)" x-text="c.nombre" :selected="String(c.id) === n.cuenta_destino_id"></option>
+              </template>
+            </select>
+          </div>
+          <div class="campo" x-show="n.tipo !== 'transferencia'">
+            <label for="mv-n-categoria">Categoría</label>
+            <select class="entrada" id="mv-n-categoria" x-model="n.categoria_id" :aria-invalid="errorNuevo('categoria_id')">
+              <option value="" x-text="opcionAutomatica()">La pone el programa</option>
+              <template x-for="c in categoriasDe(n.tipo)" :key="c.id">
+                <option :value="String(c.id)" x-text="c.nombre" :selected="String(c.id) === n.categoria_id"></option>
+              </template>
+            </select>
+          </div>
+
+          {#- En un traslado no hay cliente ni proveedor: la descripción comparte renglón con el recibo #}
+          <div class="campo" :class="{ 'todo': n.tipo !== 'transferencia' }">
+            <label for="mv-n-descripcion"><span x-text="etiquetaDescripcionNuevo()">En qué se gastó</span>
+              <span class="opcional" x-show="descripcionOpcionalNuevo()">opcional</span></label>
+            <input class="entrada" id="mv-n-descripcion" type="text" x-model="n.descripcion" maxlength="300" autocomplete="off"
+                   :placeholder="ejemploDescripcionNuevo()" @input="alEscribirDescripcion()" :aria-invalid="errorNuevo('descripcion')">
+          </div>
+
+          <div class="campo" x-show="n.tipo !== 'transferencia'">
+            <label for="mv-n-tercero"><span x-text="etiquetaTerceroNuevo()">Pagado a</span>
+              <span class="opcional" x-show="!terceroObligatorioNuevo()">opcional</span></label>
+            <input class="entrada" id="mv-n-tercero" type="text" x-model="n.tercero_nombre" list="mv-n-terceros" maxlength="120"
+                   autocomplete="off" :placeholder="ejemploTerceroNuevo()" @input="buscarTercerosNuevo()" :aria-invalid="errorNuevo('tercero')">
+            <datalist id="mv-n-terceros"><template x-for="t in nTerceros" :key="t.id"><option :value="t.nombre"></option></template></datalist>
+          </div>
+          <div class="campo" x-show="n.tipo === 'ingreso'">
+            <label for="mv-n-guia">Guía <span class="opcional">opcional</span></label>
+            <input class="entrada num" id="mv-n-guia" type="text" x-model="n.guia" maxlength="40" inputmode="numeric" autocomplete="off"
+                   spellcheck="false" data-acepta-lectura @lectura="alLeerGuia($event)" :aria-invalid="errorNuevo('guia')">
+          </div>
+          <div class="campo" x-show="n.tipo !== 'ingreso'">
+            <label for="mv-n-comprobante">Factura o recibo N.º <span class="opcional">opcional</span></label>
+            <input class="entrada" id="mv-n-comprobante" type="text" x-model="n.comprobante" maxlength="60" autocomplete="off">
+          </div>
+
+          {#- CJ21: el recibo se elige antes de registrar y se guarda con el movimiento #}
+          <div class="campo todo">
+            <span class="campo-rotulo">Foto del recibo <span class="opcional">opcional</span></span>
+            <div class="mv-recibo-elegir" x-show="!n.recibo">
+              <button class="btn btn-secundario btn-s" type="button" x-ref="reciboBoton" @click="$refs.reciboArchivo.click()">
+                {{- icono('clip') }}Elegir la foto o el PDF</button>
+              <span class="nota">También puede pegarla (Ctrl+V) o soltarla aquí.</span>
+              <input class="oculto-visual" type="file" x-ref="reciboArchivo" tabindex="-1" aria-hidden="true"
+                     accept="image/*,application/pdf,.heic,.heif" @change="elegirRecibo($event.target.files); $event.target.value = ''">
+            </div>
+            <div class="mv-recibo-elegido" x-show="n.recibo" x-cloak>
+              <img class="mv-recibo-vista" alt="" x-show="vistaRecibo()" :src="vistaRecibo()">
+              <span class="mv-recibo-doc" x-show="!vistaRecibo()">{{ icono('documento') }}</span>
+              <span class="mv-recibo-nombre"><span x-text="n.recibo ? n.recibo.nombre : ''"></span><small x-text="n.recibo ? n.recibo.peso : ''"></small></span>
+              <button class="btn btn-texto btn-s" type="button" @click="quitarRecibo()">{{ icono('cerrar') }}Quitar</button>
+            </div>
+          </div>
+
+          <p class="campo-error todo" role="alert" x-show="nError.texto" x-cloak>{{ icono('error') }}<span x-text="nError.texto"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-secundario" type="button" @click="registrar(true)" :disabled="nEnviando"
+                title="Registra este y deja el cuadro listo para otro del mismo tipo">Registrar y otro</button>
+        <button class="btn btn-primario" type="button" data-principal @click="registrar()" :disabled="nEnviando"
+                :class="{ 'es-cargando': nEnviando }" :aria-busy="nEnviando ? 'true' : null" aria-keyshortcuts="Enter">
+          <span class="giro" aria-hidden="true" x-show="nEnviando"></span><span x-text="botonNuevo()">Registrar el gasto</span><span class="tecla">Enter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

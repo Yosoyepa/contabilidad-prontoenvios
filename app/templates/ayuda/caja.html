@@ -1,0 +1,55 @@
+{#- Ayuda · Caja del día (la pantalla). Texto del tema (bloque «tema»); es lo que abre el «?» de la caja. Las tareas
+    van en sus temas (enlaces); aquí, lo de la pantalla: otros días («Ir a hoy»), la hoja impresa (imprimir_caja.html)
+    y la vista Mes (caja_mes.html; «Diferencias de cuadre» sale solo con «Movimientos de otros días»). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla, teclas with context -%}
+{%- set con_otros_dias = es_admin or (permisos and permisos.movimientos) -%}
+<p>La Caja del día es la hoja de cada día, como la del libro de Excel. Arriba se registra la venta y debajo quedan las
+  ventas del día, la última primero. A la derecha están los gastos, las entregas y el cuadre de efectivo; abajo, lo
+  vendido por forma de pago y lo que debe haber en la caja.</p>
+<ul>
+  <li>{{ enlace('abrir-caja', 'Abrir la caja') }}: revisar la base al empezar el día.</li>
+  <li>{{ enlace('pistola', 'Registrar ventas con la pistola') }} y {{ enlace('credito', 'vender a crédito') }}.</li>
+  <li>{{ enlace('gasto', 'Anotar un gasto con su soporte') }}, una entrega a la propietaria o un traslado.</li>
+  <li>{{ enlace('cerrar-caja', 'Cerrar la caja') }} y {{ enlace('no-cuadra', 'qué hacer si no cuadra') }}.</li>
+  <li>{{ enlace('corregir', 'Corregir o anular') }} una venta o un gasto, y
+    {{ enlace('reporte', 'comparar con el reporte de Certipostal') }}.</li>
+</ul>
+<h3>Otros días</h3>
+<p>Presione {{ tecla('Alt+←') }} o {{ tecla('Alt+→') }}, o haga clic en el calendario junto a la fecha para ir a otro
+  día. Mientras no esté en hoy, la banda de arriba lo dice y «Ir a hoy» lo trae de vuelta.</p>
+<h3>Imprimir</h3>
+<p>Presione {{ tecla('Ctrl+P') }}, o haga clic en «Más», arriba a la derecha, y luego en «Imprimir» (en una pantalla
+  ancha, «Imprimir» está a la vista). Sale la hoja del día en tamaño carta: el cuadre de efectivo, lo que entró y
+  salió de cada cuenta, las ventas por forma de pago, los gastos, las entregas y los traslados, la lista numerada de las
+  ventas, los pagos de créditos, los créditos por cliente y los anulados, tachados y sin sumar. Al final van tres firmas:
+  «Elaboró», «Recibe el efectivo» y «Revisó». Si la caja no se ha cerrado, el efectivo contado, la diferencia y lo
+  entregado quedan en blanco para llenarlos a mano.</p>
+<h3>La vista Mes</h3>
+<p>«Mes», junto a «Día», muestra el mes en un calendario. Cada día dice si la caja está «Cerrada», «Abierta» o
+  «Importada», o si «Cambió» después del cierre (la caja de ese día dice cuánto debía haber al cerrar y cuánto con los
+  cambios), lo vendido y la diferencia del cuadre: con + si sobró y con − si faltó. El clip marca los días con
+  soportes, y otra marca dice si la caja coincide con el reporte de Certipostal, si tiene diferencias o si quedó cerrada
+  sin comparar.</p>
+<p>Haga clic en un día, o márquelo con las flechas y presione {{ tecla('Enter') }}, para abrir su caja;
+  {{ tecla('C') }} la compara con el reporte, y {{ tecla('Re Pág') }} y {{ tecla('Av Pág') }} pasan al mes anterior o
+  al siguiente. Al lado queda lo que falta por hacer en el mes
+  {%- if con_otros_dias %} y, debajo, «Diferencias de cuadre»: lo que faltó o sobró cada día, el acumulado y lo de
+  cada cajero{% endif %}.</p>
+{{ teclas([
+  ('F1 a F9', 'Forma de pago de la venta (F4 es crédito)', 'F1 F2 F3 F4 F5 F6 F7 F8 F9'),
+  ('Enter', 'Registrar la venta'),
+  ('Ctrl+Z', 'Deshacer la venta recién registrada'),
+  ('Ctrl+G', 'Agregar un gasto del negocio'),
+  ('Ctrl+E', 'Agregar una entrega a la propietaria o un traslado'),
+  ('Ctrl+F', 'Buscar en la caja del día'),
+  ('Alt+← / Alt+→', 'Día anterior o siguiente', 'Alt+ArrowLeft Alt+ArrowRight'),
+  ('↑ / ↓', 'Moverse por las ventas; Enter abre la marcada y Supr la anula', 'ArrowUp ArrowDown Delete'),
+  ('Ctrl+P', 'Imprimir la hoja de la caja del día'),
+], registro='pantalla') }}
+<p class="nota">En la caja, las teclas F son de las formas de pago: la ayuda se abre con el botón «?» junto al título.</p>
+{%- if not (panel and tema == 'caja') %}
+<p>{{ ir('/caja', 'Ir a Caja del día') }}</p>
+{%- endif %}
+{%- endblock -%}

@@ -1,0 +1,23 @@
+{#- Ayuda · Si la caja no cuadra. Texto del tema (bloque «tema»). «Diferencias de cuadre», en la vista Mes, sale solo
+    con «Movimientos de otros días» (ve_otros_dias, app/web/calendario.py). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>Si lo contado no es lo que debe haber, lo más común es que falte algo por registrar o que algo haya quedado con otra
+  forma de pago. Revise en este orden antes de cerrar.</p>
+<ol>
+  <li>Vuelva a contar los billetes y las monedas.</li>
+  <li>Revise la forma de pago de las ventas: una venta por Nequi registrada como efectivo, o al revés, cambia lo que
+    debe haber. {{ tecla('Ctrl+F') }} busca en la caja del día.</li>
+  <li>Revise que estén los gastos y las entregas pagados con efectivo, y que nada esté registrado dos veces.</li>
+  <li>{{ enlace('reporte', 'Compare la caja con el reporte de Certipostal') }}: muestra las guías que faltan, las que
+    sobran y las de valor distinto.</li>
+  <li>Corrija lo que encuentre ({{ enlace('corregir', 'cómo corregir o anular') }}) y cuente otra vez.</li>
+  <li>Si sigue sin cuadrar, cierre la caja de todos modos y explique la diferencia en «Observaciones». El cierre queda
+    con lo que faltó o sobró.</li>
+</ol>
+{%- if es_admin or (permisos and permisos.movimientos) %}
+<p class="nota">En la caja, la vista «Mes» tiene «Diferencias de cuadre»: lo que faltó o sobró cada día del mes, con el
+  acumulado y lo de cada cajero.</p>
+{%- endif %}
+{%- endblock -%}

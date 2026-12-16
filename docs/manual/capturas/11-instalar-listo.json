@@ -1,0 +1,164 @@
+{
+ "id": "11-instalar-listo",
+ "pantalla": "/",
+ "url_final": "/",
+ "titulo_pagina": "Instalar Contabilidad",
+ "fecha": "2026-12-09T20:46:25",
+ "huella": "iee66e39dc7e5d70",
+ "ventana": {
+  "ancho": 760,
+  "alto": 560,
+  "escala": 2
+ },
+ "programa": "instalador",
+ "recorte": {
+  "x": 214,
+  "y": 18,
+  "w": 546,
+  "h": 377
+ },
+ "png": "11-instalar-listo.png",
+ "png_px": [
+  1092,
+  754
+ ],
+ "letra_base_px": 14,
+ "letra_marcas_px": 14,
+ "letra_min_px": 14,
+ "vista_general": false,
+ "marco": false,
+ "atenuar": false,
+ "marcas": [
+  {
+   "en": "section[data-pantalla=final] .aviso-info",
+   "en_plantilla": "section[data-pantalla=final] .aviso-info",
+   "tipo": "zona",
+   "tecla": null,
+   "numero": 9,
+   "lado": null,
+   "caja": {
+    "x": 46,
+    "y": 164,
+    "w": 468,
+    "h": 82
+   },
+   "radio": 4,
+   "letra": 0,
+   "letra_etiqueta": 0,
+   "verificado": null
+  },
+  {
+   "en": "section[data-pantalla=final] .btn-primario",
+   "en_plantilla": "section[data-pantalla=final] .btn-primario",
+   "tipo": "clic",
+   "tecla": null,
+   "numero": 10,
+   "lado": "abajo",
+   "caja": {
+    "x": 360.95,
+    "y": 281,
+    "w": 153.05,
+    "h": 36
+   },
+   "radio": 4,
+   "letra": 14,
+   "letra_etiqueta": 0,
+   "verificado": true,
+   "punta": [
+    498.7,
+    293.6
+   ]
+  }
+ ],
+ "renglones": [
+  [
+   46,
+   14,
+   274.5,
+   24,
+   20
+  ],
+  [
+   46,
+   45,
+   288.7,
+   18,
+   14
+  ],
+  [
+   89,
+   95,
+   386,
+   18,
+   14
+  ],
+  [
+   89,
+   115,
+   174.8,
+   18,
+   14
+  ],
+  [
+   89,
+   175,
+   336.8,
+   18,
+   14
+  ],
+  [
+   89,
+   197,
+   403.4,
+   18,
+   14
+  ],
+  [
+   89,
+   217,
+   317.1,
+   18,
+   14
+  ],
+  [
+   284.3,
+   290,
+   41.2,
+   18,
+   14
+  ],
+  [
+   376.0,
+   290,
+   123.0,
+   18,
+   14
+  ]
+ ],
+ "controles": [
+  [
+   59,
+   94,
+   20,
+   20
+  ],
+  [
+   59,
+   174,
+   20,
+   20
+  ],
+  [
+   257.0,
+   281,
+   96,
+   36
+  ],
+  [
+   361.0,
+   281,
+   153.0,
+   36
+  ]
+ ]
+}

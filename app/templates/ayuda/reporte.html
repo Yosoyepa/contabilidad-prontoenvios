@@ -1,0 +1,27 @@
+{#- Ayuda · Comparar con el reporte de Certipostal. Texto del tema (bloque «tema»). Sigue a _caja_reporte.html:
+    cobrar por encima del reporte es el precio de la oficina y no cuenta como diferencia (PE-62). -#}
+{%- extends "ayuda.html" -%}
+{%- block tema -%}
+{%- from "ayuda/_partes.html" import enlace, ir, tecla with context -%}
+<p>El reporte de guías que se descarga de la plataforma de Certipostal dice qué guías se hicieron en el día y por
+  cuánto. Al compararlo con la caja se ve lo que falta registrar o quedó distinto.</p>
+<ol>
+  <li>Al final del día, descargue el reporte de la plataforma: el archivo report_….csv o su copia en Excel.</li>
+  {#- El botón dice «Comparar con el reporte» a cualquier ancho: desde R2-10 la caja no usa rótulos cortos -#}
+  <li>En {{ ir('/caja', 'Caja del día') }}, haga clic en «Comparar con el reporte», arriba a la derecha. También se
+    abre al cerrar la caja y desde la vista «Mes».</li>
+  <li>Suelte el archivo en el cuadro o haga clic en «Elegir el archivo».</li>
+  <li>En «Están en el reporte y faltan en la caja», marque las guías, elija la forma de pago y haga clic en «Agregar las
+    marcadas». En «Con valor distinto», «Usar el valor del reporte» corrige la venta cobrada por menos.</li>
+  <li>Revise también «Posible error de digitación» y «Están en la caja y no en el reporte». Cuando todo está bien, la
+    comparación dice «La caja coincide con el reporte».</li>
+</ol>
+<p class="nota">«Posible error de digitación» junta una guía que falta y una que sobra con el mismo valor y casi el
+  mismo número: «Usar el número del reporte» corrige la de la caja y «Son guías distintas» las pasa a sus listas. Cobrar
+  más de lo que dice el reporte es el precio de la oficina, no una diferencia: esas guías quedan aparte, en «Cobradas
+  por encima del reporte».</p>
+<p class="nota">Un segundo reporte del mismo día se suma al primero. Las guías de otros días que traiga el archivo se
+  avisan aparte y se pueden guardar en su día. Con la caja cerrada se puede comparar y anotar; para agregar o corregir
+  guías hay que reabrirla{{ '' if es_admin else ' (lo hace la administradora)' }}. Después de comparar con el reporte, la
+  pistola trae el valor, el destino y el destinatario de esas guías.</p>
+{%- endblock -%}

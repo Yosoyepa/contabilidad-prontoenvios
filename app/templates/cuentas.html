@@ -1,0 +1,524 @@
+{#- ======================================================================================================
+    Bancos y Nequi (docs/INTERFAZ.md: disposición «formulario y lista», pantalla fija).
+    A la izquierda, las cuentas con su saldo; la elegida va marcada. A la derecha, el extracto de la elegida: saldo
+    al empezar, cada movimiento con su saldo y saldo al final, con fechas rápidas y Excel.
+    Diálogos:
+      Registrar movimiento   Ctrl+G: Entrada, Salida, GMF o comisión y Traslado (POST /api/movimientos)
+      Saldos iniciales      ?saldos=partida, solo administración: ¿con cuánto empezó el día cada cuenta? (F06)
+      Verificar saldo        ?verificar=<id>, solo administración: el saldo de Nequi o del banco frente al del
+                             programa (F11)
+    Dirección: /cuentas?cuenta=<id>&desde=AAAA-MM-DD&hasta=AAAA-MM-DD.
+    Comportamiento: static/js/cuentas.js (componente «cuentas»). Datos: app/web/cuentas.py.
+    ====================================================================================================== -#}
+{%- extends "base.html" -%}
+{%- from "_componentes.html" import boton, boton_icono, campo, campo_dinero, casilla, cargando, fallo -%}
+{%- from "_iconos.html" import icono -%}
+
+{% block estilos %}<link rel="stylesheet" href="{{ estatico('css/paginas/cuentas.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ estatico('js/cuentas.js') }}"></script>{% endblock %}
+{% block pagina_clase %}pagina-fija{% endblock %}
+{% block acciones %}
+{#- Fuera del componente: el botón avisa con un evento y la pantalla lo escucha #}
+{{ boton('Registrar movimiento', 'principal', ico='mas', atajo='Ctrl+G',
+         atributos={'x-data': '', '@click': "$dispatch('registrar-movimiento')"}) }}
+{% endblock %}
+
+{% block contenido %}
+<div class="cuentas hoja-trabajo" x-data="cuentas" data-admin="{{ 'si' if es_admin else 'no' }}"
+     @registrar-movimiento.window="abrirRegistro()" @movimiento-guardado.window="refrescar()"
+     @soportes-cambiados.window="cargarExtracto({ forzar: true, quieto: true })">
+  <div class="cu-disposicion disp-formulario-lista">
+
+    {#- ------------------------------------------------------------------------------------- las cuentas #}
+    <section class="hoja cu-lista" aria-labelledby="cu-titulo-cuentas">
+      <div class="seccion cu-lista-cabeza">
+        <div class="seccion-cabeza"><h2 id="cu-titulo-cuentas">Cuentas</h2></div>
+      </div>
+      <div class="cu-lista-cuerpo desplaza">
+        <template x-if="lista.lento && !saldos.length">
+          <div>
+            {{ cargando('Cargando las cuentas…') }}
+            <ul class="cu-huesos" aria-hidden="true">
+              {%- for i in range(4) %}<li><span class="hueso"></span><span class="hueso"></span></li>{% endfor %}
+            </ul>
+          </div>
+        </template>
+        <template x-if="lista.error && !saldos.length">
+          {{ fallo('No se pudieron cargar las cuentas', atributos={'@click': 'reintentarLista()'}, error='$data.lista && $data.lista.error') }}
+        </template>
+        <ul class="lista-cifras cu-cuentas" aria-label="Cuentas y su saldo" x-show="saldos.length" x-cloak>
+          <template x-for="c in saldos" :key="c.id">
+            <li class="cu-cuenta" :class="{ 'es-elegida': c.id === cuenta, 'es-inactiva': c.inactiva }" @click="elegir(c)">
+              <button class="cu-cuenta-boton" type="button" :id="'cu-cuenta-' + c.id" aria-controls="cu-panel"
+                      :aria-current="c.id === cuenta ? 'true' : null"
+                      @keydown.down.prevent="moverCuenta(1)" @keydown.up.prevent="moverCuenta(-1)"
+                      @keydown.home.prevent="moverCuenta('primera')" @keydown.end.prevent="moverCuenta('ultima')">
+                <span class="cu-cuenta-nombre" x-text="c.nombre"></span>
+                <span class="cu-cuenta-saldo" x-pesos="c.sin_partida ? null : c.saldo"></span>
+              </button>
+              <div class="cu-cuenta-estado">
+                <template x-if="c.inactiva">
+                  <span class="estado">Desactivada: sigue aquí mientras tenga saldo</span>
+                </template>
+                <template x-if="c.sin_partida">
+                  <span class="cu-linea">
+                    <span class="estado estado-alerta">Sin saldo inicial</span>
+                    {%- if es_admin %}<span class="cu-sep" aria-hidden="true">·</span><a href="/cuentas?saldos=partida" @click.prevent.stop="abrirPartida()">Configurar</a>{% endif %}
+                  </span>
+                </template>
+                <template x-if="!c.sin_partida && c.es_caja">
+                  <span class="cu-linea cu-linea-doble">
+                    <span x-text="lineaCuadre(c)"></span>
+                    <template x-if="estadoCuadre(c)">
+                      <span class="estado" :class="'estado-' + estadoCuadre(c).tipo" x-text="estadoCuadre(c).texto"></span>
+                    </template>
+                  </span>
+                </template>
+                <template x-if="!c.sin_partida && !c.es_caja && lineaVerificacion(c)">
+                  <span class="estado" :class="lineaVerificacion(c).tipo && 'estado-' + lineaVerificacion(c).tipo" x-text="lineaVerificacion(c).texto"></span>
+                </template>
+                <template x-if="!c.sin_partida && !c.es_caja && !lineaVerificacion(c)">
+                  <span class="cu-linea">
+                    <span>Sin verificar</span>
+                    {%- if es_admin %}<span class="cu-sep" aria-hidden="true">·</span><a :href="'/cuentas?verificar=' + c.id" @click.prevent.stop="elegir(c); abrirVerificar(c.id)">Verificar</a>{% endif %}
+                  </span>
+                </template>
+              </div>
+            </li>
+          </template>
+          <li class="total cu-total" x-show="saldos.length > 1">
+            <span>Total en las cuentas<small x-show="notaTotal()" x-text="notaTotal()"></small></span>
+            <span x-pesos="totalCuentas()"></span>
+          </li>
+        </ul>
+      </div>
+      {%- if es_admin %}
+      <div class="hoja-pie cu-lista-pie">
+        {{ boton('Saldos iniciales', 'fantasma', ico='calendario', tam='s', atributos={'@click': 'abrirPartida()'}) }}
+        <div class="fin">{{ boton('Configurar las cuentas', 'fantasma', ico='configuracion', tam='s', href='/configuracion/cuentas') }}</div>
+      </div>
+      {%- endif %}
+    </section>
+
+    {#- ------------------------------------------------------------------------- el extracto de la elegida #}
+    <section class="hoja cu-extracto" id="cu-panel" aria-labelledby="cu-titulo-extracto">
+      <div class="seccion cu-extracto-cabeza">
+        <div class="seccion-cabeza">
+          <h2 id="cu-titulo-extracto" x-text="nombre() || 'Extracto'">Extracto</h2>
+          <span class="nota" x-text="notaCuenta()"></span>
+          <div class="fin">
+            {%- if es_admin %}
+            {{ boton('Verificar saldo', 'fantasma', ico='comprobado', tam='s',
+                     atributos={'x-show': 'puedeVerificar()', '@click': 'abrirVerificar()'}) }}
+            {%- endif %}
+            {{ boton('Exportar a Excel', 'fantasma', ico='descargar', tam='s', atributos={'@click': 'exportar()', ':disabled': '!ex'}) }}
+          </div>
+        </div>
+      </div>
+
+      <div class="filtros cu-filtros">
+        <fieldset class="segmentado segmentado-s">
+          <legend class="oculto-visual">Fechas del extracto</legend>
+          {%- for v, t in [('mes', 'Este mes'), ('anterior', 'Mes anterior'), ('anio', 'Este año'), ('todo', 'Todo')] %}
+          <label class="segmento"><input type="radio" name="cu-rango" value="{{ v }}" :checked="rangoActual() === '{{ v }}'" @change="ponerRango('{{ v }}')"><span data-t="{{ t }}"><span>{{ t }}</span></span></label>
+          {%- endfor %}
+        </fieldset>
+        <div class="cu-fechas">
+          <label for="cu-desde">Del</label>
+          <input class="entrada entrada-s" id="cu-desde" type="date" x-fecha="desde" :aria-invalid="errorFechas ? 'true' : null" aria-describedby="cu-fechas-error">
+          <label for="cu-hasta">al</label>
+          <input class="entrada entrada-s" id="cu-hasta" type="date" x-fecha="hasta" :aria-invalid="errorFechas ? 'true' : null" aria-describedby="cu-fechas-error">
+        </div>
+        <div class="fin" aria-live="polite">
+          <span class="cu-actualizando" x-show="carga.lento && ex" x-cloak><span class="giro" aria-hidden="true"></span>Actualizando…</span>
+        </div>
+        <p class="campo-error cu-fechas-error" id="cu-fechas-error" role="alert" x-show="errorFechas" x-cloak>{{ icono('error') }}<span x-text="errorFechas"></span></p>
+      </div>
+
+      <div class="cu-avisos" x-show="avisoCuadre() || avisoAntes() || (ex && ex.sin_partida) || avisoRecortado()" x-cloak>
+        <template x-if="avisoCuadre()">
+          <div class="aviso aviso-alerta" role="status">
+            {{ icono('alerta') }}
+            <div class="aviso-cuerpo"><p><strong x-text="avisoCuadre()"></strong></p><p class="nota" x-text="notaCuadre()"></p></div>
+            {%- if es_admin %}
+            <div class="aviso-acciones">{{ boton('Ajustar el saldo al último cuadre', 'secundario', tam='s', atributos={'@click': 'ajustarAlCuadre()', ':disabled': 'ajustando'}) }}</div>
+            {%- endif %}
+          </div>
+        </template>
+        <template x-if="ex && ex.sin_partida">
+          <div class="aviso aviso-alerta" role="status">
+            {{ icono('alerta') }}
+            <div class="aviso-cuerpo">
+              <p><strong x-text="ex.cuenta.nombre + ' no tiene saldo inicial'"></strong></p>
+              <p class="nota" x-text="notaSinPartida()"></p>
+            </div>
+            {%- if es_admin %}
+            <div class="aviso-acciones">{{ boton('Configurar', 'secundario', tam='s', atributos={'@click': 'abrirPartida()'}) }}</div>
+            {%- endif %}
+          </div>
+        </template>
+        <template x-if="avisoAntes()">
+          <div class="aviso aviso-info" role="status">
+            {{ icono('info') }}
+            <div class="aviso-cuerpo"><p><strong x-text="avisoAntes()"></strong></p><p class="nota" x-text="notaAntes()"></p></div>
+            {#- Los de esta cuenta anteriores al saldo inicial, en estas fechas: en Movimientos (QA1-administradora-03) #}
+            {%- if permisos and permisos.movimientos %}
+            <div class="aviso-acciones" x-show="enlaceAntes()">{{ boton('Ver esos movimientos', 'secundario', tam='s', href='/movimientos', atributos={':href': 'enlaceAntes()'}) }}</div>
+            {%- endif %}
+          </div>
+        </template>
+        <template x-if="avisoRecortado()">
+          <div class="aviso aviso-info" role="status">
+            {{ icono('info') }}
+            <div class="aviso-cuerpo"><p><strong x-text="avisoRecortado()"></strong></p><p class="nota">Use Excel para verlas todas.</p></div>
+            <div class="aviso-acciones">{{ boton('Exportar a Excel', 'secundario', ico='descargar', tam='s', atributos={'@click': 'exportar()'}) }}</div>
+          </div>
+        </template>
+      </div>
+
+      <div class="cu-zona">
+        <template x-if="carga.lento && !ex">
+          <div>
+            {{ cargando('Cargando el extracto…') }}
+            <table class="tabla tabla-cargando" aria-hidden="true">
+              <tbody>
+                {%- for i in range(6) %}<tr><td><span class="hueso"></span></td><td><span class="hueso"></span></td><td class="cifra"><span class="hueso"></span></td></tr>{% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </template>
+        <template x-if="carga.error">
+          {{ fallo('No se pudo cargar el extracto', atributos={'@click': 'reintentar()'}) }}
+        </template>
+        <template x-if="ex && !carga.error && !ex.filas.length && !ex.omitidas">
+          {#- El marcado de vacio() de _componentes.html, a mano: la frase depende de la cuenta y de las fechas #}
+          <div class="vacio cu-vacio">
+            {{ icono('movimientos') }}
+            <h3 x-text="tituloVacio()"></h3>
+            <p x-text="textoVacio()"></p>
+            <div class="vacio-acciones" x-show="rangoActual() !== 'todo'">
+              {{ boton('Ver todo', 'secundario', atributos={'@click': "ponerRango('todo')"}) }}
+            </div>
+          </div>
+        </template>
+
+        <div class="desplaza cu-tabla" x-ref="tabla" tabindex="0" role="region" :aria-label="'Extracto de ' + nombre()"
+             x-show="ex && !carga.error && (ex.filas.length || ex.omitidas)" x-cloak
+             :class="{ 'es-cargando': carga.cargando }" @keydown="moverEnTabla($event)">
+          <table class="tabla tabla-fija tabla-compacta tabla-acciones-ocultas" :class="{ 'cu-sin-saldo': !conSaldo() }">
+            <thead>
+              <tr>
+                <th scope="col" class="cu-c-fecha">Fecha</th>
+                <th scope="col" class="cu-c-detalle">Detalle</th>
+                <th scope="col" class="cu-c-categoria">Categoría</th>
+                <th scope="col" class="cifra cu-c-valor">Entra</th>
+                <th scope="col" class="cifra cu-c-valor">Sale</th>
+                <th scope="col" class="cifra cu-c-saldo">Saldo</th>
+                <th scope="col" class="cu-c-acciones"><span class="oculto-visual">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody x-ref="cuerpo">
+              <tr class="cu-fila-inicio" x-show="conSaldo() && ex.saldo_inicial !== null">
+                <td class="cu-c-fecha" x-text="ex ? fechaCorta(ex.inicio) : ''"></td>
+                <td class="cu-c-detalle" x-text="rotuloInicio()"></td>
+                <td class="cu-c-categoria"></td>
+                <td class="cifra cu-c-valor"></td>
+                <td class="cifra cu-c-valor"></td>
+                <td class="cifra cu-c-saldo" x-pesos="ex ? ex.saldo_inicial : null"></td>
+                <td class="cu-c-acciones"></td>
+              </tr>
+              <tr class="cu-fila-omitidas" x-show="ex && ex.omitidas">
+                <td class="cu-c-fecha"></td>
+                <td class="cu-c-detalle corta" x-text="textoOmitidas()" :title="tituloOmitidas()"></td>
+                <td class="cu-c-categoria"></td>
+                <td class="cifra cu-c-valor" x-pesos="ex && ex.omitidas ? ex.omitidas.entradas : null"></td>
+                <td class="cifra cu-c-valor" x-pesos="ex && ex.omitidas ? ex.omitidas.salidas : null"></td>
+                <td class="cifra cu-c-saldo" x-pesos="ex && ex.omitidas ? ex.omitidas.saldo : null"></td>
+                <td class="cu-c-acciones"></td>
+              </tr>
+              <template x-for="m in vista" :key="m.id">
+                <tr tabindex="-1" :data-id="m.id" :class="{ 'fila-nueva': m.id === nuevoId, 'cu-otro-dia': m.otroDia, 'cu-mismo-dia': m.mismoDia }">
+                  <td class="cu-c-fecha"><a :href="'/caja/' + m.fecha" tabindex="-1" x-text="fechaCorta(m.fecha)"></a></td>
+                  <td class="cu-c-detalle corta" :title="textoFila(m)"><span class="cu-tipo" x-text="etiquetaFila(m)"></span> <span x-text="m.detalle"></span><span class="cu-cat" x-text="catDetalle(m)"></span></td>
+                  <td class="cu-c-categoria corta gris" x-text="m.categoria || ''"></td>
+                  <td class="cifra cu-c-valor"><span x-pesos="m.efecto > 0 ? m.efecto : null"></span></td>
+                  <td class="cifra cu-c-valor"><span x-pesos="m.efecto < 0 ? -m.efecto : null"></span></td>
+                  <td class="cifra cu-c-saldo" :class="m.saldo < 0 && 'cu-negativo'" x-pesos="m.saldo"></td>
+                  <td class="der cu-c-acciones"><span class="fila-acciones">
+                    <button class="btn btn-texto btn-icono btn-s cu-soportes" type="button" tabindex="-1"
+                            :class="m.n_adjuntos && 'cu-con-soportes'" @click="soportes(m)"
+                            :aria-label="m.n_adjuntos ? plural(m.n_adjuntos, 'soporte', 'soportes') : 'Soportes'"
+                            :title="m.n_adjuntos ? plural(m.n_adjuntos, 'soporte', 'soportes') : 'Agregar un soporte'">{{ icono('clip') }}<span class="contador" x-show="m.n_adjuntos" x-text="m.n_adjuntos"></span></button>
+                    <button class="btn btn-texto btn-icono btn-s" type="button" tabindex="-1" aria-label="Editar el movimiento"
+                            title="Editar el movimiento (Enter)" @click="editar(m)">{{ icono('lapiz') }}</button>
+                  </span></td>
+                </tr>
+              </template>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td class="cu-c-fecha" x-text="ex ? fechaCorta(ex.hasta) : ''"></td>
+                <td class="cu-c-detalle"><span x-text="conSaldo() ? 'Saldo al final' : 'Total'"></span><span class="nota" x-text="notaFilas()"></span></td>
+                <td class="cu-c-categoria"></td>
+                <td class="cifra cu-c-valor" x-pesos="ex ? ex.entradas : null"></td>
+                <td class="cifra cu-c-valor" x-pesos="ex ? ex.salidas : null"></td>
+                <td class="cifra cu-c-saldo"><span class="din-total" x-pesos="ex ? ex.saldo_final : null"></span></td>
+                <td class="cu-c-acciones"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  {#- --------------------------------------------------------------------------- Registrar movimiento (CU2) #}
+  <div class="velo" hidden x-dialogo="reg.abierto" x-dialogo:cambios="regCambios()" x-dialogo:foco="focoRegistro()">
+    <div class="dialogo cu-registrar" aria-labelledby="cu-reg-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="cu-reg-titulo"><span x-text="regTitulo()"></span><small x-text="regNota()"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario formulario-2">
+          <fieldset class="segmentado todo cu-clases">
+            <legend class="oculto-visual">Qué movimiento es</legend>
+            {%- for v, t in [('entrada', 'Entrada'), ('salida', 'Salida'), ('gmf', 'GMF o comisión'), ('traslado', 'Traslado')] %}
+            <label class="segmento"{% if v == 'gmf' %} x-show="!esEfectivo()"{% endif %}><input type="radio" name="cu-clase" value="{{ v }}" x-model="reg.clase" @change="cambiarClase()"><span data-t="{{ t }}"><span>{{ t }}</span></span></label>
+            {%- endfor %}
+          </fieldset>
+
+          {#- GMF o comisión: qué cobró el banco y, si es el GMF, la operación de la que sale el 4 por mil #}
+          <div class="todo formulario formulario-2" x-show="reg.clase === 'gmf'">
+            <fieldset class="segmentado segmentado-s todo">
+              <legend class="oculto-visual">Qué cobró el banco</legend>
+              {%- for v, t in [('gmf', 'GMF 4x1000'), ('comision', 'Comisión bancaria')] %}
+              <label class="segmento"><input type="radio" name="cu-gmf" value="{{ v }}" x-model="reg.gmf" @change="cambiarClase()"><span data-t="{{ t }}"><span>{{ t }}</span></span></label>
+              {%- endfor %}
+            </fieldset>
+            <div class="todo" x-show="reg.gmf === 'gmf'">
+              {{ campo_dinero('cu-reg-operacion', 'Valor de la operación', modelo='reg.operacion', opcional=True,
+                              ayuda='Lo que se pagó o se transfirió. El 4 por mil se calcula solo y puede cambiarlo.',
+                              atributos={'x-ref': 'regOperacion'}) }}
+            </div>
+          </div>
+
+          {#- Traslado: hacia o desde otra cuenta #}
+          <div class="todo formulario formulario-2" x-show="reg.clase === 'traslado'">
+            <fieldset class="segmentado segmentado-s todo">
+              <legend class="oculto-visual">Hacia dónde va el dinero</legend>
+              {%- for v, t in [('sale', 'Hacia otra cuenta'), ('entra', 'Desde otra cuenta')] %}
+              <label class="segmento"><input type="radio" name="cu-sentido" value="{{ v }}" x-model="reg.sentido"><span data-t="{{ t }}"><span>{{ t }}</span></span></label>
+              {%- endfor %}
+            </fieldset>
+            <div class="campo todo">
+              <label for="cu-reg-otra" x-text="reg.sentido === 'sale' ? 'Cuenta que recibe' : 'Cuenta de la que sale'">Otra cuenta</label>
+              <select class="entrada" id="cu-reg-otra" x-ref="regOtra" x-model="reg.otra">
+                <option value="">Elija la cuenta</option>
+                <template x-for="k in otrasCuentas()" :key="k.id"><option :value="String(k.id)" x-text="k.nombre"></option></template>
+              </select>
+            </div>
+          </div>
+
+          {{ campo('cu-reg-fecha', 'Fecha', atributos={'x-fecha': 'reg.fecha', 'autocomplete': 'off'}) }}
+          {{ campo_dinero('cu-reg-valor', 'Valor', modelo='reg.valor', atributos={'x-ref': 'regValor'}) }}
+          {#- La fecha es anterior al saldo inicial de la cuenta: queda registrado, pero no cambia el saldo (QA1-administradora-01) #}
+          <div class="aviso aviso-alerta todo cu-reg-aviso" role="status" x-show="regAvisoPartida()" x-cloak>
+            {{ icono('alerta') }}
+            <div class="aviso-cuerpo"><p x-text="regAvisoPartida()"></p></div>
+          </div>
+
+          {#- Entrada #}
+          <div class="todo formulario formulario-2" x-show="reg.clase === 'entrada'">
+            {{ campo('cu-reg-paga', 'Quién pagó', opcional=True, atributos={'x-model': 'reg.tercero', 'autocomplete': 'off'}) }}
+            {{ campo('cu-reg-guia', 'Guía', opcional=True, atributos={'x-model': 'reg.guia', 'inputmode': 'numeric', 'autocomplete': 'off',
+                                                                      'data-acepta-lectura': '', '@lectura': 'reg.guia = $event.detail.codigo'}) }}
+            {{ campo('cu-reg-desc-e', 'Descripción', opcional=True, clase='todo', atributos={'x-model': 'reg.descripcion', 'autocomplete': 'off'}) }}
+            <div class="campo todo">
+              <label for="cu-reg-cat-e">Categoría</label>
+              <select class="entrada" id="cu-reg-cat-e" x-model="reg.categoria_id">
+                <option value="">La elige el programa</option>
+                <template x-for="k in categorias('ingreso')" :key="k.id"><option :value="String(k.id)" x-text="k.nombre"></option></template>
+              </select>
+            </div>
+          </div>
+
+          {#- Salida #}
+          <div class="todo formulario formulario-2" x-show="reg.clase === 'salida'">
+            {{ campo('cu-reg-recibe', 'A quién', opcional=True, atributos={'x-model': 'reg.tercero', 'autocomplete': 'off'}) }}
+            {{ campo('cu-reg-desc-s', 'Concepto', ejemplo='Papelería, arriendo, servicios…', atributos={'x-model': 'reg.descripcion', 'autocomplete': 'off'}) }}
+            <div class="campo todo">
+              <label for="cu-reg-cat-s">Categoría</label>
+              <select class="entrada" id="cu-reg-cat-s" x-model="reg.categoria_id">
+                <option value="">La elige el programa</option>
+                <template x-for="k in categorias('egreso')" :key="k.id"><option :value="String(k.id)" x-text="k.nombre"></option></template>
+              </select>
+            </div>
+          </div>
+
+          {#- GMF o comisión y traslado: una descripción #}
+          <div class="todo" x-show="reg.clase === 'gmf' || reg.clase === 'traslado'">
+            {{ campo('cu-reg-desc-o', 'Descripción', opcional=True, atributos={'x-model': 'reg.descripcion', 'autocomplete': 'off'}) }}
+          </div>
+
+          <p class="campo-error todo" role="alert" x-show="reg.error" x-cloak>{{ icono('error') }}<span x-text="reg.error"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" data-principal @click="registrar()" :disabled="reg.enviando"
+                :class="{ 'es-cargando': reg.enviando }" :aria-busy="reg.enviando ? 'true' : null" aria-keyshortcuts="Enter">
+          <span class="giro" aria-hidden="true" x-show="reg.enviando"></span><span x-text="regBoton()">Registrar</span><span class="tecla">Enter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {%- if es_admin %}
+  {#- ---------------------------------------------------------------------------------- Saldos iniciales (F06) #}
+  <div class="velo" hidden x-dialogo="par.abierto" x-dialogo:cambios="parCambios()" x-dialogo:foco="$refs.parFecha">
+    <div class="dialogo cu-partida" aria-labelledby="cu-partida-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="cu-partida-titulo">¿Con cuánto empezó el día cada cuenta?<small>Saldos iniciales</small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="formulario">
+          <div class="cu-partida-dia">
+            {{ campo('cu-par-fecha', 'Día', atributos={'x-fecha': 'par.fecha', 'x-ref': 'parFecha', 'autocomplete': 'off'}) }}
+          </div>
+          <div class="aviso aviso-alerta" role="status">
+            {{ icono('alerta') }}
+            <div class="aviso-cuerpo">
+              <p><strong x-text="'Escriba lo que tenía cada cuenta al empezar el ' + (par.fecha ? diaMes(par.fecha, true) : 'día') + '.'"></strong></p>
+              <p class="nota">Lo que había antes de cualquier venta, gasto o traslado de ese día: si escribe el saldo del final del día, lo de ese día se cuenta dos veces. Lo registrado antes de ese día deja de contar para el saldo.</p>
+            </div>
+          </div>
+          <ul class="cu-partidas" :class="{ 'es-cargando': par.cargando }">
+            <template x-for="f in par.filas" :key="f.id">
+              <li class="cu-partida-fila">
+                <div class="cu-partida-cuenta">
+                  <label :for="'cu-par-' + f.id" x-text="f.nombre"></label>
+                  <small x-text="notaPartida(f)"></small>
+                </div>
+                <button class="btn btn-texto btn-s cu-usar" type="button" x-show="puedeUsar(f)" @click="usarPropuesta(f)"
+                        :aria-label="'Usar ' + pesos(f.propuesta) + ' en ' + f.nombre">Usar</button>
+                <span class="entrada-grupo campo-dinero cu-partida-valor">
+                  <input class="entrada num" :id="'cu-par-' + f.id" type="text" x-dinero="f.valor" @input="f.tocado = true">
+                  <span class="prefijo" aria-hidden="true">$</span>
+                </span>
+              </li>
+            </template>
+          </ul>
+          <p class="campo-error" role="alert" x-show="par.error" x-cloak>{{ icono('error') }}<span x-text="par.error"></span></p>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        <span class="nota izq">Las cuentas que deje en blanco no cambian.</span>
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" data-principal @click="guardarPartida()" :disabled="par.enviando"
+                :class="{ 'es-cargando': par.enviando }" aria-keyshortcuts="Enter">
+          <span class="giro" aria-hidden="true" x-show="par.enviando"></span>Guardar saldos<span class="tecla">Enter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {#- ------------------------------------------------------------------------------------ Verificar saldo (F11) #}
+  <div class="velo" hidden x-dialogo="ver.abierto" x-dialogo:cambios="verCambios()" x-dialogo:foco="$refs.verSaldo">
+    <div class="dialogo dialogo-ancho cu-verificar" aria-labelledby="cu-verificar-titulo">
+      <div class="dialogo-cabeza">
+        <h2 id="cu-verificar-titulo"><span x-text="'Verificar el saldo de ' + (ver.cuenta ? ver.cuenta.nombre : '')"></span><small x-text="verNota()"></small></h2>
+        {{ boton_icono('cerrar', 'Cerrar', atajo='Esc', atributos={'data-cerrar': ''}) }}
+      </div>
+      <div class="dialogo-cuerpo">
+        <div class="columnas cu-verificar-columnas">
+          <div class="cu-verificar-izq">
+            <div class="formulario formulario-2">
+              {{ campo('cu-ver-fecha', 'Fecha del saldo', atributos={'x-fecha': 'ver.fecha', 'autocomplete': 'off'}) }}
+              <div class="campo">
+                <label for="cu-ver-saldo" x-text="'Saldo según ' + verFuente()">Saldo</label>
+                <span class="entrada-grupo campo-dinero">
+                  <input class="entrada num" id="cu-ver-saldo" type="text" x-ref="verSaldo" x-dinero="ver.saldo" aria-describedby="cu-ver-saldo-ayuda">
+                  <span class="prefijo" aria-hidden="true">$</span>
+                </span>
+                <p class="campo-ayuda" id="cu-ver-saldo-ayuda" x-text="verAyudaSaldo()"></p>
+              </div>
+            </div>
+            <dl class="cifras cifras-rayadas cu-comparacion" aria-live="polite">
+              <div><dt>Según el programa</dt><dd><span x-show="ver.cargando" class="giro" aria-hidden="true"></span><span x-pesos="ver.programa === undefined ? null : ver.programa"></span></dd></div>
+              <div><dt x-text="'Según ' + verFuente()">Según la cuenta</dt><dd x-pesos="ver.saldo"></dd></div>
+              <div class="total"><dt>Diferencia</dt><dd x-pesos="verDiferencia()"></dd></div>
+            </dl>
+            <p class="cu-veredicto" x-show="verVeredicto()" x-cloak>
+              <span class="estado" :class="verVeredicto() && 'estado-' + verVeredicto().tipo" x-text="verVeredicto() ? verVeredicto().texto : ''"></span>
+            </p>
+            <p class="campo-error" x-show="ver.errorCarga" x-cloak>{{ icono('error') }}<span x-text="ver.errorCarga"></span></p>
+            <p class="nota" x-show="verNotaPrograma()" x-cloak x-text="verNotaPrograma()"></p>
+            <div class="formulario">
+              {{ campo('cu-ver-obs', 'Observaciones', tipo='textarea', opcional=True,
+                       atributos={'x-model': 'ver.obs', 'maxlength': '500', 'rows': '2'}) }}
+              <div class="campo">
+                {{ casilla('cu-ver-punto', 'Tomar este saldo como nuevo punto de partida', atributos={'x-model': 'ver.punto', 'aria-describedby': 'cu-ver-punto-nota'}) }}
+                <p class="campo-ayuda" id="cu-ver-punto-nota" x-text="notaPunto()"></p>
+              </div>
+              <p class="campo-error" role="alert" x-show="ver.error" x-cloak>{{ icono('error') }}<span x-text="ver.error"></span></p>
+            </div>
+          </div>
+
+          <div class="cu-verificar-der">
+            <div class="cu-verificar-bloque">
+              <div class="seccion-cabeza"><h3 x-text="verTituloMovs()">Movimientos</h3><span class="nota" x-text="verNotaMovs()"></span></div>
+              <ul class="cu-movs desplaza" tabindex="0" aria-label="Movimientos que va a comparar" x-show="verMovs().length">
+                <template x-for="m in verMovs()" :key="m.id">
+                  <li>
+                    <span class="cu-movs-fecha num" x-text="fechaBreve(m.fecha)"></span>
+                    <span class="cu-movs-texto" x-text="textoFila(m)" :title="textoFila(m)"></span>
+                    <span class="cu-movs-valor" x-pesos="m.efecto"></span>
+                  </li>
+                </template>
+              </ul>
+              <p class="nota cu-movs-vacio" x-show="ver.ex && !verMovs().length" x-cloak x-text="verVacio()"></p>
+            </div>
+            <div class="cu-verificar-bloque cu-atajos">
+              <p class="nota">¿Falta algo por registrar?</p>
+              <div class="cu-atajos-botones">
+                {{ boton('Traslado', 'secundario', tam='s', atributos={'@click': "verificarDesdeAqui('traslado')"}) }}
+                {{ boton('Comisión o 4x1000', 'secundario', tam='s', atributos={'@click': "verificarDesdeAqui('gmf')", 'x-show': "ver.cuenta && ver.cuenta.tipo !== 'efectivo'"}) }}
+                {{ boton('Gasto', 'secundario', tam='s', atributos={'@click': "verificarDesdeAqui('salida')"}) }}
+                {{ boton('Entrada', 'secundario', tam='s', atributos={'@click': "verificarDesdeAqui('entrada')"}) }}
+              </div>
+            </div>
+            <div class="cu-verificar-bloque" x-show="ver.lista.length" x-cloak>
+              <div class="seccion-cabeza"><h3>Verificaciones anteriores</h3></div>
+              <div class="cu-historial desplaza" tabindex="0" role="region" aria-label="Verificaciones anteriores">
+                <table class="tabla tabla-compacta">
+                  <thead><tr><th scope="col">Fecha</th><th scope="col" class="cifra" x-text="'Según ' + verFuente()">Según la cuenta</th><th scope="col" class="cifra">Diferencia</th><th scope="col">Quién</th></tr></thead>
+                  <tbody>
+                    <template x-for="h in ver.lista" :key="h.id">
+                      <tr :title="h.observaciones || ''">
+                        <td class="num" x-text="fechaCorta(h.fecha)"></td>
+                        <td class="cifra" x-pesos="h.saldo_real"></td>
+                        <td class="cifra"><span x-show="h.punto_partida" class="nota">Nuevo saldo inicial</span><span x-show="!h.punto_partida" :class="h.diferencia !== 0 && 'cu-diferencia'" x-pesos="h.diferencia"></span></td>
+                        <td class="corta gris" x-text="h.usuario || ''"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        {{ boton('Cancelar', 'secundario', atributos={'data-cerrar': ''}) }}
+        <button class="btn btn-primario" type="button" data-principal @click="guardarVerificacion()" :disabled="ver.enviando"
+                :class="{ 'es-cargando': ver.enviando }" aria-keyshortcuts="Enter">
+          <span class="giro" aria-hidden="true" x-show="ver.enviando"></span>Guardar verificación<span class="tecla">Enter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  {%- endif %}
+</div>
+{% endblock %}

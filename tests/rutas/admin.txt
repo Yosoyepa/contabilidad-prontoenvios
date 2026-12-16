@@ -1,0 +1,29 @@
+# Rutas de app/web/admin.py (Configuracion: secciones, negocio y avisos, categorias y reglas, usuarios, escaner,
+# gastos fijos). Formato: METODO RUTA funcion. Si agrega una ruta al modulo, agreguela aqui.
+GET     /configuracion                      pagina_configuracion
+GET     /configuracion/{seccion}            pagina_seccion
+GET     /api/config                         ver_config
+PUT     /api/config                         guardar_config
+GET     /api/categorias                     listar_categorias
+POST    /api/categorias                     crear_categoria
+PUT     /api/categorias/{cat_id}            editar_categoria
+POST    /api/reglas                         crear_regla
+DELETE  /api/reglas/{regla_id}              borrar_regla
+GET     /api/reglas/probar                  probar_reglas
+GET     /api/usuarios                       listar_usuarios
+POST    /api/usuarios                       crear_usuario
+PUT     /api/usuarios/{uid}                 editar_usuario
+POST    /api/escaner/escanear               escanear
+GET     /api/escaner/carpeta                archivos_escaneados
+GET     /escaner/carpeta/{nombre}           ver_escaneado
+POST    /api/escaner/carpeta/adjuntar       adjuntar_desde_carpeta
+GET     /api/gastos-fijos                   listar_gastos_fijos
+GET     /api/gastos-fijos/mes               gastos_fijos_del_mes
+GET     /api/gastos-fijos/sugerencias       sugerir_gastos_fijos
+POST    /api/gastos-fijos/sugerencias       agregar_sugerencias
+POST    /api/gastos-fijos                   crear_gasto_fijo
+PUT     /api/gastos-fijos/{gid}             editar_gasto_fijo
+DELETE  /api/gastos-fijos/{gid}             borrar_gasto_fijo
+GET     /api/gastos-fijos/{gid}/candidatos  candidatos_de_pago
+POST    /api/gastos-fijos/{gid}/pagos       enlazar_pago
+DELETE  /api/gastos-fijos/{gid}/pagos/{movimiento_id} soltar_pago
